@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # The jobs skip drafts, to save the private repo's Actions minutes;
+    # `ready_for_review` runs them once a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  factory:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The factory starts and its settings are valid
+        run: .factory/factory agents --names
+
+  # The one check branch protection names, by this job's id, so it takes no
+  # `name:`. `if: always()` keeps a failed dependency from skipping this job,
+  # which branch protection would read as success. A skipped one is accepted.
+  ci-required:
+    if: always()
+    needs: [factory]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: |
+          echo "needs.*.result = $RESULTS"
+          for r in ${RESULTS//,/ }; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::a job reported '$r'"; exit 1 ;;
+            esac
+          done
