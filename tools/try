@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Installs the debug app and opens it, on every connected phone and running
+# emulator that is ready. With none connected, starts the first emulator this
+# computer has.
+#
+#   mise exec -- tools/try
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+APP=app.dnbg.walktatorship.debug
+ACTIVITY=app.dnbg.walktatorship.MainActivity
+APK=app/build/outputs/apk/debug/app-debug.apk
+READY_SECONDS=180
+TAB=$'\t'
+EMULATOR_PID=
+EMULATOR_LOG=
+
+say() { echo "try: $*" >&2; }
+
+# mise's SDK has no emulator, and Gradle uses Android Studio's SDK instead once
+# Studio has opened the project.
+sdk_with() {  # <path of a tool within an SDK>
+  local sdk
+  for sdk in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+    if [ -x "$sdk/$1" ]; then
+      echo "$sdk"
+      return
+    fi
+  done
+  return 1
+}
+
+# Each device's line in adb's list: its serial, a tab, and its state. A wireless
+# phone's serial can have a space in it.
+devices() { "$ADB" devices | grep "$TAB" || true; }
+
+is_ready() {  # <line>
+  [ "${1#*"$TAB"}" = device ] &&
+    [ "$("$ADB" -s "${1%%"$TAB"*}" shell getprop sys.boot_completed </dev/null 2>/dev/null | tr -d '\r')" = 1 ]
+}
+
+ready() {
+  local line
+  while IFS= read -r line; do
+    if is_ready "$line"; then printf '%s\n' "$line"; fi
+  done < <(devices)
+}
+
+start_emulator() {
+  local sdk avd
+  sdk=$(sdk_with emulator/emulator) || {
+    say "no phone is connected, and this computer has no Android emulator. Connect a phone with USB debugging on, or install Android Studio, which brings one."
+    exit 1
+  }
+  avd=$("$sdk/emulator/emulator" -list-avds | grep -E '^[A-Za-z0-9._-]+$' | head -n 1) || true
+  if [ -z "$avd" ]; then
+    say "no phone is connected, and no virtual phone is set up. Connect a phone with USB debugging on, or make a virtual one in Android Studio's Device Manager."
+    exit 1
+  fi
+  EMULATOR_LOG=$(mktemp "${TMPDIR:-/tmp}/walktatorship-emulator.XXXXXX")
+  say "no phone is connected, so starting the emulator '$avd' (log: $EMULATOR_LOG)"
+  # It outlives this script, so that the app stays open. It finds the virtual
+  # phone's system image through ANDROID_HOME, in the SDK it is part of.
+  ANDROID_HOME=$sdk ANDROID_SDK_ROOT=$sdk \
+    nohup "$sdk/emulator/emulator" -avd "$avd" >"$EMULATOR_LOG" 2>&1 </dev/null &
+  EMULATOR_PID=$!
+}
+
+# Prints the devices to use, as soon as there is one.
+wait_for_ready() {
+  local deadline=$((SECONDS + READY_SECONDS)) found
+  while found=$(ready) && [ -z "$found" ]; do
+    if [ -n "$EMULATOR_PID" ]; then
+      if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+        say "the emulator stopped before it was ready:"
+        tail -n 5 "$EMULATOR_LOG" >&2
+        return 1
+      fi
+    elif ! grep -qE "$TAB(device|offline)\$" <<<"$(devices)"; then
+      say "what is connected can't be used yet. If it says unauthorized, unlock the phone and allow USB debugging:"
+      devices >&2
+      return 1
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      say "nothing was ready after $READY_SECONDS seconds:"
+      devices >&2
+      return 1
+    fi
+    sleep 1
+  done
+  printf '%s\n' "$found"
+}
+
+# Building first also has Gradle fetch adb, on a computer that lacks it.
+./gradlew assembleDebug
+ADB=$(sdk_with platform-tools/adb) || {
+  say "found no adb in any Android SDK on this computer."
+  exit 1
+}
+ADB=$ADB/platform-tools/adb
+
+if [ -z "$(devices)" ]; then start_emulator; fi
+targets=$(wait_for_ready)
+
+opened=
+while IFS= read -r line; do
+  serial=${line%%"$TAB"*}
+  if ! grep -qxF -- "$line" <<<"$targets"; then
+    say "skipped $line, which isn't ready"
+  elif "$ADB" -s "$serial" install -r "$APK" </dev/null; then
+    "$ADB" -s "$serial" shell am start -n "$APP/$ACTIVITY" </dev/null
+    say "opened Walktatorship Dev on $serial"
+    opened=yes
+  else
+    say "couldn't install Walktatorship Dev on $serial"
+  fi
+done < <(devices)
+[ -n "$opened" ]
