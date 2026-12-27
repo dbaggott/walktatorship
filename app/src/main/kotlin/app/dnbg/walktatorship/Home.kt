@@ -37,6 +37,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Walk
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
 private enum class Open { NOTHING, ADD_WALK, USE_MINUTES, NUMBERS }
@@ -74,6 +75,14 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item { Balance(ledger, now) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Meter(ledger.balance(now))
+                // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.
+                val minute = now.truncatedTo(ChronoUnit.MINUTES)
+                WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button({ now = clock(); open = Open.ADD_WALK }) {

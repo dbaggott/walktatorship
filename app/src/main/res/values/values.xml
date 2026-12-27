@@ -6,6 +6,11 @@
     <string name="use_minutes">Use minutes</string>
     <string name="change_numbers">Change the numbers</string>
     <string name="rules">1 minute walked earns %1$s of screen time, to use within %2$s.</string>
+    <string name="meter_full">Full at 2 hours</string>
+    <string name="timeline_empty">Your walks will show up here.</string>
+    <string name="runs_out">runs out</string>
+    <string name="now">now</string>
+    <string name="lost">%1$d\nlost</string>
     <string name="walks">Walks</string>
     <string name="walk_title">%1$d min walk, ended %2$s</string>
     <string name="walk_left">%1$d of %2$d min left, until %3$s</string>
@@ -49,6 +54,10 @@
     <plurals name="run_out_next">
         <item quantity="one">%1$d minute runs out next,\n%2$s (%3$s)</item>
         <item quantity="other">%1$d minutes run out next,\n%2$s (%3$s)</item>
+    </plurals>
+    <plurals name="timeline_description">
+        <item quantity="one">Timeline of your walks. %d minute recently lost.</item>
+        <item quantity="other">Timeline of your walks. %d minutes recently lost.</item>
     </plurals>
     <plurals name="earns">
         <item quantity="one">Earns %d minute of screen time.</item>
