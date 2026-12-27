@@ -1,0 +1,13 @@
+# Show the minutes I've earned, and when they run out (#3)
+
+I want to earn my screen time by walking. Every minute I walk earns me 2 minutes of screen time, and I can use them for 48 hours after the walk ends. This first version only keeps count: it doesn't detect walks, measure screen time or block anything.
+
+When I open the app, I want to see how many minutes I have now, and how many of them run out next and when. Until walks are detected, I add one by hand, with how long it was and when it ended, and I can delete one I got wrong. I can use up minutes by hand too, so I can try out how it feels.
+
+- The minutes that run out soonest are used first.
+- Each walk's minutes run out on their own clock. There's no limit on how many I can save up.
+- I can't use more minutes than I have.
+- I can change both numbers, 2 and 48. A change counts for walks I add afterwards, not for minutes I already have.
+- Everything is still there after the app is closed or the phone restarts. It stays on the phone, with no account and no server.
+
+Later versions will detect walks, measure screen time and block apps at zero, so keep the counting rules separate from the screen, with tests of their own.

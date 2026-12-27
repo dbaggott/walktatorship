@@ -1,0 +1,3 @@
+The app now shows how many minutes you have, how many run out next and when, and lets you add a walk, use minutes, delete a walk and change the 2 and the 48. I tested it automatically but not on a real phone, and I put pictures of the main screen and two of its pop-ups in `.git/show`.
+
+I assumed that deleting a walk removes only the minutes left on it, so anything you already used from it isn't taken from your other walks. I also assumed that both numbers are whole numbers, and that walks whose minutes have run out or been used up stay in the list until you delete them.
