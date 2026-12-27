@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Walktatorship</string>
+    <string name="tagline">Earn your screen time by going on walks.</string>
+    <color name="ic_launcher_background">#1B5E20</color>
+    <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
