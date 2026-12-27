@@ -193,4 +193,4 @@ fix_lines    = 20         # how much is small. It also can't touch tests, the ch
 [upstream]            # where this copy came from
 source  = "https://github.com/dpeckham/factory"
 version = "0.4.0"
-commit  = "9ad0ecc272937e73f2b19ebb9f314bb24e410a14"  # the commit it was copied from
+commit  = "aebe9434ea4fdb210695edcdf520638d4acfb049"  # the commit it was copied from
