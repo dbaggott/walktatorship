@@ -16,4 +16,4 @@ mise exec -- sdkmanager --licenses   # once: the build gets the rest of the SDK 
 mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug
 ```
 
-`mise exec -- ./gradlew installDebug` puts it on a connected phone or a running emulator, as **Walktatorship Dev**.
+`mise exec -- tools/try` installs it as **Walktatorship Dev** and opens it, on a connected phone or a running emulator. With neither, it starts an emulator, if Android Studio has set one up.

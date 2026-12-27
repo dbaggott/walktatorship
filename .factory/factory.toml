@@ -6,7 +6,7 @@ base       = "main"   # the branch work lands in
 merge      = "squash" # how: "merge" keeps the commits of a pull request below one merge commit. "squash" makes them one, for a repository that allows only that
 check      = "mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug" # the fast check, before anything lands. As light or as heavy as this project needs: does it compile, start, pass the quick tests?
 full_check = ""       # every test, however long it takes, and packaging the product, as in "make test && make package". The `run-all-tests` agent runs it, and nothing is released that it hasn't passed on
-try        = "mise exec -- ./gradlew installDebug" # runs the product for a person
+try        = "mise exec -- tools/try" # runs the product for a person
 release    = ""       # gives it to customers. $VERSION is the version
 notify     = ""       # how to reach people: a script in tools/, such as slack
 

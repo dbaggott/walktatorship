@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Installs the debug app and opens it, on every connected phone and running
+# emulator. With none, starts the first emulator this computer has.
+#
+#   mise exec -- tools/try
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+APP=app.dnbg.walktatorship.debug
+ACTIVITY=app.dnbg.walktatorship.MainActivity
+BOOT_SECONDS=180
+
+say() { echo "try: $*" >&2; }
+
+# Building first also has Gradle fetch adb, on a computer that lacks it.
+./gradlew assembleDebug
+ADB=$ANDROID_HOME/platform-tools/adb
+
+devices() {  # <state>
+  "$ADB" devices | awk -v state="$1" '$2 == state { print $1 }'
+}
+
+find_emulator() {
+  local sdk
+  for sdk in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+    if [ -x "$sdk/emulator/emulator" ]; then
+      echo "$sdk/emulator/emulator"
+      return
+    fi
+  done
+  return 1
+}
+
+start_emulator() {
+  local emulator avd log pid deadline
+  emulator=$(find_emulator) || {
+    say "no phone is connected, and this computer has no Android emulator. Connect a phone with USB debugging on, or install Android Studio, which brings one."
+    return 1
+  }
+  avd=$("$emulator" -list-avds | grep -E '^[A-Za-z0-9._-]+$' | head -n 1) || true
+  if [ -z "$avd" ]; then
+    say "no phone is connected, and no virtual phone is set up. Connect a phone with USB debugging on, or make a virtual one in Android Studio's Device Manager."
+    return 1
+  fi
+
+  log=$(mktemp "${TMPDIR:-/tmp}/walktatorship-emulator.XXXXXX")
+  say "no phone is connected, so starting the emulator '$avd' (log: $log)"
+  # It outlives this script, so that the app stays open. It finds the virtual
+  # phone's system image through ANDROID_HOME, in the SDK it is part of.
+  ANDROID_HOME=${emulator%/emulator/emulator} ANDROID_SDK_ROOT=${emulator%/emulator/emulator} \
+    nohup "$emulator" -avd "$avd" >"$log" 2>&1 </dev/null &
+  pid=$!
+  deadline=$((SECONDS + BOOT_SECONDS))
+  until [ -n "$(devices device)" ] &&
+    [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      say "the emulator stopped before it was ready:"
+      tail -n 5 "$log" >&2
+      return 1
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      say "the emulator wasn't ready after $BOOT_SECONDS seconds. It is still running, so try again once it shows its home screen."
+      return 1
+    fi
+    sleep 1
+  done
+}
+
+if [ -z "$(devices device)" ]; then
+  if [ -n "$(devices unauthorized)" ]; then
+    say "a phone is connected but doesn't trust this computer yet. Unlock it, allow USB debugging, and try again."
+    exit 1
+  fi
+  start_emulator
+fi
+
+./gradlew installDebug
+for device in $(devices device); do
+  "$ADB" -s "$device" shell am start -W -n "$APP/$ACTIVITY" </dev/null
+  say "Walktatorship Dev is open on $device"
+done
