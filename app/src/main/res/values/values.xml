@@ -2,6 +2,66 @@
 <resources>
     <string name="app_name">Walktatorship</string>
     <string name="tagline">Earn your screen time by going on walks.</string>
+    <string name="add_walk">Add a walk</string>
+    <string name="use_minutes">Use minutes</string>
+    <string name="change_numbers">Change the numbers</string>
+    <string name="rules">1 minute walked earns %1$s of screen time, to use within %2$s.</string>
+    <string name="walks">Walks</string>
+    <string name="walk_title">%1$d min walk, ended %2$s</string>
+    <string name="walk_left">%1$d of %2$d min left, until %3$s</string>
+    <string name="walk_run_out">Ran out with %1$d of %2$d min unused</string>
+    <string name="walk_used_up">All %1$d min used</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete this walk?</string>
+    <string name="add">Add</string>
+    <string name="use">Use</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="walk_length">Length in minutes</string>
+    <string name="ended">Ended</string>
+    <string name="in_future">That is still in the future.</string>
+    <string name="already_run_out">That long ago, its minutes have already run out.</string>
+    <string name="minutes_to_use">Minutes to use</string>
+    <string name="rate_label">Screen minutes per minute walked</string>
+    <string name="hours_label">Hours to use them in</string>
+    <string name="numbers_note">This counts for walks you add from now on. Minutes you already have stay as they are.</string>
+    <string name="between">Enter %1$d to %2$d</string>
+    <string name="today">today</string>
+    <string name="tomorrow">tomorrow</string>
+    <string name="yesterday">yesterday</string>
+    <string name="day_and_time">%1$s at %2$s</string>
+    <string name="in_minutes">in %1$d min</string>
+    <string name="in_whole_hours">in %1$d h</string>
+    <string name="in_hours">in %1$d h %2$d min</string>
+    <plurals name="minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="minutes_of_screen_time">
+        <item quantity="one">minute of screen time</item>
+        <item quantity="other">minutes of screen time</item>
+    </plurals>
+    <plurals name="run_out_next">
+        <item quantity="one">%1$d minute runs out next,\n%2$s (%3$s)</item>
+        <item quantity="other">%1$d minutes run out next,\n%2$s (%3$s)</item>
+    </plurals>
+    <plurals name="earns">
+        <item quantity="one">Earns %d minute of screen time.</item>
+        <item quantity="other">Earns %d minutes of screen time.</item>
+    </plurals>
+    <plurals name="you_have">
+        <item quantity="one">You have %d minute.</item>
+        <item quantity="other">You have %d minutes.</item>
+    </plurals>
+    <plurals name="delete_text">
+        <item quantity="one">The %1$d min walk goes, with the %2$d minute left from it.</item>
+        <item quantity="other">The %1$d min walk goes, with the %2$d minutes left from it.</item>
+    </plurals>
     <color name="ic_launcher_background">#1B5E20</color>
     <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
