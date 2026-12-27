@@ -1,0 +1,3 @@
+Under the number you'll now see the meter and a timeline of your walks, with filled, used, orange and lost minutes as you described; I couldn't open your sketch, so the look comes from your words, and the pictures show the result.
+
+I assumed that walks close together should sit one on top of the other, that "lost" is one total for the grey bars, and that a fully used walk shouldn't turn orange. If you shorten the 48 hours while older walks still have longer left, the timeline stretches to fit them, so new walks come in short of the right edge until those catch up.
