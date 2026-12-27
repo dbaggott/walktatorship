@@ -6,7 +6,7 @@ base       = "main"   # the branch work lands in
 merge      = "squash" # how: "merge" keeps the commits of a pull request below one merge commit. "squash" makes them one, for a repository that allows only that
 check      = "mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug" # the fast check, before anything lands. As light or as heavy as this project needs: does it compile, start, pass the quick tests?
 full_check = ""       # every test, however long it takes, and packaging the product, as in "make test && make package". The `run-all-tests` agent runs it, and nothing is released that it hasn't passed on
-try        = "mise exec -- ./gradlew installDebug" # on a phone or emulator that is connected. runs the product for a person
+try        = "mise exec -- ./gradlew installDebug" # runs the product for a person
 release    = ""       # gives it to customers. $VERSION is the version
 notify     = ""       # how to reach people: a script in tools/, such as slack
 
@@ -20,7 +20,7 @@ approver  = "Iv23liiDOveAVw3kAhm5"        # another app, which approves and merg
 
 [reach]               # folders outside its checkout that a build may use, such as a compiler's cache. Never one with logins in it
 read  = []
-write = ["{local}/cache"] # {local} works here too: with "{local}/cache", and [env] telling a tool to use it, a build has a cache that isn't the person's
+write = ["{local}/cache", "{local}/cache/tmp", "{local}/cache/home"] # {local} works here too: with "{local}/cache", and [env] telling a tool to use it, a build has a cache that isn't the person's
 
 [phases]              # this project's own commands, by what they are for, so that the dashboard can say where the time went. It knows the usual ones.
 building = []         # such as "scripts/bundle *". Written as in [[deny]] below. There is also `testing`, `editing`, `reading` and `other`
@@ -30,7 +30,10 @@ testing  = []
 MISE_TRUSTED_CONFIG_PATHS = "{local}/checkouts"
 GRADLE_USER_HOME = "{local}/cache/gradle"
 ANDROID_USER_HOME = "{local}/cache/android"
-GRADLE_OPTS = "-Dorg.gradle.daemon=false"  # one that stays would keep the sandbox of the checkout that started it, and fail in the next
+# On a Mac, Java looks for these two where the sandbox hides them, whatever TMPDIR and HOME say.
+JAVA_TOOL_OPTIONS = "-Djava.io.tmpdir={local}/cache/tmp -Duser.home={local}/cache/home"
+# No daemons, Gradle's or Kotlin's: one that stays keeps the sandbox of the checkout that started it, and can't build in another.
+GRADLE_OPTS = "-Dorg.gradle.daemon=false -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process"
 
 [tools]               # the version of each agent tool, which mise gets and runs. "latest", or a number to stay on. "" is the one on this machine's PATH
 claude = "latest"
