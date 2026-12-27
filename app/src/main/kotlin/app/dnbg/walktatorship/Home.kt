@@ -1,0 +1,196 @@
+package app.dnbg.walktatorship
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Walk
+import java.time.Instant
+import kotlinx.coroutines.delay
+
+private enum class Open { NOTHING, ADD_WALK, USE_MINUTES, NUMBERS }
+
+@Composable
+fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
+    var ledger by remember { mutableStateOf(store.load()) }
+    var now by remember { mutableStateOf(clock()) }
+    var open by rememberSaveable { mutableStateOf(Open.NOTHING) }
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // Minutes run out while the app is open, and while it is in the background.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                now = clock()
+                delay(1000)
+            }
+        }
+    }
+
+    fun change(changed: (Ledger, Instant) -> Ledger) {
+        now = clock()
+        ledger = changed(ledger, now)
+        store.save(ledger)
+        open = Open.NOTHING
+        deleting = null
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().safeDrawingPadding().testTag("home"),
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item { Balance(ledger, now) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button({ now = clock(); open = Open.ADD_WALK }) {
+                    Text(stringResource(R.string.add_walk))
+                }
+                OutlinedButton({ open = Open.USE_MINUTES }, enabled = ledger.balance(now) > 0) {
+                    Text(stringResource(R.string.use_minutes))
+                }
+            }
+        }
+        item {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val rate = ledger.rules.screenMinutesPerMinuteWalked
+                val hours = ledger.rules.hoursToUse
+                Text(
+                    stringResource(
+                        R.string.rules,
+                        pluralStringResource(R.plurals.minutes, rate, rate),
+                        pluralStringResource(R.plurals.hours, hours, hours),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+                TextButton({ open = Open.NUMBERS }) { Text(stringResource(R.string.change_numbers)) }
+            }
+        }
+        if (ledger.walks.isNotEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.walks),
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            val newestFirst = ledger.walks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
+            items(newestFirst, key = { it.id }) { walk -> WalkRow(walk, now) { deleting = walk.id } }
+        }
+    }
+
+    val close = { open = Open.NOTHING }
+    when (open) {
+        Open.NOTHING -> {}
+        Open.ADD_WALK -> AddWalkDialog(ledger.rules, clock, close) { minutes, endedAt ->
+            change { old, at -> old.addWalk(minutes, endedAt, at) }
+        }
+        Open.USE_MINUTES -> UseMinutesDialog(ledger.balance(now), close) { minutes ->
+            // Some may have run out since the dialog last looked.
+            change { old, at -> old.balance(at).let { if (it == 0) old else old.use(minOf(minutes, it), at) } }
+        }
+        Open.NUMBERS -> NumbersDialog(ledger.rules, close) { rules ->
+            change { old, _ -> old.copy(rules = rules) }
+        }
+    }
+    ledger.walks.find { it.id == deleting }?.let { walk ->
+        DeleteWalkDialog(walk, walk.left(now), { deleting = null }) {
+            change { old, _ -> old.deleteWalk(walk.id) }
+        }
+    }
+}
+
+@Composable
+private fun Balance(ledger: Ledger, now: Instant) {
+    val context = LocalContext.current
+    val balance = ledger.balance(now)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$balance", Modifier.testTag("balance"), style = MaterialTheme.typography.displayLarge)
+        Text(
+            pluralStringResource(R.plurals.minutes_of_screen_time, balance),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        val next = ledger.nextToRunOut(now)
+        Text(
+            if (next == null) {
+                stringResource(R.string.tagline)
+            } else {
+                pluralStringResource(
+                    R.plurals.run_out_next,
+                    next.minutes,
+                    next.minutes,
+                    dayAndTime(context, next.at, now),
+                    timeUntil(context, next.at, now),
+                )
+            },
+            Modifier.padding(top = 16.dp).testTag("next"),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun WalkRow(walk: Walk, now: Instant, delete: () -> Unit) {
+    val context = LocalContext.current
+    Column {
+        HorizontalDivider()
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.walk_title, walk.walkedMinutes, dayAndTime(context, walk.endedAt, now)),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    when {
+                        walk.used == walk.earned -> stringResource(R.string.walk_used_up, walk.earned)
+                        walk.hasRunOut(now) ->
+                            stringResource(R.string.walk_run_out, walk.earned - walk.used, walk.earned)
+                        else -> stringResource(
+                            R.string.walk_left,
+                            walk.left(now),
+                            walk.earned,
+                            dayAndTime(context, walk.runsOutAt, now),
+                        )
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(delete) { Text(stringResource(R.string.delete)) }
+        }
+    }
+}

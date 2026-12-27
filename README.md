@@ -2,7 +2,9 @@
 
 An Android app that makes you earn your screen time by going on walks.
 
-Every minute of walking earns minutes of screen time, two by default, and they can be used for a limited time, 48 hours by default. So a walk of 30 minutes earns 60 minutes, to use whenever you like in the next 48 hours. The app is only a first screen so far.
+Every minute of walking earns minutes of screen time, two by default, and they can be used for a limited time, 48 hours by default. So a walk of 30 minutes earns 60 minutes, to use whenever you like in the next 48 hours.
+
+Minutes that run out soonest are used first, and both numbers can be changed. So far the app only keeps count: walks are added and minutes used by hand. It doesn't detect walks, measure screen time or block anything. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
 
 ## Building it
 
