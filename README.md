@@ -10,6 +10,7 @@ Every minute of walking earns minutes of screen time, two by default, and they c
 
 ```sh
 mise install
+mise exec -- sdkmanager --licenses   # once: the build gets the rest of the SDK when these are accepted
 mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug
 ```
 
