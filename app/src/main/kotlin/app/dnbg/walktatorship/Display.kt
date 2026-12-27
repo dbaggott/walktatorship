@@ -95,8 +95,10 @@ fun WalkTimeline(timeline: Timeline) {
                             BarState.SOON -> soon
                             BarState.RAN_OUT -> gone
                         }
-                        val height = maxOf(bar.earned * perMinute, 4.dp.toPx())
-                        val bottom = floor - bases[i] * perMinute - 1.dp.toPx()
+                        // A bar on top of another leaves a gap, so that they don't look like one walk.
+                        val gap = if (bases[i] > 0) 2.dp.toPx() else 0f
+                        val height = maxOf(bar.earned * perMinute - gap, 4.dp.toPx())
+                        val bottom = floor - bases[i] * perMinute - 1.dp.toPx() - gap
                         val filled = height * bar.unused / bar.earned
                         drawRect(color, Offset(lefts[i], bottom - filled), Size(width, filled))
                         // The outline stays where minutes were used, hollow.
