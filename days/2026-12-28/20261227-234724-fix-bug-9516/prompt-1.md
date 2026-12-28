@@ -1,0 +1,98 @@
+Fix the bug this describes. First make it happen, with a test that fails because of it. If you can't, change nothing, and say what you tried and what you need to know.
+Find the cause, not only the place where it shows. Look for the same mistake elsewhere, and fix it there too. Keep the change as small as that allows.
+If `docs/style-guide/STYLE_RULES.md` exists, follow it on every UI change.
+
+You are in a checkout of your own. Nobody is watching and nobody can answer, so decide for yourself, and don't ask.
+If `changelog.d/README.md` exists, follow it on every change to the product.
+Commit your work. Don't push: a script checks it and lands it after you.
+If you can't sensibly go on without something only a person can give, commit nothing and say what you need.
+People would rather see something than read about it. When it is about what they see, make a picture if you can, and put it in `.git/show`: what changed, or what you need them to decide, such as the choices beside each other. Show only what matters, at normal size rather than double, and no two that show the same. Name each file after what it shows. Never commit it.
+End with two or three plain sentences for a person who doesn't read code: what they will notice, and anything you assumed that they might want otherwise. Leave out how it was done.
+When something needs a person, say in a sentence or two why, and end with this JSON. A script lays it out for them. Leave it out when nothing does:
+{"decisions": [{"name": "two to five words", "problem": "what goes wrong for them, in one to three sentences", "options": [{"what": "what would be done", "pros": "one short phrase", "cons": "one short phrase"}]}]}
+Each thing to decide is one entry. Give at most three options that really differ, and the one you recommend first. Give none when there is nothing to choose, only something for them to do.
+Every option has a real downside, also the one you recommend. If you can't name one, there is nothing to decide, so don't ask about it.
+They don't read code: write what they would notice, without the names of files and functions, unless it is a file they have to touch.
+To accept a problem as it is can be an option, if you say what could happen.
+They answer by number and letter. `1A, 2B` is the first option of the first decision and the second of the second, as the factory's last question numbered them. `all recommended` is A everywhere. What they leave out isn't decided: say so, and don't choose for them. If nothing they chose needs a change, make none and begin your answer with "Go on".
+
+---
+
+# A walk started right after Give up still gets the challenge's numbers (#31)
+
+The app has challenges that, while going on, lower what a walked minute earns or how long minutes last. Walks are timed from the start of a whole minute. `giveUp` in app/src/main/kotlin/app/dnbg/walktatorship/counting/Levels.kt ends the challenge at the exact second of the press, so a walk that begins in that same minute is treated as starting before the press and keeps the challenge's numbers for its whole length. Commit 743142c fixed this rounding for Start and Move up but not for Give up. Reproduced in a unit test at level 8: give up at 10:00:10, then count a 60-minute walk starting in minute 10:00. After Half pay it earns 30 minutes instead of 60. After Use it today its minutes last 12 hours instead of 2 days. The likely fix is to round the give-up time down to the minute as `takeOn` and `moveUp` do, with a test.
+
+
+
+Found in the review of #29, which was merged as a9f9e8f1a2ffbffec3f1de0b2aa5040a9ea14c2d. That was for #28, Levels that get harder as I walk, with goals, challenges and coupons:
+
+> I want levels that start easy and get harder as I walk more, and challenges and coupons on top. Today the two numbers (minutes earned per minute walked, and how long they last) are set by hand and never change. Easy numbers at the start should get a person walking every few days, and harder ones should keep it interesting.
+> 
+> ## Levels
+> 
+> | Level | A minute of walking earns | Minutes last | Goals that open the next level |
+> | --- | --- | --- | --- |
+> | 1 | 4 | 5 days | walk on 2 days in one week, one walk of 10 minutes, 40 minutes in all |
+> | 2 | 3 | 5 days | 3 days in one week, one walk of 15 minutes, 80 minutes in all |
+> | 3 | 3 | 4 days | 4 days in one week, one walk of 20 minutes, 120 minutes in all |
+> | 4 | 2 | 4 days | 5 days in one week, one walk of 30 minutes, 150 minutes in all |
+> | 5 | 2 | 3 days | 5 days in one week, one walk of 40 minutes, 200 minutes in all |
+> | 6 | 2 | 2 days | 6 days in one week, one walk of 45 minutes, 250 minutes in all |
+> | 7 | 1.5 | 2 days | 6 days in one week, one walk of 60 minutes, 300 minutes in all |
+> | 8 | 1 | 2 days | none: this is the top, and it opens the challenges |
+> 
+> - The goals are the achievements. They count walks from when the level started. "One week" is any 7 days in a row. A deleted walk doesn't count.
+> - When all three are reached, the next level is open, and **I press a button to move up**. I like the interactivity and engagement of that. Moving up gives a coupon, and a screen celebrates it and offers to save the coupon or use it now.
+> - I can stay on a level for as long as I like. The coupon waits until I move up. There is no way back down.
+> - A new level counts for walks that start from then on. Minutes already earned stay as they are, as they do now when the numbers change.
+> - The main screen shows the level, its goals and how far along they are. A tap on it leads to a list of all the levels.
+> - The levels replace changing the two numbers by hand. The settings only show them.
+> - With 1.5 or 0.5 per minute, a walk's total is rounded down to whole minutes.
+> 
+> ## Coupons
+> 
+> - A coupon gives 30 minutes of screen time. They can be collected without limit and never run out.
+> - Once used, its 30 minutes last as long as minutes do on the current level, and count like any others.
+> - They can be used in the app, and on the screen that blocks an app when no minutes are left.
+> 
+> ## Challenges
+> 
+> They open at level 8. One can go on at a time, it can be given up, and each can be done again. While it goes on, its numbers replace the level's for walks that start in that time.
+> 
+> | Challenge | What it asks | Gives |
+> | --- | --- | --- |
+> | Half pay | for 3 days a minute earns 0.5; walk 60 minutes in that time | 1 coupon |
+> | Use it today | for 3 days minutes last 12 hours; walk 60 minutes in that time | 1 coupon |
+> | Every day | for 7 days a minute earns 0.5; walk 20 minutes each day | 3 coupons |
+> 
+> One that fails or is given up gives nothing, and costs nothing more.
+> 
+> ## Starting off
+> 
+> A new person starts at level 1 with 60 minutes, which last 5 days, and 1 coupon, so that apps aren't blocked the moment blocking is turned on.
+> 
+> Someone who already uses the app also starts at level 1, with the 60 minutes and the coupon. Their walks and minutes stay.
+> 
+> ## Pictures
+> 
+> They are rough drawings with made-up data, in the app's own look. Where they differ from the words, the words win.
+> 
+> Moving up, step by step: goals, the next level open, staying for now, the celebration, then the coupon saved or used. "Try it" and "Start again" are only there for the drawing.
+> 
+> ![Moving up, in six steps](/Users/dan/git/walktatorship/.factory/local/runs/20261227-234724-fix-bug-9516/pictures/bfd70a9b-6b98-4bd3-a8e0-adbb2b56dfed.png)
+> 
+> The first day:
+> 
+> ![The first day](/Users/dan/git/walktatorship/.factory/local/runs/20261227-234724-fix-bug-9516/pictures/7335d1b5-10e7-457e-b3e5-be05e7debe9a.png)
+> 
+> Top row: the three ways I chose between. Bottom row: the levels, the challenges and the blocked screen.
+> 
+> ![Three ways to get harder, and the levels, challenges and blocked screen](/Users/dan/git/walktatorship/.factory/local/runs/20261227-234724-fix-bug-9516/pictures/72bd9aa3-f8cd-4bc7-8d32-4dee0e4d4f8c.png)
+> 
+> ## What I turned down
+> 
+> - **A, moving up by itself when the goals are reached:** pressing the button is more engaging.
+> - **B, each week harder or easier by how much I walked:** skipping walks would make the next week easier.
+> - **Being moved up after a week, or losing the coupon by waiting.**
+> 
+> The counting rules need tests, also for walks that go on while the level changes or a challenge ends. Update the README.

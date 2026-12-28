@@ -1,0 +1,3 @@
+A walk that begins in the same minute you give up a challenge now earns your level's usual minutes, and they last the usual time. In the picture in `.git/show`, a 60-minute walk at level 8 after giving up Half pay now gives 60 minutes instead of 30.
+
+I fixed the same problem for your very first start: a walk begun in that minute now counts toward level 1's goals. Walks and minutes you already have stay as they are, including any that were affected before this fix.
