@@ -32,6 +32,7 @@ fun warnWhenLow(context: Context, now: Instant) {
         WARNING,
         Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_walk)
+            .setColor(context.getColor(R.color.notification_accent))
             .setContentTitle(context.resources.getQuantityString(R.plurals.minutes_left, left, left))
             .setContentText(
                 context.getString(if (blockingIsOn(context)) R.string.warning_blocks else R.string.warning_walk),

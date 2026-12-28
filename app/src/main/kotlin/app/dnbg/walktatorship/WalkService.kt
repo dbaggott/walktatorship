@@ -122,6 +122,7 @@ class WalkService : Service(), SensorEventListener {
 
     private fun notification(state: String): Notification = Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_walk)
+        .setColor(getColor(R.color.notification_accent))
         .setContentTitle(state)
         .setContentIntent(openFromNotification(this))
         .setOngoing(true)

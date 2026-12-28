@@ -54,7 +54,7 @@ import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.challengesAreOpen
 import java.time.Instant
 
-// The ration stamps, on their sheet, and the challenges that issue some.
+// The rations, on their sheet of stamps, and the challenges that issue some.
 
 private const val IN_A_ROW = 6
 
@@ -71,7 +71,7 @@ private class Print(val paper: Color, val green: Color, val black: Color, val ho
 private fun print(): Print {
     val night = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
     return if (night == Configuration.UI_MODE_NIGHT_YES) {
-        Print(Color(0xFFBCB294), Color(0xFF1F5233), Color(0xFF15130F), Color(0xFF17150F))
+        Print(Color(0xFFBCB294), Color(0xFF1F5233), Color(0xFF15130F), Color(0xFF0F1F17))
     } else {
         Print(Color(0xFFF7EFD6), Color(0xFF2A6441), Color(0xFF1F1D17), Color(0xFFCDBF98))
     }
@@ -109,7 +109,7 @@ fun StampsScreen(
         if (!ledger.challengesAreOpen) {
             item {
                 Quiet(
-                    stringResource(R.string.challenges_locked, PERMITS.size),
+                    stringResource(R.string.challenges_locked, stringResource(rank(PERMITS.size).title)),
                     Modifier.padding(start = 4.dp, bottom = 12.dp),
                 )
             }

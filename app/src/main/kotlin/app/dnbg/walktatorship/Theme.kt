@@ -11,16 +11,16 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.Typeface as ComposeTypeface
 
-// Official papers: cream forms with green ink, or the same papers at night. The
-// window background in res/values matches.
+// Official papers: cream forms with green ink, or dark green forms with cream
+// text and brass for the green. The window background in res/values matches.
 
 private val Light = lightColorScheme(
     primary = Color(0xFF23563A),
@@ -49,28 +49,28 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF93C9A0),
-    onPrimary = Color(0xFF0C2A18),
-    primaryContainer = Color(0xFF2A4330),
-    onPrimaryContainer = Color(0xFFCDE8CF),
-    secondaryContainer = Color(0xFF333A28),
-    onSecondaryContainer = Color(0xFFD5E5C8),
-    tertiaryContainer = Color(0xFF3B3117),
-    onTertiaryContainer = Color(0xFFF3DDA5),
-    background = Color(0xFF17150F),
-    onBackground = Color(0xFFE9E0C8),
-    surface = Color(0xFF17150F),
-    onSurface = Color(0xFFE9E0C8),
-    surfaceVariant = Color(0xFF38342A),
-    onSurfaceVariant = Color(0xFFB5AC92),
-    surfaceContainerLowest = Color(0xFF222017),
-    surfaceContainerLow = Color(0xFF222017),
-    surfaceContainer = Color(0xFF222017),
-    surfaceContainerHigh = Color(0xFF222017),
-    surfaceContainerHighest = Color(0xFF2F2C21),
-    outline = Color(0xFF7F8F6C),
-    outlineVariant = Color(0xFF423E2F),
-    error = Color(0xFFF09284),
+    primary = Color(0xFFD9B45B),
+    onPrimary = Color(0xFF211A04),
+    primaryContainer = Color(0xFF4A4320),
+    onPrimaryContainer = Color(0xFFF5E2AE),
+    secondaryContainer = Color(0xFF45461F),
+    onSecondaryContainer = Color(0xFFF5E2AE),
+    tertiaryContainer = Color(0xFF443A17),
+    onTertiaryContainer = Color(0xFFF5E2AE),
+    background = Color(0xFF0F1F17),
+    onBackground = Color(0xFFEFE5CC),
+    surface = Color(0xFF0F1F17),
+    onSurface = Color(0xFFEFE5CC),
+    surfaceVariant = Color(0xFF2A4636),
+    onSurfaceVariant = Color(0xFFC2BC9F),
+    surfaceContainerLowest = Color(0xFF1B3528),
+    surfaceContainerLow = Color(0xFF1B3528),
+    surfaceContainer = Color(0xFF1B3528),
+    surfaceContainerHigh = Color(0xFF1B3528),
+    surfaceContainerHighest = Color(0xFF264434),
+    outline = Color(0xFF9C8748),
+    outlineVariant = Color(0xFF3E5640),
+    error = Color(0xFFFF9C8C),
     onError = Color(0xFF45100A),
 )
 
@@ -80,6 +80,9 @@ val Typewriter = FontFamily(ComposeTypeface(Typeface.create("serif-monospace", T
 /** This style, typed. */
 fun TextStyle.typed() = copy(fontFamily = Typewriter, letterSpacing = 0.sp)
 
+/** For the minutes, which are ordered and not asked for. */
+private val Stencil = FontFamily(Font(R.font.stardos_stencil_bold, FontWeight.Bold))
+
 private val Base = Typography()
 
 private fun TextStyle.printed() = copy(fontFamily = FontFamily.Serif)
@@ -88,12 +91,12 @@ private fun TextStyle.heading() = printed().copy(fontWeight = FontWeight.Bold)
 
 /** Printed matter is in serif. */
 private val Type = Base.copy(
-    displayLarge = Base.displayLarge.typed().copy(
+    displayLarge = Base.displayLarge.copy(
+        fontFamily = Stencil,
         fontSize = 72.sp,
         lineHeight = 80.sp,
         fontWeight = FontWeight.Bold,
-        // A typewriter's figures stand far apart at this size.
-        letterSpacing = (-0.08).em,
+        letterSpacing = 0.sp,
     ),
     headlineLarge = Base.headlineLarge.heading(),
     headlineMedium = Base.headlineMedium.heading().copy(lineBreak = LineBreak.Heading),

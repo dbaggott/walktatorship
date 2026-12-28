@@ -1,6 +1,5 @@
 package app.dnbg.walktatorship
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,25 +9,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.permit
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** The minutes there are, when they run out, and the application for the next permit. */
+/** The minutes there are, when they run out, and the application for the next rank. */
 @Composable
 fun Home(
     ledger: Ledger,
@@ -64,7 +64,7 @@ fun Home(
             val minute = now.truncatedTo(ChronoUnit.MINUTES)
             Form(card, spacing = 14.dp) {
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
-                Balance(ledger.balance(now))
+                Balance(ledger.balance(now), rank(ledger.permit))
                 DoubleRule()
                 WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
             }
@@ -76,30 +76,35 @@ fun Home(
     }
 }
 
-/** The minutes, beside the footprints where a passport has its photo. */
+/** The minutes, beside the pin of the rank held, where a passport has its photo. */
 @Composable
-private fun Balance(balance: Int) {
+private fun Balance(balance: Int, rank: Rank) {
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        val colors = MaterialTheme.colorScheme
-        Box(Modifier.size(76.dp, 96.dp).border(1.dp, colors.outline), Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_walk), null, Modifier.size(56.dp), tint = colors.primary)
-        }
+        Pin(rank, Modifier.size(80.dp))
         Column {
-            val digits = "$balance"
+            Text(stringResource(rank.title), Modifier.testTag("rank"), style = MaterialTheme.typography.titleMedium)
             val large = MaterialTheme.typography.displayLarge
             Text(
-                digits,
-                Modifier.testTag("balance"),
-                color = colors.primary,
+                "$balance",
+                Modifier.testTag("balance").closeUp(),
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 softWrap = false,
-                // Thousands of minutes are still to fit beside the photo.
-                style = if (digits.length > 4) large.copy(fontSize = 48.sp) else large,
+                style = large,
+                // Thousands of minutes are still to fit beside the pin.
+                autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = large.fontSize),
             )
             Text(
-                pluralStringResource(R.plurals.minutes_of_screen_time, balance),
+                pluralStringResource(R.plurals.minutes_unit, balance),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
     }
+}
+
+/** Takes away some of the room a stencil leaves above and below its figures. */
+private fun Modifier.closeUp() = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val cut = text.height / 8
+    layout(text.width, text.height - 2 * cut) { text.place(0, -cut) }
 }
