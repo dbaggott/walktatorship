@@ -159,10 +159,10 @@ fix_lines    = 20         # how much is small. It also can't touch tests, the ch
 # # guide_dir   = "docs/style-guide"
 # # sources     = ["https://example.com"]  # outside places that show the brand
 
-# [agents.measure-it]
-# about = "Runs every probe on what just landed. A script, with no agent"
-# when  = "main"
-# alone = true          # beside a build, everything seems slow
+[agents.measure-it]
+about = "Runs every probe on what just landed. A script, with no agent"
+when  = "main"
+alone = true          # beside a build, everything seems slow
 
 # [agents.speed-it-up]
 # about   = "Wins back what got slower, bigger or hungrier when it lands. Once a week, it looks for the next thing to make faster"

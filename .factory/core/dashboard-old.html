@@ -36,7 +36,7 @@ const D=/*DATA*/null;
 // Everything here comes from the project, so it is only ever put in as text.
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==""));return e};
 const svg=(tag,props={},text)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const[k,v]of Object.entries(props))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e};
-const num=v=>v==null?"":Math.abs(v)>=100?Math.round(v).toLocaleString("en"):String(+v.toFixed(Math.abs(v)<10?2:1));
+const num=v=>v==null?"":Math.abs(v)>=100?Math.round(v).toLocaleString("en"):String(+v.toFixed(Math.abs(v)<.1?4:Math.abs(v)<10?2:1));
 const money=v=>v?"$"+v.toFixed(2):"",time=s=>s>=3600?(s/3600).toFixed(1)+" h":s>=60?Math.round(s/60)+" min":s+" s";
 const when=t=>t?new Date(t).toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
 const link=(text,url)=>url&&url.startsWith("https://")?el("a",{href:url,target:"_blank",rel:"noreferrer",textContent:text}):el("span",{textContent:text});
@@ -46,7 +46,7 @@ const tip=document.getElementById("tip");
 const table=(heads,rows)=>el("div",{className:"wide"},el("table",{},el("thead",{},el("tr",{},heads.map(h=>el("th",{className:h[0]=="#"?"n":"",textContent:h.replace("#","")})))),
   el("tbody",{},rows.map(r=>el("tr",{},r.map((c,i)=>el("td",{className:heads[i][0]=="#"?"n":""},c instanceof Node?c:String(c??""))))))));
 
-// One line, one scale, and time along the bottom. The dashed line is the value at the last release; a thin upright line is a release.
+// One line, one scale, and time along the bottom. The dashed line is the value of a week ago; a thin upright line is a release.
 function line(points,{unit="",was=null,label}){
   const W=340,H=136,L=6,R=54,T=16,B=20,root=svg("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":label,tabindex:0});
   points=points.map(p=>({...p,t:+new Date(p.at)}));
@@ -78,8 +78,8 @@ const SIGN={better:["good","better"],worse:["bad","worse"],same:["none","no real
 function chart(g,name){const [size,days]=RANGES[range],points=g[size].filter(p=>+new Date(D.at)-new Date(p.at)<days*864e5),now=g.month[g.month.length-1]||points[points.length-1],s=SIGN[g.verdict];
   if(!now)return"";
   return el("div",{className:"chart"},el("div",{},el("b",{textContent:name||g.name})),el("div",{className:"top"},el("span",{className:"now",textContent:amount(now.value,g.unit)}),
-    s&&D.releases.length?el("span",{className:"verdict"},el("span",{className:"sign "+s[0]}),`${s[1]}${g.verdict=="same"?"":`, was ${num(g.was)}`}`):""),
-    points.length?line(points,{unit:g.unit,was:D.releases.length?g.was:null,label:`${g.name}, ${range}`}):el("p",{className:"soft",textContent:"Nothing in this time."}))}
+    s?el("span",{className:"verdict"},el("span",{className:"sign "+s[0]}),`${s[1]}${g.verdict=="same"?"":`, was ${num(g.was)}`}`):""),
+    points.length?line(points,{unit:g.unit,was:g.was,label:`${g.name}, ${range}`}):el("p",{className:"soft",textContent:"Nothing in this time."}))}
 // Where the time went. What has no phases is from before they were kept, and is left out: that isn't the same as no time.
 const PHASE={reading:"Reading",editing:"Editing",building:"Building",testing:"Testing",other:"Other",check:"Fast check",landing:"Landing",rest:"The rest"};
 const added=o=>Object.values(o).reduce((n,v)=>n+v,0),mins=s=>s?s<3?"< 0.1 min":(s<600?(s/60).toFixed(1):Math.round(s/60).toLocaleString("en"))+" min":"",share=(s,all)=>s?`${mins(s)} (${Math.round(100*s/all)}%)`:"";
@@ -147,7 +147,7 @@ return[
     D.changes.length?table(["Change","By","Version"],D.changes.map(c=>[el("span",{},link(c.title,c.url),c.undone?" (taken out again)":"",c.measured?"":" (not measured yet)",c.reviewed===false?" (not reviewed yet)":""),c.agent||"a person",commit(c.commit)])):"",
     behind.length?el("p",{className:"soft",textContent:"Not looked at yet: "+behind.map(a=>`${a.name} is ${a.behind} behind`).join(", ")+"."}):""),
   pick,
-  section("The product",numbers.length?{month:"Every version that was measured.",day:"The average of each day.",week:"The average of each week."}[RANGES[range][0]]+(lastRelease?" The dashed line is where it was at the last release.":""):"Nothing has been measured yet. Add a probe to .factory/probes.",
+  section("The product",numbers.length?{month:"Every version that was measured.",day:"The average of each day.",week:"The average of each week."}[RANGES[range][0]]+" The dashed line is where it was a week before the newest version, or when first measured.":"Nothing has been measured yet. Add a probe to .factory/probes.",
     ...groups.flatMap(n=>[el("h3",{textContent:n}),el("div",{className:"charts"},numbers.filter(g=>g.group==n).map(g=>chart(g,machines.size>1?`${g.name} (${g.machine})`:g.name)))])),
   section("The factory",`${D.delivered} requests delivered in the last 30 days. Every run together took ${time(D.runs.reduce((n,r)=>n+r.seconds,0))} and ${money(paid)||"no recorded cost"}.`,
       ...agentList(),
