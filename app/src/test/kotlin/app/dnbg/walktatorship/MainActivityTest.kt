@@ -9,10 +9,12 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
@@ -287,18 +289,39 @@ class MainActivityTest {
     private fun scrollSettingsTo(matcher: SemanticsMatcher) =
         compose.onNodeWithTag("settings").performScrollToNode(matcher)
 
+    private val isLocked = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Locked")
+
+    @Test
+    fun theThemeIsTheSystemsUntilAnotherIsChosenAndThenStays() {
+        assertEquals(ThemeChoice.SYSTEM, themeChoice(compose.activity))
+        open(Tab.SETTINGS)
+        compose.onNodeWithText(text(R.string.theme_system)).assertIsSelected()
+
+        tap(R.string.theme_dark)
+        compose.activityRule.scenario.recreate()
+
+        compose.onNodeWithText(text(R.string.theme_dark)).assertIsSelected()
+        assertEquals(ThemeChoice.DARK, themeChoice(compose.activity))
+    }
+
     @Test
     fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
         install("some.game")
         // The minutes to start with are not more than an hour.
         open(Tab.SETTINGS)
 
-        scrollSettingsTo(hasTestTag("addLocked"))
-        compose.onNodeWithText(text(R.string.add_app)).assertIsNotEnabled()
+        scrollSettingsTo(hasTestTag("add"))
+        compose.onNodeWithTag("add").assert(isLocked)
+        compose.onNodeWithTag("addLocked").assertDoesNotExist()
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("addLocked")
+            .assertTextEquals("To add an app, you need more than 60 minutes of screen time. You have 60.")
+        compose.onNodeWithText("some.game").assertDoesNotExist()
 
         walk(10)
-        scrollSettingsTo(hasText(text(R.string.add_app)))
-        tap(R.string.add_app)
+        scrollSettingsTo(hasTestTag("add"))
+        compose.onNodeWithTag("addLocked").assertDoesNotExist()
+        compose.onNodeWithTag("add").assert(!isLocked).performClick()
         compose.onNodeWithText("some.game").performClick()
 
         assertEquals(false, usesMinutes(compose.activity)("some.game"))

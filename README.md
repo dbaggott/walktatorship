@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-It has four tabs: Home, with the minutes, the timeline and what to aim for next; Levels, with the coupons and challenges; Walks, with each walk's times, steps and minutes earned; and Settings. Times are written with AM and PM, or with 24 hours if the settings say so.
+It has four tabs: Home, with the minutes, the timeline and what to aim for next; Levels, with the coupons and challenges; Walks, with each walk's times, steps and minutes earned; and Settings. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 

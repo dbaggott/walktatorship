@@ -94,7 +94,7 @@ private val Corners = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Light or dark, as the phone is. */
+/** Light or dark, as the phone is, or as chosen in the settings, which [chooseTheme] tells Android. */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
