@@ -1,0 +1,5 @@
+In Walks, a walk now appears at the top as soon as you start moving, marked "Counts once it reaches 5 min", and disappears if you stop before that. Walks over six months old become one line per week, and over 36 months one line per month, showing the number of walks, minutes, steps and minutes earned. There's a picture in `.git/show/walks-record.png` with made-up walks.
+
+Your numbers work, so I kept them, but the saving is small: at three walks a day, six months of single walks is only about 100 KB, and switching from weeks to months at 36 months saves just a few KB a year. You could drop the monthly step if you'd rather keep it simple.
+
+I assumed weeks run Monday to Sunday, and that a week is combined only once all of it is over six months old. The single walks are then gone for good and can't be seen or deleted individually.
