@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.6.0 — 2026-12-28
+
+- The bottom of Settings shows which version of the app you have.
+
 ## 1.5.0 — 2026-12-28
 
 - Tapping one of the app's notifications opens it on Home. Opening it any other way shows the tab you were last on, also after it has been closed.
