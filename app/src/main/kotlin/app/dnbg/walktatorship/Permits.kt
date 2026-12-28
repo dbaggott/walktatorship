@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +35,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.PERMITS
@@ -46,8 +50,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-// The application for the next permit, the declaration that goes with it, and
-// the screen with all the permits.
+// The application for the next rank, the affidavit that goes with it, and the
+// screen with all the ranks. In the code a rank is a permit, and a ration is a
+// stamp, as they were first called and are still saved.
 
 /** What a minute earns: "4", or "1.5". */
 fun rate(halves: Int): String = if (halves % 2 == 0) "${halves / 2}" else "${halves / 2}.5"
@@ -118,7 +123,7 @@ private fun Application(permit: Int, done: Requirements, verdict: Verdict?, appl
     val asked = PERMITS[permit - 1].requires ?: return
     Box(Modifier.testTag("goals"), Alignment.BottomCenter) {
         Form {
-            Text(stringResource(R.string.application, permit), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.application, stringResource(rank(permit).title)), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.bearer_completed), style = MaterialTheme.typography.bodyMedium)
             val flash = verdict?.flash == true
             Requirement(
@@ -127,7 +132,13 @@ private fun Application(permit: Int, done: Requirements, verdict: Verdict?, appl
                 asked.walks,
                 flash,
             )
-            Requirement(stringResource(R.string.required_longest, asked.longest), done.longest, asked.longest, flash)
+            // One walk that long or none: a shorter one is no progress.
+            Requirement(
+                stringResource(R.string.required_longest, asked.longest),
+                if (done.longest >= asked.longest) 1 else 0,
+                1,
+                flash,
+            )
             Requirement(stringResource(R.string.required_total, asked.total), done.total, asked.total, flash)
             // It makes way for the stamp, which needs bare paper to show on, and keeps its room.
             val button = Modifier.fillMaxWidth().testTag("apply")
@@ -183,12 +194,12 @@ private fun Slam(verdict: Verdict, modifier: Modifier) {
 
 /** What is attested to before an application is taken. */
 @Composable
-fun Declaration(permit: Int, withdraw: () -> Unit, attest: () -> Unit) {
+fun Affidavit(permit: Int, withdraw: () -> Unit, attest: () -> Unit) {
     val halves = PERMITS[permit - 1].numbers.halvesPerMinute
     AskDialog(
-        title = stringResource(R.string.declaration, permit),
+        title = stringResource(R.string.affidavit),
         text = stringResource(
-            R.string.declaration_text,
+            R.string.affidavit_text,
             if (halves == 2) stringResource(R.string.one_minute) else stringResource(R.string.minutes, rate(halves)),
         ),
         confirm = stringResource(R.string.attest),
@@ -198,14 +209,14 @@ fun Declaration(permit: Int, withdraw: () -> Unit, attest: () -> Unit) {
     )
 }
 
-/** All the permits: those held, the one in force, and those to come. */
+/** All the ranks: those held, the current one, and those to come. */
 @Composable
 fun AllPermits(ledger: Ledger) {
     LazyColumn(
         Modifier.fillMaxSize().testTag("permits"),
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
-        item { Title(stringResource(R.string.permits)) }
+        item { Title(stringResource(R.string.ranks)) }
         itemsIndexed(PERMITS) { index, permit -> PermitRow(index + 1, permit, ledger) }
     }
 }
@@ -216,30 +227,47 @@ private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
     val current = number == ledger.permit
     val denied = number == ledger.denied && !held
     val colors = MaterialTheme.colorScheme
+    val rank = rank(number)
     Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.permit, number), style = MaterialTheme.typography.titleLarge)
-                if (current) {
-                    Text(
-                        stringResource(R.string.in_force),
-                        color = colors.primary,
-                        style = MaterialTheme.typography.bodyLarge.typed(),
-                    )
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Pin(rank, Modifier.size(56.dp), faded = !held)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                val title = MaterialTheme.typography.titleLarge
+                // The name has a line to itself, and is smaller where that is too narrow.
+                Text(
+                    stringResource(rank.title),
+                    maxLines = 1,
+                    style = title,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = title.fontSize),
+                )
+                // Below the name, so that the stamp takes no room from it.
+                Row(
+                    Modifier.heightIn(min = 30.dp).padding(start = 2.dp),
+                    Arrangement.spacedBy(14.dp),
+                    Alignment.CenterVertically,
+                ) {
+                    if (held) RubberStamp(stringResource(R.string.granted), colors.primary)
+                    if (denied) RubberStamp(stringResource(R.string.denied), colors.error)
+                    if (!held) {
+                        val locked = stringResource(R.string.locked)
+                        Icon(
+                            painterResource(R.drawable.ic_lock),
+                            null,
+                            Modifier.size(22.dp).semantics { contentDescription = locked },
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                    if (current) {
+                        Text(
+                            stringResource(R.string.current_rank),
+                            color = colors.primary,
+                            style = MaterialTheme.typography.bodyLarge.typed(),
+                        )
+                    }
                 }
             }
-            if (held) RubberStamp(stringResource(R.string.granted), colors.primary)
-            if (denied) RubberStamp(stringResource(R.string.denied), colors.error)
-            if (!held) {
-                val locked = stringResource(R.string.locked)
-                Icon(
-                    painterResource(R.drawable.ic_lock),
-                    null,
-                    Modifier.size(22.dp).semantics { contentDescription = locked },
-                    tint = colors.onSurfaceVariant,
-                )
-            }
         }
+        Text(stringResource(rank.line), style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic))
         Text(
             stringResource(
                 R.string.numbers_in_short,
@@ -259,6 +287,6 @@ private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
                 ),
             )
         }
-        if (number == PERMITS.size) Quiet(stringResource(R.string.last_permit))
+        if (number == PERMITS.size) Quiet(stringResource(R.string.last_rank))
     }
 }

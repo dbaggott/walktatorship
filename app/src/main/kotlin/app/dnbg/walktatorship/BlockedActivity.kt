@@ -122,7 +122,7 @@ private fun Blocked(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        pluralStringResource(R.plurals.minutes_of_screen_time, left),
+                        pluralStringResource(R.plurals.minutes_unit, left),
                         button,
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
