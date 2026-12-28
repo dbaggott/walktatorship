@@ -1,0 +1,3 @@
+Once this lands, the factory will measure the app each time something lands: download size (25.69 MB today, matching your figure) and the blocking check (about 0.016 ms with 10 walks and 2 ms with two years of walks, on this computer). The dashboard and the release advice now compare with a week earlier, so slow growth shows up; `.git/show/dashboard-numbers.png` shows how that looks, using a made-up history.
+
+I assumed a timing change under 0.25 ms for two years of walks, or 0.003 ms for 10, is just chance, and I ran the two measurements directly rather than through a full factory run.
