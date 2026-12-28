@@ -58,6 +58,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     var noticing by remember { mutableStateOf(noticing(context)) }
 
     var countingScreenTime by remember { mutableStateOf(maySeeUsage(context)) }
+    var blocking by remember { mutableStateOf(blockingIsOn(context)) }
 
     // Minutes run out while the app is open, and while it is in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -71,6 +72,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                 // The permissions can be given or taken in the phone's settings.
                 noticing = noticing(context)
                 countingScreenTime = maySeeUsage(context)
+                blocking = blockingIsOn(context)
                 delay(1000)
             }
         }
@@ -94,6 +96,11 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         }
         if (!countingScreenTime) {
             item { NotCountingCard() }
+        }
+        // Last, as at zero it blocks the settings that the others lead to.
+        val othersDone = noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF
+        if (othersDone && countingScreenTime && !blocking) {
+            item { NotBlockingCard() }
         }
         item { Balance(ledger, now) }
         item {

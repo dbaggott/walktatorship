@@ -1,9 +1,12 @@
 package app.dnbg.walktatorship
 
+import android.Manifest
 import android.app.AppOpsManager
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.provider.Settings
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
@@ -109,6 +112,27 @@ class MainActivityTest {
         compose.mainClock.advanceTimeBy(1500)
 
         compose.onNodeWithText(text(R.string.not_counting)).assertDoesNotExist()
+    }
+
+    @Test
+    fun itAsksToBlockAppsOnceTheRestIsSetUp() {
+        compose.onNodeWithText(text(R.string.not_blocking)).assertDoesNotExist()
+        val context = compose.activity
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        shadowOf(context.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notBlocking")
+        compose.onNodeWithText(text(R.string.not_blocking)).assertIsDisplayed()
+
+        Settings.Secure.putString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ComponentName(context, BlockService::class.java).flattenToString(),
+        )
+        compose.mainClock.advanceTimeBy(1500)
+
+        compose.onNodeWithText(text(R.string.not_blocking)).assertDoesNotExist()
     }
 
     @Test
