@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.7.0 — 2026-12-28
+
+- The app's icon is now the Citizen's lapel pin: brass and green, with a pair of footprints.
+
 ## 1.6.0 — 2026-12-28
 
 - The bottom of Settings shows which version of the app you have.

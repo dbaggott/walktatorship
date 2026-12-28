@@ -1,1 +1,0 @@
-- The app's icon is now the Citizen's lapel pin: brass and green, with a pair of footprints.
