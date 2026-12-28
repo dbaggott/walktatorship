@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.1.1 — 2026-12-28
+
+- Using many coupons close together no longer squashes the graph or pushes bars out of it. Coupons piled at the same place now share one ticket.
+
 ## 1.1.0 — 2026-12-28
 
 - Four tabs at the bottom: Home, Levels, Walks and Settings. Home has your minutes, the timeline and what to aim for next; the timeline now starts at now and no longer shows what ran out. Each walk shows its times, steps and minutes earned, and times are AM/PM unless you choose 24-hour in the settings.
