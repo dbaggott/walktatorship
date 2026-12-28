@@ -2,7 +2,10 @@
 <resources>
     <string name="app_name">Walktatorship</string>
     <string name="home">Home</string>
-    <string name="timeline_empty">Your walks will show up here.</string>
+    <string name="masthead">The Walktatorship</string>
+    <string name="allowance">Screen time allowance</string>
+    <string name="timeline_empty">Regular walks keep the Walktatorship happy.</string>
+    <string name="no_walks">Your walks will show up here.</string>
     <string name="timeline_description">Timeline of when your minutes run out.</string>
     <string name="timeline_start">It has the minutes you started with.</string>
     <string name="walk_title">%1$s · %2$d min</string>
@@ -15,16 +18,13 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
-    <string name="level_current">You are here</string>
-    <string name="level_passed">Done</string>
-    <string name="level_locked">Locked</string>
-    <string name="to_reach">To reach level %1$d</string>
-    <string name="level_open_text">Moving up gives you a coupon. You can\'t move back down, and you can stay here as long as you like.</string>
+    <string name="locked">Locked</string>
     <string name="day_done">Day %1$d, done</string>
     <string name="day_today">Day %1$d, today</string>
     <string name="day_ahead">Day %1$d, ahead</string>
     <string name="now">now</string>
     <string name="walks">Walks</string>
+    <string name="record_of_walks">Record of walks</string>
     <string name="delete">Delete</string>
     <string name="delete_walk">Delete the %1$d min walk, ended %2$s</string>
     <string name="delete_walk_going_on">Delete the %1$d min walk that is going on</string>
@@ -32,10 +32,13 @@
     <string name="delete_going_on">The rest of this walk won\'t count either.</string>
     <string name="cancel">Cancel</string>
     <string name="settings">Settings</string>
-    <string name="free_apps">Apps that use no minutes</string>
+    <string name="free_apps">App Exemptions</string>
     <string name="always_free">The Walktatorship does not care about your use of certain apps.</string>
     <string name="add_app">Add an app</string>
-    <string name="add_locked">To add an app, you need more than %1$d minutes of screen time. You have %2$d.</string>
+    <string name="exemption_title">Request for an exemption</string>
+    <string name="exemption_text">Exemptions are for those with more than %1$d minutes of screen time. You have %2$d.</string>
+    <string name="exemption_walk">The Walktatorship suggests a walk.</string>
+    <string name="understood">Understood</string>
     <string name="remove">Remove</string>
     <string name="remove_app">Remove %1$s</string>
     <string name="remove_title">Remove %1$s?</string>
@@ -53,8 +56,9 @@
     <string name="why_blocking">To block apps when you have no minutes left, this app has to be turned on as an accessibility service. It can\'t read what is on your screen. With no minutes, blocking starts at once, also for the phone\'s settings.</string>
     <string name="how_blocking">In the settings, find this app, which may be under installed or downloaded apps, and turn it on. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
     <string name="blocking_description">Blocks the apps that use minutes when you have none left. It sees when another window comes up, and can\'t read what is in it.</string>
-    <string name="app_blocked">This app is blocked</string>
-    <string name="named_blocked">%1$s is blocked</string>
+    <string name="not_in_order">Your papers are not in order</string>
+    <string name="app_blocked">This app is blocked. The bearer has no screen time left.</string>
+    <string name="named_blocked">%1$s is blocked. The bearer has no screen time left.</string>
     <string name="walk_to_earn">Go for a walk of at least %1$d minutes to earn more.</string>
     <string name="earned_again">You can use your apps again.</string>
     <string name="done">Done</string>
@@ -72,29 +76,39 @@
     <string name="tomorrow">tomorrow</string>
     <string name="yesterday">yesterday</string>
     <string name="day_and_time">%1$s at %2$s</string>
-    <string name="level">Level %1$d</string>
+    <string name="permit">Permit %1$d</string>
     <string name="numbers_in_short">A minute walked earns %1$s min, which last %2$s.</string>
-    <string name="goal_days">Days walked in one week</string>
-    <string name="goal_longest">Longest walk, min</string>
-    <string name="goal_total">Walked in all, min</string>
-    <string name="goals_in_short">To move on: walk on %1$d days in one week, one walk of %2$d min, %3$d min in all.</string>
     <string name="of">%1$d of %2$d</string>
-    <string name="level_open">Level %1$d is open</string>
-    <string name="move_up">Move up to level %1$d</string>
-    <string name="top_level">The top level. It opens the challenges.</string>
-    <string name="moved_up">You\'re on level %1$d</string>
-    <string name="moved_up_coupon">You got a coupon for %1$d minutes of screen time.</string>
-    <string name="save_coupon">Save the coupon</string>
-    <string name="use_now">Use it now</string>
-    <string name="coupon_gives">%1$d minutes of screen time each</string>
-    <string name="use_coupon">Use one</string>
-    <string name="use_coupon_for">Use a coupon for %1$d minutes</string>
-    <string name="use_coupon_title">Use a coupon?</string>
-    <string name="use_coupon_text">You get %1$d minutes of screen time, which last %2$s.</string>
-    <string name="levels">Levels</string>
-    <string name="all_levels">All levels</string>
+    <string name="application">Application for permit %1$d</string>
+    <string name="bearer_completed">In the last 7 days, the bearer has completed:</string>
+    <string name="required_longest">1 walk of %1$d+ minutes</string>
+    <string name="required_total">%1$d minutes of walking</string>
+    <string name="met">Met</string>
+    <string name="not_met">Not met</string>
+    <string name="apply">Apply</string>
+    <string name="declaration">Declaration for permit %1$d</string>
+    <string name="declaration_text">Are you confident in your application and do you attest all of your statements are factual?\n\nIf your superiority is certified, you will need only %1$s of screen time for every minute walked.\n\nThe Walktatorship does not revoke permits.</string>
+    <string name="one_minute">1 minute</string>
+    <string name="minutes">%1$s minutes</string>
+    <string name="attest">I attest</string>
+    <string name="withdraw">Withdraw</string>
+    <string name="granted">Granted</string>
+    <string name="denied">Denied</string>
+    <string name="permits">Permits</string>
+    <string name="in_force">in force</string>
+    <string name="requires_in_short">Needs, within 7 days: %1$s, one of them %2$d+ minutes, and %3$d minutes of walking.</string>
+    <string name="last_permit">The last permit. It opens the challenges.</string>
+    <string name="stamps">Stamps</string>
+    <string name="stamp_gives">Each stamp gives %1$d minutes of screen time.</string>
+    <string name="use_stamp">Use a stamp</string>
+    <string name="use_stamp_for">Use a stamp for %1$d minutes</string>
+    <string name="use_stamp_title">Use a stamp?</string>
+    <string name="use_stamp_text">You get %1$d minutes of screen time, which last %2$s.</string>
+    <string name="green_stamp">Green stamp for %1$d minutes, for a permit</string>
+    <string name="black_stamp">Black stamp for %1$d minutes, for a challenge</string>
+    <string name="screen">SCREEN</string>
     <string name="challenges">Challenges</string>
-    <string name="challenges_locked">They open at level %1$d.</string>
+    <string name="challenges_locked">They open with permit %1$d.</string>
     <string name="half_pay">Half pay</string>
     <string name="half_pay_asks">For 3 days a minute walked earns 0.5 min. Walk 60 min in that time.</string>
     <string name="use_it_today">Use it today</string>
@@ -104,7 +118,7 @@
     <string name="start">Start</string>
     <string name="give_up">Give up</string>
     <string name="give_up_title">Give up this challenge?</string>
-    <string name="give_up_text">You get no coupon, and lose nothing more.</string>
+    <string name="give_up_text">You get no stamp, and lose nothing more.</string>
     <string name="walked_in_challenge">Walked, min</string>
     <string name="walked_on_day">Day %1$d of %2$d, min walked</string>
     <string name="challenge_ends">Ends %1$s.</string>
@@ -112,7 +126,7 @@
     <string name="last_steps">Time is up. Counting the last steps.</string>
     <string name="challenge_done">%1$s: done</string>
     <string name="challenge_failed">%1$s: not this time</string>
-    <string name="nothing_lost">No coupon, and nothing more lost. You can try again.</string>
+    <string name="nothing_lost">No stamp, and nothing more lost. You can try again.</string>
     <string name="ok">OK</string>
     <plurals name="days">
         <item quantity="one">%d day</item>
@@ -122,25 +136,29 @@
         <item quantity="one">%1$s step</item>
         <item quantity="other">%1$s steps</item>
     </plurals>
-    <plurals name="timeline_coupons">
-        <item quantity="one">It has %d used coupon.</item>
-        <item quantity="other">It has %d used coupons.</item>
+    <plurals name="timeline_stamps">
+        <item quantity="one">It has %d used stamp.</item>
+        <item quantity="other">It has %d used stamps.</item>
     </plurals>
-    <plurals name="coupons">
-        <item quantity="one">%d coupon</item>
-        <item quantity="other">%d coupons</item>
+    <plurals name="stamps">
+        <item quantity="one">%d stamp</item>
+        <item quantity="other">%d stamps</item>
     </plurals>
-    <plurals name="coupons_left">
-        <item quantity="one">You have %d coupon.</item>
-        <item quantity="other">You have %d coupons.</item>
+    <plurals name="required_walks">
+        <item quantity="one">%d walk</item>
+        <item quantity="other">%d walks</item>
     </plurals>
-    <plurals name="gives_coupons">
-        <item quantity="one">Gives %d coupon.</item>
-        <item quantity="other">Gives %d coupons.</item>
+    <plurals name="stamps_left">
+        <item quantity="one">You have %d stamp.</item>
+        <item quantity="other">You have %d stamps.</item>
     </plurals>
-    <plurals name="got_coupons">
-        <item quantity="one">You got %d coupon.</item>
-        <item quantity="other">You got %d coupons.</item>
+    <plurals name="gives_stamps">
+        <item quantity="one">Gives %d stamp.</item>
+        <item quantity="other">Gives %d stamps.</item>
+    </plurals>
+    <plurals name="got_stamps">
+        <item quantity="one">You got %d stamp.</item>
+        <item quantity="other">You got %d stamps.</item>
     </plurals>
     <plurals name="hours">
         <item quantity="one">%d hour</item>
@@ -159,7 +177,7 @@
         <item quantity="other">The %1$d min walk goes, with the %2$d minutes left from it.</item>
     </plurals>
     <color name="ic_launcher_background">#1B5E20</color>
-    <color name="window_background">#F6F5EF</color>
+    <color name="window_background">#EFE5CC</color>
     <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>

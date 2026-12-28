@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class LevelsTest {
+class PermitsTest {
     private val zone = ZoneOffset.UTC
     private val start = Instant.parse("2026-12-01T08:00:00Z")
 
@@ -21,22 +21,27 @@ class LevelsTest {
 
     private fun started() = Ledger().start(start)
 
-    /** At a level, reached at the start, with nothing walked. */
-    private fun atLevel(level: Int) = started().copy(levelsSince = List(level) { start })
+    /** With a permit, granted at the start, and nothing walked. */
+    private fun holding(permit: Int) = started().copy(permitsSince = List(permit) { start })
 
-    private fun top() = atLevel(8).copy(walks = emptyList(), coupons = 0)
+    private fun top() = holding(8).copy(walks = emptyList(), stamps = emptyList())
 
     private fun Ledger.newest() = walks.last()
 
     private fun Ledger.lasted() = Duration.between(newest().endedAt, newest().runsOutAt)
 
-    private fun Ledger.open(day: Long) = mayMoveUp(at(day, 600), zone)
+    private fun Ledger.apply(day: Long, minute: Long = 600) = applyForPermit(at(day, minute), zone)
+
+    private fun Ledger.done(day: Long) = progress(at(day, 600), zone)
+
+    /** Meets what permit 2 requires: 2 walks, one of 10 minutes, 40 in all. */
+    private fun qualified() = started().walk(20, day = 0).walk(20, day = 1)
 
     @Test
-    fun aPersonStartsAtLevelOneWithAnHourAndACoupon() {
+    fun aPersonStartsWithPermitOneAnHourAndAStamp() {
         val ledger = started()
-        assertEquals(1, ledger.level)
-        assertEquals(1, ledger.coupons)
+        assertEquals(1, ledger.permit)
+        assertEquals(listOf(Stamp.PERMIT), ledger.stamps)
         assertEquals(60, ledger.balance(start))
         assertEquals(Expiry(60, at(5)), ledger.nextToRunOut(start))
         assertEquals(ledger, ledger.start(at(1)))
@@ -48,101 +53,138 @@ class LevelsTest {
         val ledger = before.start(start)
         assertEquals(before.walks.single(), ledger.walks.first())
         assertEquals(before.balance(start) + 60, ledger.balance(start))
-        assertEquals(1, ledger.coupons)
-        // Walks from before don't count toward the goals.
-        assertEquals(Goals(0, 0, 0), ledger.progress(start, zone))
+        // Walks from before don't count toward a permit.
+        assertEquals(Requirements(0, 0, 0), ledger.progress(start, zone))
     }
 
     @Test
-    fun eachLevelHasItsNumbers() {
-        val walks = (1..8).map { atLevel(it).walk(11, day = 1) }
+    fun eachPermitHasItsNumbers() {
+        val walks = (1..8).map { holding(it).walk(11, day = 1) }
         assertEquals(listOf(44, 33, 33, 22, 22, 22, 16, 11), walks.map { it.newest().earned })
         assertEquals(listOf(5L, 5, 4, 4, 3, 2, 2, 2), walks.map { it.lasted().toDays() })
     }
 
     @Test
+    fun eachPermitRequiresWhatTheTableSays() {
+        assertEquals(
+            listOf(
+                Requirements(2, 10, 40),
+                Requirements(3, 15, 70),
+                Requirements(4, 20, 100),
+                Requirements(5, 30, 130),
+                Requirements(5, 40, 150),
+                Requirements(6, 45, 180),
+                Requirements(6, 60, 210),
+            ),
+            (1..7).map { holding(it).nextRequirements },
+        )
+        assertNull(holding(8).progress(start, zone))
+    }
+
+    @Test
     fun aGrowingWalkRoundsItsTotalDownNotEachPart() {
-        var ledger = atLevel(7)
+        var ledger = holding(7)
         for (minutes in 5..11) ledger = ledger.walk(minutes, day = 1)
         assertEquals(16, ledger.newest().earned)
     }
 
     @Test
-    fun allThreeGoalsOpenTheNextLevel() {
-        // 2 days in one week, one walk of 10, 40 in all.
-        assertTrue(started().walk(20, day = 0).walk(20, day = 6).open(6))
-        assertFalse("one day", started().walk(20, day = 0).walk(20, day = 0, minute = 60).open(0))
-        assertFalse("no week", started().walk(20, day = 0).walk(20, day = 7).open(7))
-        assertFalse("too little", started().walk(20, day = 0).walk(19, day = 1).open(1))
-        val short = (0L..1).fold(started()) { ledger, day ->
-            (0L..2).fold(ledger) { inner, i -> inner.walk(9, day, 1 + i * 30) }
-        }
-        assertFalse("no long walk", short.open(1))
+    fun allThreeRequirementsGrantThePermit() {
+        assertTrue(qualified().qualifies(at(1, 600), zone))
+        // Two walks on one day count as two.
+        assertTrue(started().walk(20, day = 0).walk(20, day = 0, minute = 60).qualifies(at(0, 600), zone))
+        assertFalse("one walk", started().walk(60, day = 0).qualifies(at(0, 600), zone))
+        assertFalse("too little", started().walk(20, day = 0).walk(19, day = 1).qualifies(at(1, 600), zone))
+        val short = (0L..4).fold(started()) { ledger, i -> ledger.walk(9, day = 0, minute = 1 + i * 30) }
+        assertFalse("no long walk", short.qualifies(at(0, 600), zone))
     }
 
     @Test
-    fun theDaysShownAreThoseOfTheLastSevenUntilThereAreEnough() {
-        val one = started().walk(10, day = 0)
-        assertEquals(1, one.progress(at(6), zone)!!.days)
-        assertEquals(0, one.progress(at(7), zone)!!.days)
-        // Once reached, it stays reached.
-        assertEquals(2, one.walk(10, day = 1).progress(at(30), zone)!!.days)
+    fun onlyTodayAndTheSixDaysBeforeCount() {
+        assertEquals(Requirements(2, 10, 40), qualified().done(6))
+        // The walk of the first day is now 7 days old.
+        assertEquals(Requirements(1, 10, 20), qualified().done(7))
+        assertEquals(Requirements(0, 0, 0), qualified().done(8))
+        assertFalse(qualified().qualifies(at(7, 600), zone))
+    }
+
+    @Test
+    fun aDayIsOneOfTheCalendarNot24Hours() {
+        // Late on the first day: still counted late on the seventh, and not just after midnight.
+        val ledger = started().walk(20, day = 0, minute = 15 * 60)
+        assertEquals(1, ledger.progress(at(6, 15 * 60 + 59), zone)!!.walks)
+        assertEquals(0, ledger.progress(at(7, -7 * 60), zone)!!.walks)
     }
 
     @Test
     fun aDeletedWalkDoesNotCount() {
-        val ledger = started().walk(20, day = 0).walk(20, day = 1)
+        val ledger = qualified()
         val without = ledger.deleteWalk(ledger.newest().id)
-        assertEquals(Goals(1, 10, 20), without.progress(at(1), zone))
-        assertEquals(without, without.moveUp(at(1, 600), zone))
+        assertEquals(Requirements(1, 10, 20), without.done(1))
+        assertEquals(1, without.apply(1).permit)
     }
 
     @Test
-    fun movingUpGivesACouponAndStartsTheGoalsAgain() {
-        val ledger = started().walk(20, day = 0).walk(20, day = 1)
-        val up = ledger.moveUp(at(1, 600), zone)
-        assertEquals(2, up.level)
-        assertEquals(2, up.coupons)
-        assertEquals(Goals(0, 0, 0), up.progress(at(1, 600), zone))
-        assertEquals(ledger.walks, up.walks)
-        assertEquals(up, up.moveUp(at(1, 601), zone))
+    fun aGrantedPermitGivesAStampAndStartsAgain() {
+        val ledger = qualified()
+        val granted = ledger.apply(1)
+        assertEquals(2, granted.permit)
+        assertEquals(listOf(Stamp.PERMIT, Stamp.PERMIT), granted.stamps)
+        assertNull(granted.denied)
+        assertEquals(Requirements(0, 0, 0), granted.done(1))
+        assertEquals(ledger.walks, granted.walks)
     }
 
     @Test
-    fun aLevelWaitsForAsLongAsAPersonLikes() {
-        val ledger = started().walk(20, day = 0).walk(20, day = 1)
-        assertTrue(ledger.open(100))
-        assertEquals(1, ledger.level)
+    fun aDenialStaysUntilThatPermitIsGranted() {
+        val denied = started().walk(20, day = 0).apply(0)
+        assertEquals(1, denied.permit)
+        assertEquals(2, denied.denied)
+        assertEquals(listOf(Stamp.PERMIT), denied.stamps)
+        assertNull(denied.walk(20, day = 1).apply(1).denied)
     }
 
     @Test
-    fun aWalkThatGoesOnWhileTheLevelChangesKeepsTheOldNumbers() {
-        val ledger = started().walk(20, day = 0).walk(20, day = 1).walk(8, day = 2)
-        val grown = ledger.moveUp(at(2, 5), zone).walk(20, day = 2)
+    fun aPermitIsNeverTakenAway() {
+        val granted = qualified().apply(1)
+        assertEquals(2, granted.apply(30).permit)
+        assertEquals(2, granted.settle(at(30)).permit)
+    }
+
+    @Test
+    fun aWalkThatGoesOnWhileAPermitIsGrantedKeepsTheOldNumbers() {
+        val ledger = qualified().walk(8, day = 2)
+        val grown = ledger.apply(2, 5).walk(20, day = 2)
         assertEquals(80, grown.newest().earned)
-        // It belongs to the old level's goals.
-        assertEquals(Goals(0, 0, 0), grown.progress(at(2, 60), zone))
+        // It belongs to the old permit's application.
+        assertEquals(Requirements(0, 0, 0), grown.done(2))
     }
 
     @Test
-    fun aWalkTooShortToCountWhenTheLevelChangesHasTheNumbersOfItsStart() {
-        val up = started().walk(20, day = 0).walk(20, day = 1).moveUp(at(2, 3), zone)
-        assertEquals(40, up.walk(10, day = 2).newest().earned)
-        assertEquals(30, up.walk(10, day = 2, minute = 4).newest().earned)
+    fun aWalkTooShortToCountWhenAPermitIsGrantedHasTheNumbersOfItsStart() {
+        val granted = qualified().apply(2, 3)
+        assertEquals(40, granted.walk(10, day = 2).newest().earned)
+        assertEquals(30, granted.walk(10, day = 2, minute = 4).newest().earned)
     }
 
     @Test
-    fun aCouponGivesThirtyMinutesThatLastAsTheLevelSays() {
-        val ledger = atLevel(3).copy(walks = emptyList()).useCoupon(at(1))
-        assertEquals(0, ledger.coupons)
+    fun aStampGivesThirtyMinutesThatLastAsThePermitSays() {
+        val ledger = holding(3).copy(walks = emptyList()).useStamp(at(1))
+        assertEquals(emptyList<Stamp>(), ledger.stamps)
         assertEquals(Expiry(30, at(5)), ledger.nextToRunOut(at(1)))
         assertEquals(20, ledger.use(10, at(1)).balance(at(1)))
-        assertEquals(ledger, ledger.useCoupon(at(2)))
+        assertEquals(ledger, ledger.useStamp(at(2)))
     }
 
     @Test
-    fun challengesOpenAtLevelEightOneAtATime() {
-        assertNull(atLevel(7).takeOn(Challenge.HALF_PAY, start).goingOn)
+    fun theLastStampIsTheOneUsed() {
+        val ledger = started().copy(stamps = listOf(Stamp.PERMIT, Stamp.CHALLENGE))
+        assertEquals(listOf(Stamp.PERMIT), ledger.useStamp(at(1)).stamps)
+    }
+
+    @Test
+    fun challengesOpenWithPermitEightOneAtATime() {
+        assertNull(holding(7).takeOn(Challenge.HALF_PAY, start).goingOn)
         val ledger = top().takeOn(Challenge.HALF_PAY, start)
         assertEquals(ledger, ledger.takeOn(Challenge.USE_IT_TODAY, at(1)))
     }
@@ -170,19 +212,19 @@ class LevelsTest {
     }
 
     @Test
-    fun aWalkThatBeganBeforeAChallengeKeepsTheLevelsNumbersAndDoesNotCount() {
+    fun aWalkThatBeganBeforeAChallengeKeepsThePermitsNumbersAndDoesNotCount() {
         val ledger = top().walk(10, day = 1).takeOn(Challenge.HALF_PAY, at(1, 5)).walk(90, day = 1)
         assertEquals(90, ledger.newest().earned)
         assertEquals(0, ledger.walkedFor(ledger.goingOn!!, at(2)))
     }
 
     @Test
-    fun aChallengeDoneGivesItsCouponsAtItsEnd() {
+    fun aChallengeDoneGivesItsStampsAtItsEnd() {
         val ledger = top().takeOn(Challenge.HALF_PAY, start).walk(60, day = 0)
         assertEquals(ledger, ledger.settle(at(3, -1)))
         val done = ledger.settle(at(3))
         assertEquals(Result.DONE, done.attempts.single().result)
-        assertEquals(1, done.coupons)
+        assertEquals(listOf(Stamp.CHALLENGE), done.stamps)
         assertEquals(done, done.settle(at(4)))
         // It can be done again.
         assertEquals(Challenge.HALF_PAY, done.takeOn(Challenge.HALF_PAY, at(4)).goingOn?.challenge)
@@ -194,7 +236,7 @@ class LevelsTest {
         assertEquals(ledger, ledger.settle(at(3, 2)))
         val failed = ledger.settle(at(3, 3))
         assertEquals(Result.FAILED, failed.attempts.single().result)
-        assertEquals(0, failed.coupons)
+        assertEquals(emptyList<Stamp>(), failed.stamps)
         assertEquals(ledger.walks, failed.walks)
     }
 
@@ -209,7 +251,7 @@ class LevelsTest {
         var ledger = top().takeOn(Challenge.EVERY_DAY, start)
         for (day in 0L..6) ledger = ledger.walk(20, day).settle(at(day, 60))
         assertEquals(Challenge.EVERY_DAY, ledger.goingOn?.challenge)
-        assertEquals(3, ledger.settle(at(7)).coupons)
+        assertEquals(List(3) { Stamp.CHALLENGE }, ledger.settle(at(7)).stamps)
     }
 
     @Test
@@ -217,7 +259,7 @@ class LevelsTest {
         val ledger = top().takeOn(Challenge.EVERY_DAY, start).walk(20, day = 0).walk(19, day = 1)
         val failed = ledger.settle(at(2, 3))
         assertEquals(Result.FAILED, failed.attempts.single().result)
-        // Walks from after the missed day have the level's numbers again.
+        // Walks from after the missed day have the permit's numbers again.
         assertEquals(20, failed.walk(20, day = 2, minute = 10).newest().earned)
     }
 
@@ -225,13 +267,13 @@ class LevelsTest {
     fun givingUpEndsTheNumbersAndGivesNothing() {
         val ledger = top().takeOn(Challenge.HALF_PAY, start).walk(60, day = 0).giveUp(at(1))
         assertNull(ledger.goingOn)
-        assertEquals(0, ledger.coupons)
+        assertEquals(emptyList<Stamp>(), ledger.stamps)
         assertEquals(30, ledger.newest().earned)
         assertEquals(30, ledger.walk(30, day = 1, minute = 10).newest().earned)
     }
 
     @Test
-    fun aWalkBegunInTheMinuteAChallengeIsGivenUpHasTheLevelsNumbers() {
+    fun aWalkBegunInTheMinuteAChallengeIsGivenUpHasThePermitsNumbers() {
         val press = at(1).plusSeconds(10)
         val half = top().takeOn(Challenge.HALF_PAY, start).giveUp(press)
         assertEquals(60, half.walk(60, day = 1, minute = 0).newest().earned)
@@ -240,8 +282,8 @@ class LevelsTest {
     }
 
     @Test
-    fun aWalkBegunInTheMinuteAPersonStartsCountsTowardTheGoals() {
+    fun aWalkBegunInTheMinuteAPersonStartsCounts() {
         val ledger = Ledger().start(start.plusSeconds(10)).walk(10, day = 0, minute = 0)
-        assertEquals(Goals(1, 10, 10), ledger.progress(at(0, 30), zone))
+        assertEquals(Requirements(1, 10, 10), ledger.progress(at(0, 30), zone))
     }
 }

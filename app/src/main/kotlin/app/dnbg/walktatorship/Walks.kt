@@ -36,11 +36,11 @@ fun Walks(ledger: Ledger, now: Instant, delete: (Long) -> Unit) {
         Modifier.fillMaxSize().testTag("walks"),
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
-        item { Title(stringResource(R.string.walks)) }
+        item { Title(stringResource(R.string.record_of_walks)) }
         if (walks.isEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.timeline_empty),
+                    stringResource(R.string.no_walks),
                     Modifier.padding(start = 4.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -72,15 +72,16 @@ private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> 
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(R.string.walk_title, on, walk.walkedMinutes),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.typed(),
             )
-            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(times, style = MaterialTheme.typography.bodyMedium, color = quiet)
+            // Typed letters are thin, so they are in full ink.
+            val ink = MaterialTheme.colorScheme.onSurface
+            Text(times, style = MaterialTheme.typography.bodyMedium.typed(), color = ink)
             walk.steps?.let {
                 Text(
                     pluralStringResource(R.plurals.steps, it, NumberFormat.getIntegerInstance(Locale.US).format(it)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = quiet,
+                    style = MaterialTheme.typography.bodyMedium.typed(),
+                    color = ink,
                 )
             }
         }
@@ -88,7 +89,7 @@ private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> 
             stringResource(R.string.walk_earned, walk.earned),
             Modifier.padding(horizontal = 8.dp),
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.typed(),
         )
         val ended = dayAndTime(context, end, now)
         IconAction(

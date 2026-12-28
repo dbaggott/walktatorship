@@ -7,6 +7,7 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.Source
+import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Walk
 import java.time.Instant
 import org.json.JSONArray
@@ -16,15 +17,16 @@ import org.json.JSONObject
 class LedgerStore(context: Context) {
     private val preferences = context.getSharedPreferences("ledger", Context.MODE_PRIVATE)
 
-    /** What is saved, which starts at level 1 the first time. */
+    /** What is saved, which starts with permit 1 the first time. */
     fun load(): Ledger {
         val saved = read()
-        return if (saved.levelsSince.isNotEmpty()) saved else saved.start(Instant.now()).also(::save)
+        return if (saved.permitsSince.isNotEmpty()) saved else saved.start(Instant.now()).also(::save)
     }
 
     private fun read(): Ledger {
         val json = JSONObject(preferences.getString(KEY, null) ?: return Ledger())
-        // What was saved before there were levels has neither these nor coupons.
+        // What was saved before there were permits has neither these nor stamps. The
+        // permits were saved as levels, and the stamps before them as a number of coupons.
         val levels = json.optJSONArray("levels") ?: JSONArray()
         val attempts = json.optJSONArray("attempts") ?: JSONArray()
         val walks = json.getJSONArray("walks")
@@ -45,12 +47,13 @@ class LedgerStore(context: Context) {
                         deleted = optBoolean("deleted"),
                         // Before there were levels, a minute earned a whole number.
                         halvesPerMinute = if (has("halves")) getInt("halves") else 2 * earned / walked,
-                        source = Source.valueOf(optString("source", Source.WALK.name)),
+                        source = optString("source", Source.WALK.name)
+                            .let { if (it == "COUPON") Source.STAMP else Source.valueOf(it) },
                         steps = if (has("steps")) getInt("steps") else null,
                     )
                 }
             },
-            levelsSince = List(levels.length()) { Instant.ofEpochMilli(levels.getLong(it)) },
+            permitsSince = List(levels.length()) { Instant.ofEpochMilli(levels.getLong(it)) },
             attempts = List(attempts.length()) { i ->
                 attempts.getJSONObject(i).run {
                     Attempt(
@@ -62,7 +65,11 @@ class LedgerStore(context: Context) {
                     )
                 }
             },
-            coupons = json.optInt("coupons"),
+            // Coupons people had are stamps for permits now.
+            stamps = json.optJSONArray("stamps")
+                ?.let { stamps -> List(stamps.length()) { Stamp.valueOf(stamps.getString(it)) } }
+                ?: List(json.optInt("coupons")) { Stamp.PERMIT },
+            denied = if (json.has("denied")) json.getInt("denied") else null,
         )
     }
 
@@ -91,9 +98,10 @@ class LedgerStore(context: Context) {
         }
         val json = JSONObject()
             .put("walks", JSONArray(walks))
-            .put("levels", JSONArray(ledger.levelsSince.map { it.toEpochMilli() }))
+            .put("levels", JSONArray(ledger.permitsSince.map { it.toEpochMilli() }))
             .put("attempts", JSONArray(attempts))
-            .put("coupons", ledger.coupons)
+            .put("stamps", JSONArray(ledger.stamps.map { it.name }))
+            .putOpt("denied", ledger.denied)
         // Written before returning, so that closing the app right after loses nothing.
         preferences.edit().putString(KEY, json.toString()).commit()
     }

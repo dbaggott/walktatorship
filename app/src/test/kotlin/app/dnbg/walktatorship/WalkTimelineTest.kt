@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Source
+import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.addWalk
 import java.time.Duration
 import java.time.Instant
@@ -35,10 +36,10 @@ class WalkTimelineTest {
 
     private val now = Instant.parse("2026-12-27T12:00:00Z")
     private var barColor = 0
-    private var ticketColor = 0
+    private var markColor = 0
 
-    private fun Ledger.coupons(count: Int, at: Instant = now): Ledger =
-        (1..count).fold(copy(coupons = coupons + count)) { ledger, _ -> ledger.useCoupon(at) }
+    private fun Ledger.stamped(count: Int, at: Instant = now): Ledger =
+        (1..count).fold(copy(stamps = stamps + List(count) { Stamp.PERMIT })) { ledger, _ -> ledger.useStamp(at) }
 
     private fun draw(ledger: Ledger) = draw(timeline(ledger, now))
 
@@ -46,7 +47,7 @@ class WalkTimelineTest {
         compose.setContent {
             AppTheme {
                 barColor = MaterialTheme.colorScheme.primary.toArgb()
-                ticketColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+                markColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
                 Box(Modifier.width(WIDTH.dp).background(MaterialTheme.colorScheme.surface).testTag("drawn")) {
                     WalkTimeline(timeline)
                 }
@@ -70,54 +71,54 @@ class WalkTimelineTest {
         }
     }
 
-    /** A walk with 3 days left, and coupons just used, which have all 5. */
-    private fun walkAndCoupons(coupons: Int) = draw(
-        Ledger(levelsSince = listOf(now))
+    /** A walk with 3 days left, and stamps just used, which have all 5. */
+    private fun walkAndStamps(stamps: Int) = draw(
+        Ledger(permitsSince = listOf(now))
             .addWalk(30, now - Duration.ofDays(2), now, perMinute = 4, lasts = Duration.ofDays(5))
-            .coupons(coupons),
+            .stamped(stamps),
     )
 
-    private fun theWalkStillShows(coupons: Int) {
-        val drawn = walkAndCoupons(coupons)
+    private fun theWalkStillShows(stamps: Int) {
+        val drawn = walkAndStamps(stamps)
         nothingIsBelowTheFloor(drawn)
-        // 120 minutes of the walk beside 30 for each coupon, in about 100 dp.
-        val expected = 100 * 120 / maxOf(30 * coupons, 120)
+        // 120 minutes of the walk beside 30 for each stamp, in about 100 dp.
+        val expected = 100 * 120 / maxOf(30 * stamps, 120)
         val rows = drawn.barRows(column(3)).size
         assertTrue("the walk's bar is $rows high, not about $expected", rows >= expected * 3 / 4)
     }
 
     @Test
-    fun sixCouponsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(6)
+    fun sixStampsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(6)
 
     @Test
-    fun eightCouponsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(8)
+    fun eightStampsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(8)
 
     @Test
-    fun nineCouponsAtOnceStayInTheGraph() = theWalkStillShows(9)
+    fun nineStampsAtOnceStayInTheGraph() = theWalkStillShows(9)
 
     @Test
-    fun couponsAnHourApartLeaveTheWalksTheirHeight() {
-        var ledger = Ledger(levelsSince = listOf(now))
+    fun stampsAnHourApartLeaveTheWalksTheirHeight() {
+        var ledger = Ledger(permitsSince = listOf(now))
             .addWalk(30, now - Duration.ofDays(2), now, perMinute = 4, lasts = Duration.ofDays(5))
-        for (hoursAgo in 0 until 9) ledger = ledger.coupons(1, now - Duration.ofHours(hoursAgo.toLong()))
+        for (hoursAgo in 0 until 9) ledger = ledger.stamped(1, now - Duration.ofHours(hoursAgo.toLong()))
         val drawn = draw(ledger)
         nothingIsBelowTheFloor(drawn)
-        // No pile of coupons is higher than the walk, so it has the whole scale.
+        // No pile of stamps is higher than the walk, so it has the whole scale.
         val rows = drawn.barRows(column(3)).size
         assertTrue("the walk's bar is $rows high", rows >= 75)
     }
 
     @Test
-    fun couponsUsedAtOnceHaveOneTicket() {
-        val drawn = walkAndCoupons(4)
-        val rows = (0 until FLOOR).filter { drawn.getPixel(column(5), it) == ticketColor }
-        assertTrue("no ticket", rows.isNotEmpty())
-        assertTrue("tickets from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 12)
+    fun stampsUsedAtOnceHaveOneMark() {
+        val drawn = walkAndStamps(4)
+        val rows = (0 until FLOOR).filter { drawn.getPixel(column(5), it) == markColor }
+        assertTrue("no mark", rows.isNotEmpty())
+        assertTrue("marks from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 12)
     }
 
     @Test
     fun aClimbOfPileUponPileStaysInTheGraph() {
-        // Every other bar is a coupon, too far from the one before to share its ticket. Each bar
+        // Every other bar is a stamp, too far from the one before to share its mark. Each bar
         // overlaps the one before and is too high to fit under it, so they climb.
         var below = 0
         var top = 0
@@ -125,7 +126,7 @@ class WalkTimelineTest {
             val earned = below + 1
             below = top
             top += earned
-            val source = if (i % 2 == 0) Source.COUPON else Source.WALK
+            val source = if (i % 2 == 0) Source.STAMP else Source.WALK
             Bar(Duration.ofHours(3L * i + 3), earned, earned, source)
         }
         val drawn = draw(Timeline(Duration.ofHours(120), bars))
