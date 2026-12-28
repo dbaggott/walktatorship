@@ -1,0 +1,3 @@
+The Walks tab is now called **Reports**, with the same icon, and each promotion appears among your walks by date, with its rank's pin. The screen's heading changes from "Record of walks" to "Reports" as well. There's a picture, with made-up data, in `.git/show/reports-tab.png`.
+
+I assumed you'd want promotions mixed into the list rather than in a section of their own. Your starting rank, Subject, isn't listed, since it isn't a promotion.
