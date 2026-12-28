@@ -1,0 +1,3 @@
+I fixed the graph: using many coupons close together no longer squashes your walks or pushes anything out of the graph, and the picture `graph-after-using-9-coupons.png` shows it before and after.
+
+Coupons piled at the same spot now share one ticket, so the graph no longer shows by tickets how many there are, though the pieces in the pile are still separate and a screen reader still says the number. In rare, crowded layouts a ticket or star may be left off to keep the bars readable.
