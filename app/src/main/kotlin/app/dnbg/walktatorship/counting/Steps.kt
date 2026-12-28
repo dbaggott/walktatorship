@@ -1,0 +1,67 @@
+package app.dnbg.walktatorship.counting
+
+import java.time.Duration
+import java.time.Instant
+
+// What makes steps a walk. Like the rest of the counting, nothing here knows
+// about Android, and the time is always passed in.
+
+/** A minute with at least this many steps is a walking minute. */
+const val WALKING_STEPS = 50
+
+/** A walk counts from this many walking minutes, and then all of them do. */
+const val SHORTEST_WALK = 5
+
+/** A walk goes on through this many minutes in a row that aren't walking minutes. */
+const val LONGEST_PAUSE = 2
+
+/** How long steps are remembered, for those the phone reports late. */
+val STEPS_KEPT: Duration = Duration.ofHours(24)
+
+private fun minuteOf(time: Instant) = Math.floorDiv(time.epochSecond, 60L)
+
+private fun startOf(minute: Long) = Instant.ofEpochSecond(minute * 60)
+
+/**
+ * Walking minutes with no long pause between them: the [first] and the [last],
+ * and how many there are, which leaves the pauses out.
+ */
+data class Stretch(val first: Instant, val last: Instant, val minutes: Int)
+
+/**
+ * The steps of each recent minute, and the last reading of the step counter,
+ * which counts up from when the phone started. [boot] tells one start from another.
+ */
+data class Steps(val byMinute: Map<Long, Int> = emptyMap(), val boot: Int? = null, val counter: Long = 0) {
+    /**
+     * Takes a reading of the counter made [at] a time, which may be a while
+     * before [now]. The steps since the reading before count for that minute.
+     * The first reading after the phone started only says where to count from.
+     */
+    fun read(boot: Int, counter: Long, at: Instant, now: Instant): Steps {
+        val new = if (boot == this.boot) (counter - this.counter).coerceAtLeast(0) else 0
+        val oldest = minuteOf(now - STEPS_KEPT)
+        val kept = byMinute.filterKeys { it >= oldest }.toMutableMap()
+        val minute = minuteOf(minOf(at, now))
+        if (new > 0 && minute >= oldest) kept.merge(minute, new.toInt(), Int::plus)
+        return Steps(kept, boot, counter)
+    }
+
+    fun stretches(): List<Stretch> {
+        val walking = byMinute.filterValues { it >= WALKING_STEPS }.keys.sorted()
+        val stretches = mutableListOf<MutableList<Long>>()
+        for (minute in walking) {
+            val current = stretches.lastOrNull()
+            if (current != null && minute - current.last() <= LONGEST_PAUSE + 1) {
+                current += minute
+            } else {
+                stretches += mutableListOf(minute)
+            }
+        }
+        return stretches.map { Stretch(startOf(it.first()), startOf(it.last()), it.size) }
+    }
+}
+
+/** Whether more walking could still be added to this walk. */
+fun Walk.isGoingOn(now: Instant) =
+    startedAt != null && !deleted && minuteOf(now) - minuteOf(endedAt) <= LONGEST_PAUSE + 1

@@ -32,9 +32,9 @@ data class Timeline(val ahead: Duration, val past: Duration, val bars: List<Bar>
 fun timeline(ledger: Ledger, now: Instant): Timeline {
     val window = Duration.ofHours(ledger.rules.hoursToUse.toLong())
     // Walks added when there was longer to use them can have more left than that.
-    val ahead = maxOf(window, ledger.walks.maxOfOrNull { Duration.between(now, it.runsOutAt) } ?: window)
+    val ahead = maxOf(window, ledger.shownWalks.maxOfOrNull { Duration.between(now, it.runsOutAt) } ?: window)
     val past = ahead.dividedBy(8)
-    val bars = ledger.walks.sortedBy { it.runsOutAt }.mapNotNull { walk ->
+    val bars = ledger.shownWalks.sortedBy { it.runsOutAt }.mapNotNull { walk ->
         val timeLeft = Duration.between(now, walk.runsOutAt)
         if (timeLeft < past.negated()) return@mapNotNull null
         val state = when {

@@ -10,13 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +36,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Walk
+import app.dnbg.walktatorship.counting.isGoingOn
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
-private enum class Open { NOTHING, ADD_WALK, USE_MINUTES, NUMBERS }
+private enum class Open { NOTHING, USE_MINUTES, NUMBERS }
 
 @Composable
 fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
@@ -49,12 +50,24 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     var open by rememberSaveable { mutableStateOf(Open.NOTHING) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
+    // Walks are noticed, and saved, while the app is open.
+    DisposableEffect(store) {
+        ledger = store.load()
+        val stop = store.watch { ledger = store.load() }
+        onDispose { stop() }
+    }
+
+    val context = LocalContext.current
+    var noticing by remember { mutableStateOf(noticing(context)) }
+
     // Minutes run out while the app is open, and while it is in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 now = clock()
+                // The permissions can be given or taken in the phone's settings.
+                noticing = noticing(context)
                 delay(1000)
             }
         }
@@ -62,8 +75,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
 
     fun change(changed: (Ledger, Instant) -> Ledger) {
         now = clock()
-        ledger = changed(ledger, now)
-        store.save(ledger)
+        ledger = store.update { changed(it, now) }
         open = Open.NOTHING
         deleting = null
     }
@@ -74,6 +86,9 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (noticing != Noticing.ON) {
+            item { NoticingCard(noticing) }
+        }
         item { Balance(ledger, now) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,13 +99,8 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button({ now = clock(); open = Open.ADD_WALK }) {
-                    Text(stringResource(R.string.add_walk))
-                }
-                OutlinedButton({ open = Open.USE_MINUTES }, enabled = ledger.balance(now) > 0) {
-                    Text(stringResource(R.string.use_minutes))
-                }
+            OutlinedButton({ open = Open.USE_MINUTES }, enabled = ledger.balance(now) > 0) {
+                Text(stringResource(R.string.use_minutes))
             }
         }
         item {
@@ -109,7 +119,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                 TextButton({ open = Open.NUMBERS }) { Text(stringResource(R.string.change_numbers)) }
             }
         }
-        if (ledger.walks.isNotEmpty()) {
+        if (ledger.shownWalks.isNotEmpty()) {
             item {
                 Text(
                     stringResource(R.string.walks),
@@ -117,7 +127,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            val newestFirst = ledger.walks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
+            val newestFirst = ledger.shownWalks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
             items(newestFirst, key = { it.id }) { walk -> WalkRow(walk, now) { deleting = walk.id } }
         }
     }
@@ -125,9 +135,6 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     val close = { open = Open.NOTHING }
     when (open) {
         Open.NOTHING -> {}
-        Open.ADD_WALK -> AddWalkDialog(ledger.rules, clock, close) { minutes, endedAt ->
-            change { old, at -> old.addWalk(minutes, endedAt, at) }
-        }
         Open.USE_MINUTES -> UseMinutesDialog(ledger.balance(now), close) { minutes ->
             // Some may have run out since the dialog last looked.
             change { old, at -> old.balance(at).let { if (it == 0) old else old.use(minOf(minutes, it), at) } }
@@ -136,8 +143,8 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
             change { old, _ -> old.copy(rules = rules) }
         }
     }
-    ledger.walks.find { it.id == deleting }?.let { walk ->
-        DeleteWalkDialog(walk, walk.left(now), { deleting = null }) {
+    ledger.shownWalks.find { it.id == deleting }?.let { walk ->
+        DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
             change { old, _ -> old.deleteWalk(walk.id) }
         }
     }
@@ -180,7 +187,11 @@ private fun WalkRow(walk: Walk, now: Instant, delete: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.walk_title, walk.walkedMinutes, dayAndTime(context, walk.endedAt, now)),
+                    if (walk.isGoingOn(now)) {
+                        stringResource(R.string.walk_going_on, walk.walkedMinutes)
+                    } else {
+                        stringResource(R.string.walk_title, walk.walkedMinutes, dayAndTime(context, walk.endedAt, now))
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(

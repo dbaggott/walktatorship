@@ -2,7 +2,6 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 // The counting rules. Nothing here knows about Android or the screen, and the
 // time is always passed in.
@@ -20,12 +19,14 @@ data class Rules(val screenMinutesPerMinuteWalked: Int = 2, val hoursToUse: Int 
     }
 }
 
-/** The lengths a walk can have, in minutes. */
-val WALK_MINUTES = 1..1440
-
 /**
- * A walk and what is left of what it earned. [earned] and [runsOutAt] are fixed
- * when it is added, so that later changes to the [Rules] leave it alone.
+ * A walk and what is left of what it earned. What a minute of it earns, and how
+ * long after its end it [runsOutAt], are fixed when it is first counted, so
+ * that later changes to the [Rules] leave it alone.
+ *
+ * A walk that was noticed has the time it [startedAt]. One added by hand, before
+ * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
+ * while, unseen, so that the same steps don't bring it back.
  */
 data class Walk(
     val id: Long,
@@ -34,10 +35,12 @@ data class Walk(
     val earned: Int,
     val runsOutAt: Instant,
     val used: Int = 0,
+    val startedAt: Instant? = null,
+    val deleted: Boolean = false,
 ) {
     fun hasRunOut(now: Instant) = now >= runsOutAt
 
-    fun left(now: Instant) = if (hasRunOut(now)) 0 else earned - used
+    fun left(now: Instant) = if (deleted || hasRunOut(now)) 0 else earned - used
 }
 
 /** So many minutes run out at [at]. */
@@ -53,26 +56,61 @@ data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList(
         return Expiry(left.filter { it.runsOutAt == at }.sumOf { it.left(now) }, at)
     }
 
-    /** Adds a walk that has ended. Times are kept to the minute. */
-    fun addWalk(walkedMinutes: Int, endedAt: Instant, now: Instant): Ledger {
-        require(walkedMinutes in WALK_MINUTES)
-        require(endedAt <= now) { "A walk can't end in the future" }
-        val ended = endedAt.truncatedTo(ChronoUnit.MINUTES)
-        val walk = Walk(
-            id = (walks.maxOfOrNull { it.id } ?: 0) + 1,
-            walkedMinutes = walkedMinutes,
-            endedAt = ended,
-            earned = walkedMinutes * rules.screenMinutesPerMinuteWalked,
-            runsOutAt = ended + Duration.ofHours(rules.hoursToUse.toLong()),
+    /** The walks to show, which leaves out the deleted ones. */
+    val shownWalks: List<Walk> get() = walks.filterNot { it.deleted }
+
+    /**
+     * Counts a stretch of walking: as a new walk, or as more of the one already
+     * counted from it. Steps reported late can join two walks into one.
+     */
+    fun count(stretch: Stretch): Ledger {
+        val known = walks.filter { it.startedAt != null && it.endedAt in stretch.first..stretch.last }
+        val first = known.minByOrNull { it.endedAt }
+        if (first == null) {
+            if (stretch.minutes < SHORTEST_WALK) return this
+            val walk = Walk(
+                id = (walks.maxOfOrNull { it.id } ?: 0) + 1,
+                walkedMinutes = stretch.minutes,
+                endedAt = stretch.last,
+                earned = stretch.minutes * rules.screenMinutesPerMinuteWalked,
+                runsOutAt = stretch.last + Duration.ofHours(rules.hoursToUse.toLong()),
+                startedAt = stretch.first,
+            )
+            return copy(walks = walks + walk)
+        }
+        // A deleted walk and one that wasn't stay as they are.
+        if (known.any { it.deleted != first.deleted }) return this
+        val more = stretch.minutes - known.sumOf { it.walkedMinutes }
+        if (more <= 0) return this
+        val grown = first.copy(
+            walkedMinutes = stretch.minutes,
+            endedAt = stretch.last,
+            earned = known.sumOf { it.earned } + more * (first.earned / first.walkedMinutes),
+            runsOutAt = stretch.last + Duration.between(first.endedAt, first.runsOutAt),
+            used = known.sumOf { it.used },
+            startedAt = minOf(first.startedAt!!, stretch.first),
         )
-        return copy(walks = walks + walk)
+        val joined = known.map { it.id }.toSet() - first.id
+        return copy(walks = walks.filterNot { it.id in joined }.map { if (it.id == first.id) grown else it })
     }
 
     /**
      * Takes a walk out, with what is left of it. Minutes already used from it
      * aren't taken from other walks instead.
      */
-    fun deleteWalk(id: Long): Ledger = copy(walks = walks.filterNot { it.id == id })
+    fun deleteWalk(id: Long): Ledger = copy(
+        walks = walks.mapNotNull {
+            when {
+                it.id != id -> it
+                it.startedAt == null -> null
+                else -> it.copy(deleted = true)
+            }
+        },
+    )
+
+    /** Drops the deleted walks whose steps are no longer remembered. */
+    fun forgetDeleted(now: Instant): Ledger =
+        copy(walks = walks.filterNot { it.deleted && it.endedAt < now - STEPS_KEPT })
 
     /** Uses minutes, those that run out soonest first. */
     fun use(minutes: Int, now: Instant): Ledger {

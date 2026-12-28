@@ -97,11 +97,4 @@ class LedgerTest {
         assertEquals(20, ledger.deleteWalk(1).balance(now))
         assertEquals(15, ledger.deleteWalk(2).balance(now))
     }
-
-    @Test
-    fun aWalkCannotEndInTheFuture() {
-        assertThrows(IllegalArgumentException::class.java) {
-            Ledger().addWalk(10, now + Duration.ofMinutes(1), now)
-        }
-    }
 }
