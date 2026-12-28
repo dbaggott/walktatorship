@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.0.0 — 2026-12-28
+
+- There are now levels, which start easy and get harder as you walk more. Reach a level's goals and a button moves you up. They replace the two numbers you could change in the settings. Everyone starts at level 1, keeping their walks and minutes, with 60 extra minutes and a coupon.
+- Coupons give 30 minutes of screen time, also on the screen that blocks an app. At the top level there are challenges that earn more of them.
+
 ## 0.4.0 — 2026-12-28
 
 - A new look on every screen, in light and dark. Settings open from a gear in the top corner, and walks and apps are removed with a trash icon. The main screen no longer has the meter that stopped at 2 hours, or the line about how minutes are earned.
