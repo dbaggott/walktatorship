@@ -71,7 +71,7 @@ def gather(github=True):
             graph(what)["month"].append({"at": r["landed"], "title": title, "value": round(value, 2)})
     for size in ("day", "week"):
         for date, row in records.averages(size):
-            graph(row)[size].append({"at": date, "title": f"{size.title()} of {date}: the average of {row['n']}", "value": round(row["sum"] / row["n"], 2)})
+            graph(row)[size].append({"at": date, "title": f"{size.title()} of {date}: the average of {row['n']}", "value": round(row["sum"] / row["n"], 4)})
     for new, old, verdict in records.compared():
         graph({**new, "of": "number", "agent": ""}).update(verdict=verdict, was=old["value"])
     worse = [g for g in graphs.values() if g.get("verdict") == "worse"]
