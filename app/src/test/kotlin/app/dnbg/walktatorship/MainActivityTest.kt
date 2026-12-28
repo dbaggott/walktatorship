@@ -479,6 +479,16 @@ class MainActivityTest {
     }
 
     @Test
+    fun theSettingsEndWithTheVersion() {
+        val activity = compose.activity
+        shadowOf(activity.packageManager).getInternalMutablePackageInfo(activity.packageName).versionName = "9.8.7"
+        open(Tab.SETTINGS)
+
+        scrollSettingsTo(hasText("Version 9.8.7"))
+        compose.onNodeWithText("Version 9.8.7").assertIsDisplayed()
+    }
+
+    @Test
     fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
         install("some.game")
         // The minutes to start with are not more than an hour.
