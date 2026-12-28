@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 0.4.0 — 2026-12-28
+
+- A new look on every screen, in light and dark. Settings open from a gear in the top corner, and walks and apps are removed with a trash icon. The main screen no longer has the meter that stopped at 2 hours, or the line about how minutes are earned.
+
 ## 0.3.0 — 2026-12-28
 
 - There is now a settings screen, for how much walking earns, how long minutes last, and which apps use no minutes. An app can be added to those only with more than 60 minutes left.
