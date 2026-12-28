@@ -1,0 +1,95 @@
+**Not ready yet**, says review-changes: The reviewer's own repair wasn't taken: it changes .factory/core/records.py, which is part of what decides whether the work is good
+
+
+
+The reviewer's own repair wasn't taken: it changes .factory/core/records.py, which is part of what decides whether the work is good
+
+This is what it wanted to change:
+
+```diff
+diff --git a/.factory/core/records.py b/.factory/core/records.py
+index 410aea7..a3ad869 100644
+--- a/.factory/core/records.py
++++ b/.factory/core/records.py
+@@ -240,7 +240,7 @@ def measured():
+ 
+ def verdict(new, old):
+     change = (new["value"] - old["value"]) * (1 if new.get("better", "lower") == "lower" else -1)
+-    if new.get("better") == "neither" or abs(change) <= max(new.get("noise", 0), old.get("noise", 0)):
++    if new.get("better") == "neither" or round(abs(change), 6) <= max(new.get("noise", 0), old.get("noise", 0)):
+         return "same"
+     return "worse" if change > 0 else "better"
+```
+
+---
+
+# Factory: measure the app's download size and blocking check, and notice slow growth (#48)
+
+This is about the factory, not the app.
+
+I want the factory to measure the app each time something lands, so that we see when it gets bigger or slower. Two probes to start with, `measure-it` turned on, and a comparison that notices slow growth.
+
+## Probe 1: download size
+
+Build the release APK and give its size in MB. Lower is better, and a difference within 0.1 MB counts as none. It has to work without the signing key: an unsigned APK is fine.
+
+The app was 25.37 MB in v0.1.0 and 25.69 MB in v1.3.0.
+
+## Probe 2: the blocking check with a long history
+
+With blocking on and the screen on, `BlockService` loads the whole ledger and works out the balance every second, on the main thread. Walks that aren't deleted are kept forever, so this gets slower the longer someone uses the app.
+
+Time `LedgerStore.load()` and `balance()` together, on a made-up ledger. Give two numbers in milliseconds, lower is better:
+
+- with 10 walks
+- with two years of walks, at two a day
+
+Take the median of many runs, after a warm-up. Run the probe several times on the factory's machine, and set the noise from how much the numbers differ. They come from a computer and not a phone, so they show whether it gets slower, not how long it takes on a phone. Say so in the names or the group.
+
+A pull request that changes `.factory` can't change the app's files, so keep the timing code with the probe and have the probe put it in the checkout it measures.
+
+## Turn on `measure-it`
+
+Leave `speed-it-up` off for now. I'll turn it on once the numbers look steady.
+
+## Compare with a week ago, not the last release
+
+`compared()` in `.factory/core/records.py` compares the newest version with the last release. Here a release follows a change to the app within minutes, so whatever got worse soon becomes what the next version is compared with, and slow growth is never noticed.
+
+Compare the newest measured version with the newest one that landed at least 7 days before it, on the same machine. Until there is one that old, compare with the first that was measured. Change the words on the dashboard and in `speed-it-up` that say "since the last release" to match.
+
+Turned down: comparing with the best value ever, because something we wanted that made the app a bit bigger would then count as worse forever.
+
+## Not now
+
+Startup time, dropped frames, memory and battery. They need a phone or an emulator, and the factory's machine has neither.
+
+## The factory said
+
+Once this lands, the factory will measure the app each time something lands: download size (25.69 MB today, matching your figure) and the blocking check (about 0.016 ms with 10 walks and 2 ms with two years of walks, on this computer). The dashboard and the release advice now compare with a week earlier, so slow growth shows up; `.git/show/dashboard-numbers.png` shows how that looks, using a made-up history.
+
+I assumed a timing change under 0.25 ms for two years of walks, or 0.003 ms for 10, is just chance, and I ran the two measurements directly rather than through a full factory run.
+
+It is built. It goes into `main` once it has passed the checks.
+
+
+
+![dashboard numbers](https://github.com/dbaggott/walktatorship/raw/factory-records/days/2026-12-28/20261228-131148-build-feature-30012/shown-1.png)
+
+---
+
+The pull request for it:
+
+# Factory: measure the app's download size and blocking check, and notice slow growth (#54)
+
+Once this lands, the factory will measure the app each time something lands: download size (25.69 MB today, matching your figure) and the blocking check (about 0.016 ms with 10 walks and 2 ms with two years of walks, on this computer). The dashboard and the release advice now compare with a week earlier, so slow growth shows up; `.git/show/dashboard-numbers.png` shows how that looks, using a made-up history.
+
+I assumed a timing change under 0.25 ms for two years of walks, or 0.003 ms for 10, is just chance, and I ran the two measurements directly rather than through a full factory run.
+
+Closes #48.
+
+![dashboard numbers](https://github.com/dbaggott/walktatorship/raw/factory-records/days/2026-12-28/20261228-131148-build-feature-30012/shown-1.png)
+
+## The factory said
+
+**Not ready yet**, says review-changes: The reviewer's own repair wasn't taken: it changes .factory/core/records.py, which is part of what decides whether the work is good
