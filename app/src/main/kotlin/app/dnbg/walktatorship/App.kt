@@ -39,7 +39,6 @@ import app.dnbg.walktatorship.counting.isGoingOn
 import app.dnbg.walktatorship.counting.level
 import app.dnbg.walktatorship.counting.levelNumbers
 import app.dnbg.walktatorship.counting.moveUp
-import app.dnbg.walktatorship.counting.numbersAt
 import app.dnbg.walktatorship.counting.seen
 import app.dnbg.walktatorship.counting.settle
 import app.dnbg.walktatorship.counting.takeOn
@@ -169,7 +168,7 @@ fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
                         )
 
                         Tab.WALKS -> Walks(ledger, now) { deleting = it }
-                        Tab.SETTINGS -> Settings(store, ledger.numbersAt(now), ledger.balance(now))
+                        Tab.SETTINGS -> Settings(store, ledger.balance(now))
                     }
                 }
             }

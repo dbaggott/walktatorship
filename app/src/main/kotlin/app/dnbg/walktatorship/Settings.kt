@@ -15,9 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -26,6 +26,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,16 +40,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
-import app.dnbg.walktatorship.counting.Numbers
 import app.dnbg.walktatorship.counting.mayAddFreeApps
 import java.time.Instant
 
-/** The numbers that count now, to look at, and the apps that use no minutes. */
+/** How times are written, light or dark, and the apps that use no minutes. */
 @Composable
-fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
+fun Settings(store: LedgerStore, balance: Int) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -63,6 +67,10 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
         apps.filterNot { always(it.id) }.partition { uses(it.id) }
     }
     val mayAdd = mayAddFreeApps(balance)
+    // Whether to say why an app can't be added, which pressing the button asks.
+    var refused by remember { mutableStateOf(false) }
+    LaunchedEffect(mayAdd) { if (mayAdd) refused = false }
+    val locked = stringResource(R.string.level_locked)
 
     fun change(changed: (FreeChoices) -> FreeChoices) {
         // First, so that the time until now counts as it was.
@@ -84,21 +92,8 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
         item { Title(stringResource(R.string.settings)) }
         item { Heading(stringResource(R.string.times)) }
         item { TimeFormat() }
-        item { Heading(stringResource(R.string.walking)) }
-        item {
-            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
-                    Setting(stringResource(R.string.rate_label), rate(numbers.halvesPerMinute))
-                    HorizontalDivider()
-                    Setting(stringResource(R.string.lasts_label), lasting(numbers.lasts))
-                    Text(
-                        stringResource(R.string.numbers_follow_level),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        item { Heading(stringResource(R.string.theme)) }
+        item { Theme() }
         item { Heading(stringResource(R.string.free_apps)) }
         item {
             Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
@@ -107,14 +102,27 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button({ adding = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = mayAdd) {
+                Button(
+                    { if (mayAdd) adding = true else refused = true },
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add")
+                        .semantics { if (!mayAdd) stateDescription = locked },
+                    // Locked, it can still be pressed, so it looks neither on nor off.
+                    colors = if (mayAdd) {
+                        ButtonDefaults.buttonColors()
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
                     Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
                     Text(stringResource(R.string.add_app))
                 }
-                if (!mayAdd) {
+                if (refused && !mayAdd) {
                     Text(
                         stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
-                        Modifier.testTag("addLocked"),
+                        Modifier.testTag("addLocked").semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -178,15 +186,37 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
 private fun TimeFormat() {
     val context = LocalContext.current
     var full by remember { mutableStateOf(shows24Hours(context)) }
+    Choice(listOf(false to R.string.am_pm, true to R.string.hours_24), full) {
+        full = it
+        show24Hours(context, it)
+    }
+}
+
+/** Light, dark, or as the phone is. */
+@Composable
+private fun Theme() {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf(themeChoice(context)) }
+    val options = listOf(
+        ThemeChoice.LIGHT to R.string.theme_light,
+        ThemeChoice.DARK to R.string.theme_dark,
+        ThemeChoice.SYSTEM to R.string.theme_system,
+    )
+    Choice(options, chosen) {
+        chosen = it
+        chooseTheme(context, it)
+    }
+}
+
+/** A row of buttons, of which the one for [chosen] is selected. */
+@Composable
+private fun <T> Choice(options: List<Pair<T, Int>>, chosen: T, choose: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        listOf(false to R.string.am_pm, true to R.string.hours_24).forEachIndexed { index, (value, label) ->
+        options.forEachIndexed { index, (value, label) ->
             SegmentedButton(
-                selected = full == value,
-                onClick = {
-                    full = value
-                    show24Hours(context, value)
-                },
-                shape = SegmentedButtonDefaults.itemShape(index, 2),
+                selected = chosen == value,
+                onClick = { choose(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
             ) { Text(stringResource(label)) }
         }
     }
@@ -199,12 +229,4 @@ private fun Heading(text: String) {
         Modifier.padding(start = 4.dp, top = 28.dp, bottom = 12.dp),
         style = MaterialTheme.typography.titleLarge,
     )
-}
-
-@Composable
-private fun Setting(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-    }
 }
