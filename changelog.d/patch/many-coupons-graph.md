@@ -1,0 +1,1 @@
+- Using many coupons close together no longer squashes the graph or pushes bars out of it. Coupons piled at the same place now share one ticket.
