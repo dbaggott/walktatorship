@@ -1,0 +1,106 @@
+name: release
+
+# A merge to main that changes VERSION, which only release-pr.yml's release PR
+# does, is a release: this workflow builds the signed APK from the commit that
+# set VERSION (.github/release-apk.sh) and publishes it as walktatorship.apk
+# in the GitHub Release v<VERSION>, its notes the version's CHANGELOG.md
+# section. Obtainium follows these releases.
+#
+# `gh release create` uploads to a draft and publishes it last, which is also
+# what makes the tag, so after any failure re-running the run is enough. A
+# version that is already released is left alone.
+#
+# No concurrency group: GitHub keeps one pending run per group, so a burst of
+# release merges would lose a version's release.
+#
+# WALKTATORSHIP_KEYSTORE is base64 of the PKCS12 keystore that signs the APK,
+# and WALKTATORSHIP_KEYSTORE_PASSWORD its password.
+
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Dispatch can target any branch; only ever release from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check whether VERSION is new
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          tag="v$version"
+          published="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')"
+          if grep -qxF -- "$tag" <<<"$published"; then
+            echo "$tag is already released."
+            exit 0
+          fi
+          # The newest commit that changed how often the version appears is
+          # the one that set it, whichever commit started this run.
+          set_at="$(git log -1 --format=%H --pickaxe-regex -S"^${version//./\\.}\$" -- VERSION)"
+          if [[ -z $set_at ]]; then
+            echo "::error::No commit on main sets VERSION to $version."
+            exit 1
+          fi
+          # Everything is built from the commit checked out.
+          git checkout --quiet "$set_at"
+          {
+            echo "new=true"
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "commit=$set_at"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Write the release notes
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/release-notes.sh "$VERSION" >"$RUNNER_TEMP/notes.md"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.version.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Build the signed APK
+        if: steps.version.outputs.new == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WALKTATORSHIP_KEYSTORE }}
+          WALKTATORSHIP_KEYSTORE_PASSWORD: ${{ secrets.WALKTATORSHIP_KEYSTORE_PASSWORD }}
+          WALKTATORSHIP_KEYSTORE: ${{ runner.temp }}/walktatorship.p12
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the WALKTATORSHIP_KEYSTORE secret is not set"; exit 1; }
+          base64 -d <<<"$KEYSTORE_BASE64" >"$WALKTATORSHIP_KEYSTORE"
+          .github/release-apk.sh "$VERSION"
+
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          COMMIT: ${{ steps.version.outputs.commit }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/walktatorship.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          # A concurrent run for an older version may publish after a newer
+          # one, so Latest goes to the newest published version, not this one.
+          newest="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 1000 --json tagName --jq '.[].tagName' | sort -V | tail -1)"
+          gh release edit "$newest" --repo "$GITHUB_REPOSITORY" --latest

@@ -1,5 +1,12 @@
 name: CI
 
+# The release PR and its merge change only the version and the changelog, so
+# the job that tests the app skips them: the release-pr workflow waits for a
+# passing run on the code it releases instead. The release PR is told by its
+# author, release_author in .github/release.conf, which
+# .github/changelog-check.sh checks is the login below, and its merge by its
+# message.
+
 on:
   push:
     branches: [main]
@@ -16,17 +23,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  factory:
+  # Quick checks share a job, because Actions bills each job by the whole
+  # minute. Each runs whatever the one before it found.
+  quick:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, for the changelog check's merge-base diffs.
+          fetch-depth: 0
 
       - name: The factory starts and its settings are valid
+        if: ${{ !cancelled() }}
         run: .factory/factory agents --names
 
+      - name: The release scripts pass shellcheck
+        if: ${{ !cancelled() }}
+        run: shellcheck .github/*.sh
+
+      # The release workflows run only after a merge, so this is the only check
+      # on them before it.
+      - name: The workflow files are valid
+        if: ${{ !cancelled() }}
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+
+      - name: The release scripts work
+        if: ${{ !cancelled() }}
+        run: .github/test-release-scripts.sh
+
+      - name: A change to the app has a changelog fragment
+        if: ${{ !cancelled() }}
+        run: .github/changelog-check.sh
+
   app:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      && github.event.pull_request.user.login != 'walktatorship-dbaggott[bot]'
+      && !startsWith(github.event.head_commit.message, 'auto: release')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,12 +76,25 @@ jobs:
       - name: The app builds, its tests pass, and Android's linter finds no error
         run: ./gradlew assembleDebug testDebugUnitTest lintDebug
 
+      - name: The app builds as a release does, signed with a throwaway key
+        env:
+          WALKTATORSHIP_KEYSTORE: ${{ runner.temp }}/throwaway.p12
+          WALKTATORSHIP_KEYSTORE_PASSWORD: throwaway
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -keystore "$WALKTATORSHIP_KEYSTORE" -storetype PKCS12 -storepass "$WALKTATORSHIP_KEYSTORE_PASSWORD" \
+            -alias walktatorship -keyalg RSA -keysize 2048 -validity 1 -dname CN=throwaway
+          apk=$(.github/release-apk.sh 1.2.3)
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          "$aapt2" dump badging "$apk" | tee "$RUNNER_TEMP/badging"
+          grep -F "name='app.dnbg.walktatorship' versionCode='10203' versionName='1.2.3'" "$RUNNER_TEMP/badging"
+
   # The one check branch protection names, by this job's id, so it takes no
   # `name:`. `if: always()` keeps a failed dependency from skipping this job,
   # which branch protection would read as success. A skipped one is accepted.
   ci-required:
     if: always()
-    needs: [factory, app]
+    needs: [quick, app]
     runs-on: ubuntu-latest
     steps:
       - name: Verify every job succeeded
