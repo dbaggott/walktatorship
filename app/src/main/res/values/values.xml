@@ -29,10 +29,24 @@
     <string name="refused">Without the physical activity permission, the app can\'t read the step counter. Open the settings, choose Permissions, then Physical activity, and allow it.</string>
     <string name="no_step_counter">This phone has no step counter. To earn minutes by walking, use the app on a phone that has one.</string>
     <string name="notifications_off_title">Notifications are off</string>
-    <string name="notifications_off">Without them, you won\'t see the notification that says the app is watching for walks. Walks are still noticed.</string>
+    <string name="notifications_off">Without them, you won\'t see the notification that says the app is watching for walks. Walks are still noticed. You also won\'t be warned before your minutes run out.</string>
     <string name="not_counting">Screen time isn\'t being counted</string>
     <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, maps, music, Signal, texting and phone calls. What it sees stays on this phone.</string>
     <string name="how_usage">In the settings, find this app and allow usage access. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
+    <string name="not_blocking">Apps aren\'t blocked</string>
+    <string name="why_blocking">To block apps when you have no minutes left, this app has to be turned on as an accessibility service. It can\'t read what is on your screen. With no minutes, blocking starts at once, also for the phone\'s settings.</string>
+    <string name="how_blocking">In the settings, find this app, which may be under installed or downloaded apps, and turn it on. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
+    <string name="blocking_description">Blocks the apps that use minutes when you have none left. It sees when another window comes up, and can\'t read what is in it.</string>
+    <string name="app_blocked">This app is blocked</string>
+    <string name="named_blocked">%1$s is blocked</string>
+    <string name="walk_to_earn">Go for a walk of at least %1$d minutes to earn more.</string>
+    <string name="earned_again">You can use your apps again.</string>
+    <string name="done">Done</string>
+    <string name="go_home">Go to the home screen</string>
+    <string name="open_app">Open Walktatorship</string>
+    <string name="warning_channel">Running out of minutes</string>
+    <string name="warning_blocks">Walk to earn more. At zero, apps are blocked.</string>
+    <string name="warning_walk">Walk to earn more.</string>
     <string name="allow">Allow</string>
     <string name="open_settings">Open settings</string>
     <string name="notification_channel">Watching for walks</string>
@@ -60,6 +74,10 @@
     <plurals name="run_out_next">
         <item quantity="one">%1$d minute runs out next,\n%2$s (%3$s)</item>
         <item quantity="other">%1$d minutes run out next,\n%2$s (%3$s)</item>
+    </plurals>
+    <plurals name="minutes_left">
+        <item quantity="one">%d minute of screen time left</item>
+        <item quantity="other">%d minutes of screen time left</item>
     </plurals>
     <plurals name="timeline_description">
         <item quantity="one">Timeline of your walks. %d minute recently lost.</item>

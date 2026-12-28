@@ -47,6 +47,24 @@ fun maySeeUsage(context: Context): Boolean =
  * on the screen also while this app is closed. Only for the main thread.
  */
 fun countScreenTime(context: Context, now: Instant = Instant.now()) {
+    count(context, now)
+    warnWhenLow(context, now)
+}
+
+/**
+ * The apps in front at [now] that use minutes, which are none while the screen
+ * is off or locked. Reads on from the last count, without counting.
+ */
+fun appsUsingMinutes(context: Context, now: Instant = Instant.now()): Set<String> {
+    if (!maySeeUsage(context)) return emptySet()
+    val saved = ScreenStore(context).load() ?: return emptySet()
+    if (saved.until >= now) return emptySet()
+    val uses = usesMinutes(context)
+    val screen = saved.read(events(context, saved.until, now), now, uses).screen
+    return if (screen.on && !screen.locked) screen.open.values.filter(uses).toSet() else emptySet()
+}
+
+private fun count(context: Context, now: Instant) {
     val store = ScreenStore(context)
     // Screen time from before the permission, or while it was taken back, isn't counted.
     if (!maySeeUsage(context)) return store.clear()

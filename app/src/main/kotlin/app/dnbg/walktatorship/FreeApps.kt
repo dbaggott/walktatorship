@@ -52,12 +52,19 @@ private val ALWAYS_FREE = setOf(
     "com.android.incallui",
     "com.android.phone",
     "com.android.server.telecom",
+    // Emergencies: calling for help, and the warnings sent to everyone nearby.
+    "com.android.emergency",
+    "com.google.android.apps.safetyhub",
+    "com.android.cellbroadcastreceiver",
+    "com.android.cellbroadcastreceiver.module",
+    "com.google.android.cellbroadcastreceiver",
     // Parts of the phone itself, which come up over other apps.
     "android",
     "com.android.systemui",
     "com.android.intentresolver",
     "com.android.permissioncontroller",
     "com.google.android.permissioncontroller",
+    "com.google.android.providers.media.module",
 )
 
 /** Says of an app whether it uses minutes. */
