@@ -157,7 +157,10 @@ private fun Ledger.end(result: Result, until: Instant, seen: Boolean = false): L
     )
 }
 
-fun Ledger.giveUp(now: Instant): Ledger = end(Result.GIVEN_UP, minOf(now, goingOn?.until ?: now), seen = true)
+fun Ledger.giveUp(now: Instant): Ledger {
+    val at = minuteOf(now)
+    return end(Result.GIVEN_UP, minOf(at, goingOn?.until ?: at), seen = true)
+}
 
 /** Marks that a person has been told how the challenges went. */
 fun Ledger.seen(): Ledger = copy(attempts = attempts.map { if (it.result == null) it else it.copy(seen = true) })

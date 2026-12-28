@@ -1,0 +1,2 @@
+- A walk that begins in the same minute you give up a challenge now gets your level's usual minutes, not the challenge's.
+- A walk that begins in the same minute you first start at level 1 now counts toward its goals.
