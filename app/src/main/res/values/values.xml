@@ -146,6 +146,28 @@
     <string name="challenge_failed">%1$s: not this time</string>
     <string name="nothing_lost">No ration, and nothing more lost. You can try again.</string>
     <string name="ok">OK</string>
+    <string name="common_wealth">The common wealth</string>
+    <string name="sacrifice_asks">Sacrifice screen time for the good of the common wealth. It will be as if you had no minutes. Yours are kept for afterwards.</string>
+    <string name="sacrifice_unenforced">Sacrifices are accepted once walks are noticed, screen time is counted and apps are blocked. Home says what is missing.</string>
+    <string name="less">Less time</string>
+    <string name="more">More time</string>
+    <string name="sacrifice">Sacrifice</string>
+    <string name="sacrifice_title">Sacrifice %1$s?</string>
+    <string name="sacrifice_text">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them. Your minutes are kept, and none run out meanwhile.\n\nA sacrifice can\'t be taken back.</string>
+    <string name="sacrifice_noted">Your sacrifice is noted</string>
+    <string name="sacrifice_until">Screen time is sacrificed until %1$s.</string>
+    <string name="no_stamps_in_sacrifice">No rations are accepted during a sacrifice.</string>
+    <string name="named_sacrificed">%1$s is blocked. The bearer has sacrificed screen time until %2$s.</string>
+    <string name="app_sacrificed">This app is blocked. The bearer has sacrificed screen time until %1$s.</string>
+    <string name="exemption_sacrifice">No exemptions are granted during a sacrifice. Yours lasts until %1$s.</string>
+    <plurals name="kept_for_you">
+        <item quantity="one">%d minute is kept for you.</item>
+        <item quantity="other">%d minutes are kept for you.</item>
+    </plurals>
+    <plurals name="lasting_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <plurals name="days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>

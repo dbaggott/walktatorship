@@ -48,6 +48,9 @@ private val MARK = 12.dp
  */
 private const val MOST_MARKS = 2
 
+/** The most days under the timeline that are each numbered. */
+private const val MOST_DAYS_NAMED = 7
+
 /** The least height of the scale, so that one short walk doesn't fill the timeline. */
 private const val LEAST_SCALE = 60
 
@@ -149,6 +152,12 @@ private fun Days(timeline: Timeline) {
     Layout(
         content = {
             for (day in 0..last) {
+                // After a long sacrifice there isn't room to number every day.
+                val named = last <= MOST_DAYS_NAMED || day == last || (day % 2 == 0 && day != last - 1)
+                if (!named) {
+                    Text("")
+                    continue
+                }
                 Text(
                     when (day) {
                         0 -> stringResource(R.string.now)

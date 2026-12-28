@@ -63,9 +63,12 @@ import app.dnbg.walktatorship.counting.isGoingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.permitNumbers
 import app.dnbg.walktatorship.counting.progress
+import app.dnbg.walktatorship.counting.sacrificeFor
+import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.seen
 import app.dnbg.walktatorship.counting.settle
 import app.dnbg.walktatorship.counting.takeOn
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.PI
@@ -109,6 +112,8 @@ fun App(
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     var starting by rememberSaveable { mutableStateOf<Challenge?>(null) }
     var givingUp by rememberSaveable { mutableStateOf(false) }
+    // How long is about to be given up.
+    var sacrificing by rememberSaveable { mutableStateOf<Duration?>(null) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
     var torn by remember { mutableStateOf<Torn?>(null) }
 
@@ -172,6 +177,7 @@ fun App(
             deleting = null
             starting = null
             givingUp = false
+            sacrificing = null
             wentHome()
         }
     }
@@ -193,6 +199,19 @@ fun App(
         usingStamp = false
         starting = null
         givingUp = false
+        sacrificing = null
+    }
+
+    // Without all of these, nothing would be blocked.
+    val enforced = blocking && countingScreenTime &&
+        (noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF)
+
+    fun sacrifice(length: Duration) {
+        // First, so that screen time from before it is paid for.
+        countScreenTime(context)
+        change { old, at -> old.sacrificeFor(length, at) }
+        // Takes back a warning that the minutes are running out.
+        countScreenTime(context)
     }
 
     fun useStamp() {
@@ -269,10 +288,12 @@ fun App(
                             useStamp = { usingStamp = true },
                             start = { starting = it },
                             giveUp = { givingUp = true },
+                            enforced = enforced,
+                            sacrifice = { sacrificing = it },
                         )
 
                         Tab.WALKS -> Walks(ledger, steps, now) { deleting = it }
-                        Tab.SETTINGS -> Settings(store, ledger.balance(now))
+                        Tab.SETTINGS -> Settings(store, ledger.balance(now), ledger.sacrificing(now)?.until)
                     }
                 }
             }
@@ -301,6 +322,9 @@ fun App(
         StartChallengeDialog(challenge, { starting = null }) {
             change { old, at -> old.takeOn(challenge, at) }
         }
+    }
+    sacrificing?.takeIf { enforced }?.let { length ->
+        SacrificeDialog(length, now, { sacrificing = null }) { sacrifice(length) }
     }
     if (givingUp && ledger.goingOn != null) {
         AskDialog(

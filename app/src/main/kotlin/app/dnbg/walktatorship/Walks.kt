@@ -46,7 +46,8 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
         .sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
     val (months, weeks) = ledger.summaries.partition { it.monthly }
     // The two parts of a week that is in two months are shown as one.
-    val summaries = weeks.groupBy { weekOf(it.from) }.map { (_, parts) -> parts.total() }
+    // It is named after its Monday, also when only its later part has walks.
+    val summaries = weeks.groupBy { weekOf(it.from) }.map { (monday, parts) -> parts.total().copy(from = monday) }
         .sortedByDescending { it.from } + months.sortedByDescending { it.from }
     val rows: List<Pair<Any, @Composable (Modifier) -> Unit>> = buildList {
         starting?.let { add("starting" to { modifier -> StartingRow(it, now, modifier) }) }

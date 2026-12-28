@@ -40,10 +40,12 @@ import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
 import app.dnbg.walktatorship.counting.Stretch
+import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -370,6 +372,15 @@ class MainActivityTest {
     }
 
     @Test
+    fun aWeekWithWalksOnlyAfterTheMonthTurnedIsNamedAfterItsMonday() {
+        // Sunday 1 June 2025, of the week that started on Monday 26 May.
+        change { it.copy(summaries = listOf(Summary(LocalDate.parse("2025-06-01"), false, 1, 10, 20, null))) }
+        open(Tab.WALKS)
+
+        compose.onNodeWithTag("summary 2025-05-26").assertExists()
+    }
+
+    @Test
     fun oldWalksAreShownAddedUpAndStayAfterTheAppIsOpenedAgain() {
         walk(30, daysAgo = 400)
         open(Tab.WALKS)
@@ -588,5 +599,54 @@ class MainActivityTest {
         assertEquals(6, ledger.walks.first().halvesPerMinute)
         assertEquals(listOf(Stamp.PERMIT), ledger.stamps)
         assertEquals(ledger, LedgerStore(compose.activity).load())
+    }
+
+    /** Sets up all that blocking needs. */
+    private fun canBlock() {
+        val context = compose.activity
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        shadowOf(context.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        Settings.Secure.putString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ComponentName(context, BlockService::class.java).flattenToString(),
+        )
+        compose.mainClock.advanceTimeBy(1500)
+    }
+
+    private fun toSacrifice() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("sacrifice"))
+    }
+
+    @Test
+    fun aSacrificeIsOnlyTakenWhenAppsCanBeBlocked() {
+        toSacrifice()
+
+        compose.onNodeWithText(text(R.string.sacrifice_unenforced)).assertExists()
+        compose.onNodeWithTag("give").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSacrificeTakesTheMinutesAndTheRationsForAWhile() {
+        canBlock()
+        toSacrifice()
+        compose.onNodeWithTag("length").assertTextEquals("1 hour")
+        compose.onNodeWithTag("more").performScrollTo().performClick()
+        compose.onNodeWithTag("length").assertTextEquals("2 hours")
+
+        compose.onNodeWithTag("give").performScrollTo().performClick()
+        compose.onNodeWithText("Sacrifice 2 hours?").assertExists()
+        confirm()
+
+        assertEquals(0, ledger().balance(Instant.now()))
+        compose.onNodeWithText("60 minutes are kept for you.", substring = true).assertExists()
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
+        compose.onNodeWithTag("use").assertIsNotEnabled()
+        open(Tab.HOME)
+        balanceIs(0)
+        compose.onNodeWithTag("sacrificed").assertExists()
+        assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
     }
 }

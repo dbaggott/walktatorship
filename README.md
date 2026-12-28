@@ -53,6 +53,10 @@ A Hero of the People has challenges. One goes on at a time, it can be given up, 
 
 A day of a challenge is 24 hours from when it was started. Only walks that start during a challenge count for it, and of one that goes on past the end, only the minutes before it. The rations come at the end. One that fails or is given up gives nothing and costs nothing more; Every day ends as soon as a day is missed.
 
+## Sacrifices
+
+At the bottom of the Rations tab, screen time can be given up for the good of the common wealth, for 15 minutes to 7 days. Until then it is as with no minutes: the apps that use them are blocked, rations can't be used and no app can be added to App Exemptions. The minutes there are stay: none are used, and they run out that much later, also those earned by walking meanwhile. A sacrifice can't be ended early, and is only taken while apps can be blocked.
+
 ## Installing it
 
 [Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:

@@ -6,10 +6,12 @@ import app.dnbg.walktatorship.counting.Attempt
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Result
+import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import org.json.JSONArray
@@ -53,6 +55,7 @@ class LedgerStore(context: Context) {
                         source = optString("source", Source.WALK.name)
                             .let { if (it == "COUPON") Source.STAMP else Source.valueOf(it) },
                         steps = if (has("steps")) getInt("steps") else null,
+                        held = Duration.ofMillis(optLong("held")),
                     )
                 }
             },
@@ -85,6 +88,9 @@ class LedgerStore(context: Context) {
                     )
                 }
             },
+            sacrifice =json.optJSONObject("sacrifice")?.run {
+                Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
+            },
         )
     }
 
@@ -102,6 +108,7 @@ class LedgerStore(context: Context) {
                 .put("halves", it.halvesPerMinute)
                 .put("source", it.source.name)
                 .putOpt("steps", it.steps)
+                .put("held", it.held.toMillis())
         }
         val attempts = ledger.attempts.map {
             JSONObject()
@@ -127,6 +134,12 @@ class LedgerStore(context: Context) {
             .put("stamps", JSONArray(ledger.stamps.map { it.name }))
             .putOpt("denied", ledger.denied)
             .put("summaries", JSONArray(summaries))
+            .putOpt(
+                "sacrifice",
+                ledger.sacrifice?.let {
+                    JSONObject().put("from", it.from.toEpochMilli()).put("until", it.until.toEpochMilli())
+                },
+            )
         // Written before returning, so that closing the app right after loses nothing.
         preferences.edit().putString(KEY, json.toString()).commit()
     }
