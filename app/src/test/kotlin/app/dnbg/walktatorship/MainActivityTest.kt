@@ -41,6 +41,7 @@ import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
 import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.Summary
+import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
@@ -55,6 +56,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSensor
 
 @RunWith(RobolectricTestRunner::class)
@@ -347,6 +349,29 @@ class MainActivityTest {
         open(Tab.HOME)
         balanceIs(60)
         assertEquals(true, LedgerStore(compose.activity).load().walks.single { it.source == Source.WALK }.deleted)
+    }
+
+    // Tall enough for all of its rows, as only those in sight are there to be found.
+    @Test
+    @Config(qualifiers = "h900dp")
+    fun theReportsDateEachPromotionAmongTheWalks() {
+        val now = Instant.now()
+        val granted = listOf(400L, 300, 2).map { now.minus(it, ChronoUnit.DAYS) }
+        val walked = now.minus(1, ChronoUnit.DAYS)
+        val month = LocalDate.now().minusDays(350).withDayOfMonth(1)
+        val walk = Walk(1, 20, walked, 60, walked.plus(5, ChronoUnit.DAYS), startedAt = walked.minus(19, ChronoUnit.MINUTES))
+        change {
+            it.copy(walks = listOf(walk), permitsSince = granted, summaries = listOf(Summary(month, true, 2, 40, 160, null)))
+        }
+        open(Tab.WALKS)
+
+        compose.onNodeWithTag("promotion 3").assertTextContains("Promoted to Citizen")
+        compose.onNodeWithTag("promotion 2").assertTextContains("Promoted to Resident")
+        // Where everyone starts is no promotion.
+        compose.onNodeWithTag("promotion 1").assertDoesNotExist()
+
+        val order = listOf("walk 1", "promotion 3", "promotion 2", "summary $month")
+        assertEquals(order, order.sortedBy { compose.onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y })
     }
 
     @Test

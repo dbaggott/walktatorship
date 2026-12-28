@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
@@ -32,12 +34,18 @@ import app.dnbg.walktatorship.counting.total
 import app.dnbg.walktatorship.counting.weekOf
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
+/** A row of the reports, dated [on], which is where promotions go by. */
+private class Entry(val key: Any, val on: LocalDate, val row: @Composable (Modifier) -> Unit)
+
 /**
- * The walks, newest first: the one that is starting, then each walk, then the
- * weeks and the months of the old ones.
+ * The reports, newest first: the walk that is starting, then each walk, then the
+ * weeks and the months of the old ones, with each promotion among them by its
+ * date. In the code this is still the walks, as the tab was first called.
  */
 @Composable
 fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
@@ -49,16 +57,35 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
     // It is named after its Monday, also when only its later part has walks.
     val summaries = weeks.groupBy { weekOf(it.from) }.map { (monday, parts) -> parts.total().copy(from = monday) }
         .sortedByDescending { it.from } + months.sortedByDescending { it.from }
-    val rows: List<Pair<Any, @Composable (Modifier) -> Unit>> = buildList {
-        starting?.let { add("starting" to { modifier -> StartingRow(it, now, modifier) }) }
-        walks.forEach { walk -> add(walk.id to { modifier -> WalkRow(walk, now, modifier) { delete(walk.id) } }) }
-        summaries.forEach { add("${it.monthly} ${it.from}" to { modifier -> SummaryRow(it, modifier) }) }
+    val zone = ZoneId.systemDefault()
+    fun dateOf(time: Instant) = time.atZone(zone).toLocalDate()
+    val records = buildList {
+        walks.forEach { walk ->
+            add(Entry(walk.id, dateOf(walk.endedAt)) { modifier -> WalkRow(walk, now, modifier) { delete(walk.id) } })
+        }
+        summaries.forEach { add(Entry("${it.monthly} ${it.from}", it.from) { modifier -> SummaryRow(it, modifier) }) }
+    }.toMutableList()
+    // The first rank is where everyone starts, so it is no promotion. Oldest
+    // first, so that of two on one day the later one ends up above.
+    ledger.permitsSince.withIndex().drop(1).forEach { (index, since) ->
+        val number = index + 1
+        val on = dateOf(since)
+        // Above what is older: a walk that ended by then, or a week or month begun by then.
+        val place = records.indexOfFirst { entry ->
+            val walk = walks.find { it.id == entry.key }
+            if (walk != null) walk.endedAt <= since else entry.on <= on
+        }
+        val entry = Entry("promotion $number", on) { modifier -> PromotionRow(number, since, now, modifier) }
+        records.add(if (place < 0) records.size else place, entry)
     }
+    val rows = listOfNotNull(
+        starting?.let { Entry("starting", dateOf(it.first)) { modifier -> StartingRow(it, now, modifier) } },
+    ) + records
     LazyColumn(
         Modifier.fillMaxSize().testTag("walks"),
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
-        item { Title(stringResource(R.string.record_of_walks)) }
+        item { Title(stringResource(R.string.walks)) }
         if (rows.isEmpty()) {
             item {
                 Text(
@@ -68,9 +95,31 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
                 )
             }
         }
-        itemsIndexed(rows, key = { _, row -> row.first }) { index, row ->
-            row.second(Modifier.listRow(index, rows.size))
+        itemsIndexed(rows, key = { _, entry -> entry.key }) { index, entry ->
+            entry.row(Modifier.listRow(index, rows.size))
         }
+    }
+}
+
+/** The day the rank with [number] was granted, with its pin. */
+@Composable
+private fun PromotionRow(number: Int, since: Instant, now: Instant, modifier: Modifier) {
+    val rank = rank(number)
+    val on = day(LocalContext.current, since, now).replaceFirstChar { it.uppercase() }
+    Row(
+        modifier.testTag("promotion $number").semantics(mergeDescendants = true) {}
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.promoted_to, stringResource(rank.title)),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium.typed(),
+            )
+            Text(on, style = MaterialTheme.typography.bodyMedium.typed(), color = MaterialTheme.colorScheme.onSurface)
+        }
+        Pin(rank, Modifier.padding(start = 8.dp).size(44.dp))
     }
 }
 

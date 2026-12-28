@@ -25,8 +25,8 @@
     <string name="day_today">Day %1$d, today</string>
     <string name="day_ahead">Day %1$d, ahead</string>
     <string name="now">now</string>
-    <string name="walks">Walks</string>
-    <string name="record_of_walks">Record of walks</string>
+    <string name="walks">Reports</string>
+    <string name="promoted_to">Promoted to %1$s</string>
     <string name="delete">Delete</string>
     <string name="delete_walk">Delete the %1$d min walk, ended %2$s</string>
     <string name="delete_walk_going_on">Delete the %1$d min walk that is going on</string>
