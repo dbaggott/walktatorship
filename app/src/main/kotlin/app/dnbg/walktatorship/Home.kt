@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     var ledger by remember { mutableStateOf(store.load()) }
     var now by remember { mutableStateOf(clock()) }
+    var inSettings by rememberSaveable { mutableStateOf(false) }
     var changingNumbers by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -85,7 +86,9 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         deleting = null
     }
 
-    LazyColumn(
+    if (inSettings) {
+        Settings(store, ledger.rules, ledger.balance(now), { changingNumbers = true }) { inSettings = false }
+    } else LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding().testTag("home"),
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -124,7 +127,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
-                TextButton({ changingNumbers = true }) { Text(stringResource(R.string.change_numbers)) }
+                TextButton({ inSettings = true }) { Text(stringResource(R.string.settings)) }
             }
         }
         if (ledger.shownWalks.isNotEmpty()) {
