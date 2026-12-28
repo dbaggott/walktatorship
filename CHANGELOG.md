@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.1.0 — 2026-12-28
+
+- Four tabs at the bottom: Home, Levels, Walks and Settings. Home has your minutes, the timeline and what to aim for next; the timeline now starts at now and no longer shows what ran out. Each walk shows its times, steps and minutes earned, and times are AM/PM unless you choose 24-hour in the settings.
+
 ## 1.0.1 — 2026-12-28
 
 - A walk that begins in the same minute you give up a challenge now gets your level's usual minutes, not the challenge's.
