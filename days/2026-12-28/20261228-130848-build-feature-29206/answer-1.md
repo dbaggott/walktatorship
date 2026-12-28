@@ -1,0 +1,7 @@
+The changes are committed, and tests and code checks pass. Permits are now ranks with a lapel pin each and stamps are now rations, with the stencil number, the affidavit, the "0 of 1" counting and the green and brass dark theme. I checked the screens with made-up data on a simulated phone; the pictures are in `.git/show`.
+
+I couldn't open the pictures attached to the request, so **the pins, the exact dark colors and the main screen layout are my own take on your description**. On the main screen the rank's name sits above the number, beside the pin. The blocked screen also says just "minutes" once you have some again, while the low-time warning still says "minutes of screen time".
+
+This needs you because the pins and colors may not match the rough version you chose, and this work goes on to be landed as it is.
+
+{"decisions": [{"name": "Pins and dark colors", "problem": "The pictures with your request couldn't be opened, so the eight pins, the dark shades and the main screen layout may differ from the rough version you saw.", "options": [{"what": "Keep what was drawn, shown in the new pictures", "pros": "Nothing more to do", "cons": "May not look like what you picked"}, {"what": "Match the rough version, once you attach its pictures or pin files where they can be opened", "pros": "You get the look you chose", "cons": "You have to send them again"}]}]}

@@ -1,0 +1,84 @@
+Build what this asks for.
+If `docs/style-guide/STYLE_RULES.md` exists, follow it on every UI change.
+
+You are in a checkout of your own. Nobody is watching and nobody can answer, so decide for yourself, and don't ask.
+If `changelog.d/README.md` exists, follow it on every change to the product.
+Commit your work. Don't push: a script checks it and lands it after you.
+If you can't sensibly go on without something only a person can give, commit nothing and say what you need.
+People would rather see something than read about it. When it is about what they see, make a picture if you can, and put it in `.git/show`: what changed, or what you need them to decide, such as the choices beside each other. Show only what matters, at normal size rather than double, and no two that show the same. Name each file after what it shows. Never commit it.
+End with two or three plain sentences for a person who doesn't read code: what they will notice, and anything you assumed that they might want otherwise. Leave out how it was done.
+When something needs a person, say in a sentence or two why, and end with this JSON. A script lays it out for them. Leave it out when nothing does:
+{"decisions": [{"name": "two to five words", "problem": "what goes wrong for them, in one to three sentences", "options": [{"what": "what would be done", "pros": "one short phrase", "cons": "one short phrase"}]}]}
+Each thing to decide is one entry. Give at most three options that really differ, and the one you recommend first. Give none when there is nothing to choose, only something for them to do.
+Every option has a real downside, also the one you recommend. If you can't name one, there is nothing to decide, so don't ask about it.
+They don't read code: write what they would notice, without the names of files and functions, unless it is a file they have to touch.
+To accept a problem as it is can be an option, if you say what could happen.
+They answer by number and letter. `1A, 2B` is the first option of the first decision and the second of the second, as the factory's last question numbered them. `all recommended` is A everywhere. What they leave out isn't decided: say so, and don't choose for them. If nothing they chose needs a change, make none and begin your answer with "Go on".
+
+---
+
+# Citizens, not permits: ranks with pins, rations, and a green and brass dark theme (#47)
+
+The Walktatorship should feel like a regime with citizens, not an office with permits. Permits become ranks, stamps become rations, and the dark theme and the minutes get more character. The rules for earning, applying and being granted stay as they are, and everyone keeps the rank, walks, minutes and rations they have.
+
+The pictures of the app are from a rough version on an emulator with made-up data. "Walks can't be noticed" is only there because an emulator has no step counter.
+
+## Ranks instead of permits
+
+![Main screen, light and dark, and the Ranks screen](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/8eb204d6-e246-4e20-9c13-b435791645ba.png)
+
+The ranks replace permits 1 to 8, in this order. Each has a line, shown on the Ranks screen only:
+
+| | Rank | Line |
+| --- | --- | --- |
+| 1 | Subject | Has barely moved. Remains under observation. |
+| 2 | Resident | Has been around the block. Once. |
+| 3 | Citizen | Entitled to standard rations. |
+| 4 | Good Neighbor | Seen outside. Noted with approval. |
+| 5 | Model Citizen | Posture suitable for posters. |
+| 6 | Public Pacesetter | Sets the tempo. Others will follow. |
+| 7 | Distinguished Strider | Honored by the state for mileage. |
+| 8 | Hero of the People | Songs are being written. |
+
+- You still apply for the next rank, and the application is still stamped Granted or Denied. Its heading is "Application: Good Neighbor".
+- Each rank has its own lapel pin, shown on the Ranks screen, and faded for ranks not reached yet. The rank held says "current rank".
+- The Ranks tab has a plain round pin as its icon, nothing like an ostentatious medal.
+- On the Ranks screen, "Public Pacesetter" and "Distinguished Strider" wrap beside the Granted stamp in the rough version. They should fit on one line.
+- The rough version doesn't have the lines yet.
+
+![The eight pins](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/a7976cb1-a4c1-4e2c-8de1-013d35d88157.png)
+
+## Main screen
+
+- The pin of the current rank takes the place of the footprints beside the minutes, with the rank's name next to it, as in the picture.
+- It says "207 minutes", without "of screen time", which is clear already.
+- The number is in a stencil font, because the old one was "not dictatory enough". The rough version uses Stardos Stencil Bold, which has an open license.
+
+## Application and affidavit
+
+![The affidavit and the Rations screen](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/66255c74-e190-44df-b8f9-f3640778f845.png)
+
+- "Declaration for permit 2" wrapped. It is now just "Affidavit".
+- Its last line is "Ranks are for life. The Walktatorship does not accept resignations." instead of "The Walktatorship does not revoke permits."
+- "1 walk of 10+ minutes", and the same for other lengths, counts "0 of 1" or "1 of 1". A walk that was too short doesn't show as progress.
+
+## Rations instead of stamps
+
+Stamps are called rations everywhere, and look the same. Granted and Denied are still stamped.
+
+## Dark theme
+
+The dark theme didn't look great and felt inconsistent with the light one. It becomes dark green forms with cream text and brass for what is green in the light theme: "Green and brass" in this picture. The light theme keeps its colors.
+
+![Light and dark now, and the two dark themes to choose from](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/3d9ddc4e-e4af-47c6-ac7d-3a071b7d6c2e.png)
+
+The Walks and Settings screens, the screen that blocks an app, the notifications and the stamping of an application weren't looked at in the rough version. They should get the same look and words.
+
+## Turned down
+
+- Military ranks (Recruit to General) and shoulder boards: too military, it should be about citizens.
+- "Night paper", a dark theme with dimmed paper forms.
+- Cockades and ribbon bars as badges, and the poster and slab fonts for the number.
+
+![Shoulder boards and the three fonts](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/b3fedc41-e537-4ab6-8daa-80b7efccad0a.png)
+![Pins, cockades and ribbon bars, with earlier names](/Users/dan/git/walktatorship/.factory/local/runs/20261228-130848-build-feature-29206/pictures/525c3ca8-24f7-451e-af2b-af9308d00359.png)
