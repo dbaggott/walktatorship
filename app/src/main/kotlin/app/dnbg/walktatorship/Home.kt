@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,13 +40,11 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
-private enum class Open { NOTHING, USE_MINUTES, NUMBERS }
-
 @Composable
 fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     var ledger by remember { mutableStateOf(store.load()) }
     var now by remember { mutableStateOf(clock()) }
-    var open by rememberSaveable { mutableStateOf(Open.NOTHING) }
+    var changingNumbers by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // Walks are noticed, and saved, while the app is open.
@@ -60,14 +57,20 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     val context = LocalContext.current
     var noticing by remember { mutableStateOf(noticing(context)) }
 
+    var countingScreenTime by remember { mutableStateOf(maySeeUsage(context)) }
+
     // Minutes run out while the app is open, and while it is in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var seconds = 0
             while (true) {
                 now = clock()
+                // Beside another app on a split screen, this one is open while minutes are used.
+                if (seconds++ % 10 == 0) countScreenTime(context, now)
                 // The permissions can be given or taken in the phone's settings.
                 noticing = noticing(context)
+                countingScreenTime = maySeeUsage(context)
                 delay(1000)
             }
         }
@@ -76,7 +79,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     fun change(changed: (Ledger, Instant) -> Ledger) {
         now = clock()
         ledger = store.update { changed(it, now) }
-        open = Open.NOTHING
+        changingNumbers = false
         deleting = null
     }
 
@@ -89,6 +92,9 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         if (noticing != Noticing.ON) {
             item { NoticingCard(noticing) }
         }
+        if (!countingScreenTime) {
+            item { NotCountingCard() }
+        }
         item { Balance(ledger, now) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -96,11 +102,6 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                 // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.
                 val minute = now.truncatedTo(ChronoUnit.MINUTES)
                 WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
-            }
-        }
-        item {
-            OutlinedButton({ open = Open.USE_MINUTES }, enabled = ledger.balance(now) > 0) {
-                Text(stringResource(R.string.use_minutes))
             }
         }
         item {
@@ -116,7 +117,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
-                TextButton({ open = Open.NUMBERS }) { Text(stringResource(R.string.change_numbers)) }
+                TextButton({ changingNumbers = true }) { Text(stringResource(R.string.change_numbers)) }
             }
         }
         if (ledger.shownWalks.isNotEmpty()) {
@@ -132,14 +133,8 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         }
     }
 
-    val close = { open = Open.NOTHING }
-    when (open) {
-        Open.NOTHING -> {}
-        Open.USE_MINUTES -> UseMinutesDialog(ledger.balance(now), close) { minutes ->
-            // Some may have run out since the dialog last looked.
-            change { old, at -> old.balance(at).let { if (it == 0) old else old.use(minOf(minutes, it), at) } }
-        }
-        Open.NUMBERS -> NumbersDialog(ledger.rules, close) { rules ->
+    if (changingNumbers) {
+        NumbersDialog(ledger.rules, { changingNumbers = false }) { rules ->
             change { old, _ -> old.copy(rules = rules) }
         }
     }

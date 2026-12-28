@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Walktatorship</string>
     <string name="tagline">Earn your screen time by going on walks.</string>
-    <string name="use_minutes">Use minutes</string>
     <string name="change_numbers">Change the numbers</string>
     <string name="rules">1 minute walked earns %1$s of screen time, to use within %2$s.</string>
     <string name="meter_full">Full at 2 hours</string>
@@ -19,10 +18,8 @@
     <string name="delete">Delete</string>
     <string name="delete_title">Delete this walk?</string>
     <string name="delete_going_on">The rest of this walk won\'t count either.</string>
-    <string name="use">Use</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="minutes_to_use">Minutes to use</string>
     <string name="rate_label">Screen minutes per minute walked</string>
     <string name="hours_label">Hours to use them in</string>
     <string name="numbers_note">This counts for walks that start from now on. Minutes you already have stay as they are.</string>
@@ -33,6 +30,9 @@
     <string name="no_step_counter">This phone has no step counter. To earn minutes by walking, use the app on a phone that has one.</string>
     <string name="notifications_off_title">Notifications are off</string>
     <string name="notifications_off">Without them, you won\'t see the notification that says the app is watching for walks. Walks are still noticed.</string>
+    <string name="not_counting">Screen time isn\'t being counted</string>
+    <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, maps, music, Signal, texting and phone calls. What it sees stays on this phone.</string>
+    <string name="how_usage">In the settings, find this app and allow usage access. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
     <string name="allow">Allow</string>
     <string name="open_settings">Open settings</string>
     <string name="notification_channel">Watching for walks</string>
@@ -64,10 +64,6 @@
     <plurals name="timeline_description">
         <item quantity="one">Timeline of your walks. %d minute recently lost.</item>
         <item quantity="other">Timeline of your walks. %d minutes recently lost.</item>
-    </plurals>
-    <plurals name="you_have">
-        <item quantity="one">You have %d minute.</item>
-        <item quantity="other">You have %d minutes.</item>
     </plurals>
     <plurals name="delete_text">
         <item quantity="one">The %1$d min walk goes, with the %2$d minute left from it.</item>

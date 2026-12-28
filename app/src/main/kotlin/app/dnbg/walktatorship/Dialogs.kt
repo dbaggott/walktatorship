@@ -26,22 +26,6 @@ import app.dnbg.walktatorship.counting.Rules
 import app.dnbg.walktatorship.counting.Walk
 
 @Composable
-fun UseMinutesDialog(balance: Int, close: () -> Unit, use: (Int) -> Unit) {
-    var typed by rememberSaveable { mutableStateOf("") }
-    val minutes = typed.toIntOrNull()?.takeIf { it in 1..balance }
-    FormDialog(
-        title = stringResource(R.string.use_minutes),
-        confirm = stringResource(R.string.use),
-        enabled = minutes != null,
-        close = close,
-        onConfirm = { use(minutes!!) },
-    ) {
-        NumberField(typed, { typed = it }, stringResource(R.string.minutes_to_use), 1..balance, "use")
-        Text(pluralStringResource(R.plurals.you_have, balance, balance))
-    }
-}
-
-@Composable
 fun NumbersDialog(rules: Rules, close: () -> Unit, save: (Rules) -> Unit) {
     var rate by rememberSaveable { mutableStateOf(rules.screenMinutesPerMinuteWalked.toString()) }
     var hours by rememberSaveable { mutableStateOf(rules.hoursToUse.toString()) }

@@ -39,7 +39,10 @@ class WalkService : Service(), SensorEventListener {
 
     // Says when a walk has ended, which no step does.
     private val everyMinute = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = showState()
+        override fun onReceive(context: Context, intent: Intent) {
+            countScreenTime(context)
+            showState()
+        }
     }
 
     override fun onCreate() {
@@ -89,6 +92,8 @@ class WalkService : Service(), SensorEventListener {
         val store = StepStore(this)
         val steps = store.load().read(boot, event.values[0].toLong(), now.minusNanos(ago), now)
         store.save(steps)
+        // First, so that no walk pays for screen time from before it.
+        countScreenTime(this, now)
         LedgerStore(this).update { ledger ->
             steps.stretches().fold(ledger.forgetDeleted(now)) { counted, stretch -> counted.count(stretch) }
         }
