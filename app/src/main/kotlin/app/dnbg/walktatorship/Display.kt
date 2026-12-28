@@ -38,11 +38,11 @@ import kotlin.math.roundToInt
 
 private val BAR_WIDTH = 10.dp
 
-/** The size of the star or ticket above a bar. */
+/** The size of the star or stamp above a bar. */
 private val MARK = 12.dp
 
 /**
- * The most marks that lift one bar. A pile has one star and one ticket, but bars
+ * The most marks that lift one bar. A pile has one star and one stamp, but bars
  * that overlap only in part can lead from pile to pile, and the scale mustn't
  * run out of room.
  */
@@ -57,12 +57,12 @@ fun WalkTimeline(timeline: Timeline) {
     val words = MaterialTheme.colorScheme.onSurfaceVariant
     val floorLine = MaterialTheme.colorScheme.outlineVariant
     val star = painterResource(R.drawable.ic_star)
-    val ticket = painterResource(R.drawable.ic_ticket)
-    val coupons = timeline.bars.count { it.source == Source.COUPON }
+    val stamp = painterResource(R.drawable.ic_stamp)
+    val stamps = timeline.bars.count { it.source == Source.STAMP }
     val description = listOfNotNull(
         stringResource(R.string.timeline_description),
         stringResource(R.string.timeline_start).takeIf { timeline.bars.any { it.source == Source.START } },
-        pluralStringResource(R.plurals.timeline_coupons, coupons, coupons).takeIf { coupons > 0 },
+        pluralStringResource(R.plurals.timeline_stamps, stamps, stamps).takeIf { stamps > 0 },
     ).joinToString(" ")
 
     Column(Modifier.fillMaxWidth().testTag("timeline").semantics { contentDescription = description }) {
@@ -99,7 +99,8 @@ fun WalkTimeline(timeline: Timeline) {
                     val height = maxOf(bar.earned * perMinute - gap, 4.dp.toPx())
                     val bottom = floor - bases[i] * perMinute - under[i] * markSpace - 1.dp.toPx() - gap
                     val filled = height * bar.unused / bar.earned
-                    val corner = CornerRadius(3.dp.toPx())
+                    // Square, as everything on paper.
+                    val corner = CornerRadius.Zero
                     val whole = Rect(Offset(lefts[i], bottom - height), Size(width, height))
                     clipPath(Path().apply { addRoundRect(RoundRect(whole, corner)) }) {
                         drawRect(color, Offset(lefts[i], bottom - filled), Size(width, filled))
@@ -115,7 +116,7 @@ fun WalkTimeline(timeline: Timeline) {
                     )
                     val painter = when (bar.source) {
                         Source.START -> star
-                        Source.COUPON -> ticket
+                        Source.STAMP -> stamp
                         Source.WALK -> null
                     }
                     if (painter != null && marked[i]) {
@@ -154,7 +155,7 @@ private fun Days(timeline: Timeline) {
                         1, last -> pluralStringResource(R.plurals.days, day, day)
                         else -> "$day"
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.typed(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -13,18 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,14 +29,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -70,7 +62,7 @@ fun Settings(store: LedgerStore, balance: Int) {
     // Whether to say why an app can't be added, which pressing the button asks.
     var refused by remember { mutableStateOf(false) }
     LaunchedEffect(mayAdd) { if (mayAdd) refused = false }
-    val locked = stringResource(R.string.level_locked)
+    val locked = stringResource(R.string.locked)
 
     fun change(changed: (FreeChoices) -> FreeChoices) {
         // First, so that the time until now counts as it was.
@@ -106,6 +98,7 @@ fun Settings(store: LedgerStore, balance: Int) {
                     { if (mayAdd) adding = true else refused = true },
                     Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add")
                         .semantics { if (!mayAdd) stateDescription = locked },
+                    shape = RectangleShape,
                     // Locked, it can still be pressed, so it looks neither on nor off.
                     colors = if (mayAdd) {
                         ButtonDefaults.buttonColors()
@@ -119,14 +112,6 @@ fun Settings(store: LedgerStore, balance: Int) {
                     Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
                     Text(stringResource(R.string.add_app))
                 }
-                if (refused && !mayAdd) {
-                    Text(
-                        stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
-                        Modifier.testTag("addLocked").semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
         itemsIndexed(free, key = { _, app -> app.id }) { index, app ->
@@ -134,7 +119,7 @@ fun Settings(store: LedgerStore, balance: Int) {
                 Modifier.listRow(index, free.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(app.name, Modifier.weight(1f))
+                Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.typed())
                 IconAction(
                     R.drawable.ic_delete,
                     stringResource(R.string.remove_app, app.name),
@@ -148,35 +133,54 @@ fun Settings(store: LedgerStore, balance: Int) {
     }
 
     if (adding && mayAdd) {
-        AlertDialog(
-            onDismissRequest = { adding = false },
-            title = { Text(stringResource(R.string.add_app)) },
-            text = {
-                LazyColumn {
-                    items(using, key = { it.id }) { app ->
-                        Text(
-                            app.name,
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { add(app.id) }
-                                .padding(horizontal = 8.dp, vertical = 14.dp),
-                        )
-                    }
+        PaperDialog(
+            stringResource(R.string.add_app),
+            close = { adding = false },
+            buttons = { QuietButton(stringResource(R.string.cancel)) { adding = false } },
+            scrolls = false,
+        ) {
+            LazyColumn {
+                items(using, key = { it.id }) { app ->
+                    Text(
+                        app.name,
+                        Modifier.fillMaxWidth().clickable { add(app.id) }.padding(horizontal = 8.dp, vertical = 14.dp),
+                        style = MaterialTheme.typography.bodyLarge.typed(),
+                    )
                 }
-            },
-            confirmButton = { TextButton({ adding = false }) { Text(stringResource(R.string.cancel)) } },
-        )
+            }
+        }
     }
+    if (refused && !mayAdd) ExemptionDenied(balance) { refused = false }
     free.find { it.id == removing }?.let { app ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.remove_title, app.name)) },
-            text = { Text(stringResource(R.string.remove_text, MINUTES_TO_ADD_APPS)) },
-            confirmButton = {
-                ConfirmButton(stringResource(R.string.remove), Modifier.testTag("confirm"), destructive = true) {
-                    change { it.remove(app.id) }
-                    removing = null
-                }
-            },
-            dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
+        AskDialog(
+            title = stringResource(R.string.remove_title, app.name),
+            text = stringResource(R.string.remove_text, MINUTES_TO_ADD_APPS),
+            confirm = stringResource(R.string.remove),
+            close = { removing = null },
+            destructive = true,
+        ) {
+            change { it.remove(app.id) }
+            removing = null
+        }
+    }
+}
+
+/** Why an app can't be added now. */
+@Composable
+private fun ExemptionDenied(balance: Int, close: () -> Unit) {
+    PaperDialog(
+        stringResource(R.string.exemption_title),
+        close,
+        buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
+    ) {
+        Text(stringResource(R.string.exemption_text, MINUTES_TO_ADD_APPS, balance), Modifier.testTag("addLocked"))
+        Text(stringResource(R.string.exemption_walk))
+        RubberStamp(
+            stringResource(R.string.denied),
+            MaterialTheme.colorScheme.error,
+            // Room for its corners, which stick out as it is askew.
+            Modifier.align(Alignment.CenterHorizontally).padding(vertical = 20.dp),
+            large = true,
         )
     }
 }
@@ -216,17 +220,8 @@ private fun <T> Choice(options: List<Pair<T, Int>>, chosen: T, choose: (T) -> Un
             SegmentedButton(
                 selected = chosen == value,
                 onClick = { choose(value) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                shape = RectangleShape,
             ) { Text(stringResource(label)) }
         }
     }
-}
-
-@Composable
-private fun Heading(text: String) {
-    Text(
-        text,
-        Modifier.padding(start = 4.dp, top = 28.dp, bottom = 12.dp),
-        style = MaterialTheme.typography.titleLarge,
-    )
 }

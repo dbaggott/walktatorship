@@ -8,12 +8,12 @@ import java.time.temporal.ChronoUnit
 // time is always passed in.
 
 /** Where minutes came from. */
-enum class Source { WALK, COUPON, START }
+enum class Source { WALK, STAMP, START }
 
 /**
  * A walk and what is left of what it earned. What a minute of it earns, and how
  * long after its end it [runsOutAt], are those of when it started, so that
- * moving up and challenges leave it alone. The minutes of a used coupon, and
+ * a new permit and challenges leave it alone. The minutes of a used stamp, and
  * those a person starts with, are kept the same way, with nothing walked.
  *
  * A walk that was noticed has the time it [startedAt]. One added by hand, before
@@ -40,38 +40,41 @@ data class Walk(
 }
 
 /**
- * [levelsSince] has when each level that was reached began, level 1 first.
- * [attempts] are the goes at challenges, and [coupons] those not yet used.
+ * [permitsSince] has when each permit that is held was granted, permit 1 first.
+ * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
+ * order they were issued. [denied] is the permit that was last applied for and
+ * not granted.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
-    val levelsSince: List<Instant> = emptyList(),
+    val permitsSince: List<Instant> = emptyList(),
     val attempts: List<Attempt> = emptyList(),
-    val coupons: Int = 0,
+    val stamps: List<Stamp> = emptyList(),
+    val denied: Int? = null,
 ) {
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
 
     /**
-     * Starts at level 1, with minutes and a coupon, so that apps aren't blocked
+     * Starts with permit 1, with minutes and a stamp, so that apps aren't blocked
      * at once. This is for a new person, and for one who used the app before
-     * there were levels, whose walks stay. Once started, it changes nothing.
+     * there were permits, whose walks stay. Once started, it changes nothing.
      */
     fun start(now: Instant): Ledger {
-        if (levelsSince.isNotEmpty()) return this
-        // On a whole minute, so that a walk begun in this one counts for level 1.
+        if (permitsSince.isNotEmpty()) return this
+        // On a whole minute, so that a walk begun in this one counts.
         val since = now.truncatedTo(ChronoUnit.MINUTES)
-        val started = copy(levelsSince = listOf(since), coupons = coupons + 1)
+        val started = copy(permitsSince = listOf(since), stamps = stamps + Stamp.PERMIT)
         return started.give(STARTING_MINUTES, Source.START, now)
     }
 
-    /** Turns a coupon into minutes, which last as long as the level's do. */
-    fun useCoupon(now: Instant): Ledger =
-        if (coupons == 0) this else copy(coupons = coupons - 1).give(COUPON_MINUTES, Source.COUPON, now)
+    /** Turns the last stamp into minutes, which last as long as the permit's do. */
+    fun useStamp(now: Instant): Ledger =
+        if (stamps.isEmpty()) this else copy(stamps = stamps.dropLast(1)).give(STAMP_MINUTES, Source.STAMP, now)
 
     private fun give(minutes: Int, source: Source, now: Instant): Ledger {
         // On a whole minute, as walks are.
         val at = now.truncatedTo(ChronoUnit.MINUTES)
-        val given = Walk(nextId(), 0, at, minutes, at + levelNumbers.lasts, source = source)
+        val given = Walk(nextId(), 0, at, minutes, at + permitNumbers.lasts, source = source)
         return copy(walks = walks + given)
     }
 

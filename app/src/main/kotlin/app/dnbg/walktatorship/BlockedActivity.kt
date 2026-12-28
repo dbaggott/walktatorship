@@ -12,19 +12,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -33,13 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.dnbg.walktatorship.counting.COUPON_MINUTES
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
+import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import java.time.Instant
 
 /** What comes up over a blocked app. */
@@ -51,7 +44,7 @@ class BlockedActivity : ComponentActivity() {
         val app = intent.getStringExtra(APP)?.let { nameOf(this, it) }
         setContent {
             AppTheme {
-                Surface(Modifier.fillMaxSize()) { Blocked(store, app, ::useCoupon, ::goHome, ::openApp, ::finish) }
+                Surface(Modifier.fillMaxSize()) { Blocked(store, app, ::useStamp, ::goHome, ::openApp, ::finish) }
             }
         }
     }
@@ -62,10 +55,11 @@ class BlockedActivity : ComponentActivity() {
         WalkService.start(this)
     }
 
-    private fun useCoupon() {
-        // First, so that the coupon doesn't pay for screen time from before it.
+    private fun useStamp() {
+        // First, so that the stamp doesn't pay for screen time from before it.
         countScreenTime(this)
-        LedgerStore(applicationContext).update { it.useCoupon(Instant.now()) }
+        LedgerStore(applicationContext).update { it.useStamp(Instant.now()) }
+        play(this, Sound.TEAR)
     }
 
     private fun goHome() {
@@ -97,7 +91,7 @@ private fun nameOf(context: Context, app: String): String? = try {
 private fun Blocked(
     store: LedgerStore,
     app: String?,
-    useCoupon: () -> Unit,
+    useStamp: () -> Unit,
     goHome: () -> Unit,
     openApp: () -> Unit,
     done: () -> Unit,
@@ -111,64 +105,62 @@ private fun Blocked(
     val left = ledger.balance(Instant.now())
     // Back would only return to the blocked app.
     BackHandler(left == 0, goHome)
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(32.dp),
-        Arrangement.Center,
-        Alignment.CenterHorizontally,
-    ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            // The footprints of the app.
-            Icon(
-                painterResource(R.drawable.ic_walk),
-                null,
-                Modifier.padding(20.dp).size(48.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Text(
-            "$left",
-            Modifier.padding(top = 24.dp),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.displayLarge,
-        )
-        Text(
-            pluralStringResource(R.plurals.minutes_of_screen_time, left),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        val button = Modifier.fillMaxWidth()
-        if (left > 0) {
-            Text(
-                stringResource(R.string.earned_again),
-                Modifier.padding(top = 32.dp, bottom = 40.dp),
-                textAlign = TextAlign.Center,
-            )
-            MainButton(stringResource(R.string.done), button, done)
-        } else {
-            Text(
-                if (app == null) stringResource(R.string.app_blocked) else stringResource(R.string.named_blocked, app),
-                Modifier.padding(top = 32.dp),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(R.string.walk_to_earn, SHORTEST_WALK),
-                Modifier.padding(top = 12.dp, bottom = 40.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            MainButton(stringResource(R.string.go_home), button, goHome)
-            if (ledger.coupons > 0) {
-                FilledTonalButton(useCoupon, button.padding(top = 8.dp).heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.use_coupon_for, COUPON_MINUTES))
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Masthead()
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(SCREEN_EDGE),
+            Arrangement.Center,
+        ) {
+            val button = Modifier.fillMaxWidth()
+            Form(spacing = 14.dp) {
+                if (left > 0) {
+                    Text(
+                        "$left",
+                        button,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.displayLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.minutes_of_screen_time, left),
+                        button,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(stringResource(R.string.earned_again), button, textAlign = TextAlign.Center)
+                    MainButton(stringResource(R.string.done), button, act = done)
+                } else {
+                    Text(
+                        stringResource(R.string.not_in_order),
+                        button,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    DoubleRule()
+                    Text(
+                        if (app == null) {
+                            stringResource(R.string.app_blocked)
+                        } else {
+                            stringResource(R.string.named_blocked, app)
+                        },
+                        style = MaterialTheme.typography.bodyLarge.typed(),
+                    )
+                    Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
+                    MainButton(stringResource(R.string.go_home), button, act = goHome)
+                    if (ledger.stamps.isNotEmpty()) {
+                        SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
+                        Text(
+                            pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),
+                            button,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    QuietButton(stringResource(R.string.open_app), Modifier.align(Alignment.CenterHorizontally), openApp)
                 }
-                Text(
-                    pluralStringResource(R.plurals.coupons_left, ledger.coupons, ledger.coupons),
-                    Modifier.padding(top = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
-            TextButton(openApp, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.open_app)) }
         }
     }
 }

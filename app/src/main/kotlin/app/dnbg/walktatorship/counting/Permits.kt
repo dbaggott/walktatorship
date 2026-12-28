@@ -2,12 +2,11 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-// The levels, their goals, and the challenges. Like the rest of the counting,
-// nothing here knows about Android, and the time is always passed in.
+// The permits, what they require, and the challenges. Like the rest of the
+// counting, nothing here knows about Android, and the time is always passed in.
 
 /**
  * What a minute walked earns, counted in half minutes so that 1.5 and 0.5 are
@@ -21,28 +20,34 @@ data class Numbers(val halvesPerMinute: Int, val lasts: Duration) {
 private fun days(days: Int): Duration = Duration.ofDays(days.toLong())
 
 /**
- * What it takes to open the next level: walking on [days] days within any 7,
- * one walk of [longest] minutes, and [total] minutes in all.
+ * What a permit requires within [DAYS_COUNTED] days: so many [walks], one walk
+ * of [longest] minutes, and [total] minutes in all.
  */
-data class Goals(val days: Int, val longest: Int, val total: Int)
+data class Requirements(val walks: Int, val longest: Int, val total: Int)
 
-/** A level, and the [goals] that open the next one. The top level has none. */
-data class Level(val numbers: Numbers, val goals: Goals?)
+/** Today and the 6 days before it. */
+const val DAYS_COUNTED = 7
 
-/** Level 1 comes first. */
-val LEVELS = listOf(
-    Level(Numbers(8, days(5)), Goals(2, 10, 40)),
-    Level(Numbers(6, days(5)), Goals(3, 15, 80)),
-    Level(Numbers(6, days(4)), Goals(4, 20, 120)),
-    Level(Numbers(4, days(4)), Goals(5, 30, 150)),
-    Level(Numbers(4, days(3)), Goals(5, 40, 200)),
-    Level(Numbers(4, days(2)), Goals(6, 45, 250)),
-    Level(Numbers(3, days(2)), Goals(6, 60, 300)),
-    Level(Numbers(2, days(2)), null),
+/** A permit, and what it [requires]. The first is everyone's, and requires nothing. */
+data class Permit(val numbers: Numbers, val requires: Requirements?)
+
+/** Permit 1 comes first. */
+val PERMITS = listOf(
+    Permit(Numbers(8, days(5)), null),
+    Permit(Numbers(6, days(5)), Requirements(2, 10, 40)),
+    Permit(Numbers(6, days(4)), Requirements(3, 15, 70)),
+    Permit(Numbers(4, days(4)), Requirements(4, 20, 100)),
+    Permit(Numbers(4, days(3)), Requirements(5, 30, 130)),
+    Permit(Numbers(4, days(2)), Requirements(5, 40, 150)),
+    Permit(Numbers(3, days(2)), Requirements(6, 45, 180)),
+    Permit(Numbers(2, days(2)), Requirements(6, 60, 210)),
 )
 
-/** What a coupon gives, in minutes of screen time. */
-const val COUPON_MINUTES = 30
+/** A ration stamp not yet used, by what it was issued for. */
+enum class Stamp { PERMIT, CHALLENGE }
+
+/** What a stamp gives, in minutes of screen time. */
+const val STAMP_MINUTES = 30
 
 /** The minutes a person starts with. */
 const val STARTING_MINUTES = 60
@@ -50,13 +55,13 @@ const val STARTING_MINUTES = 60
 /**
  * A challenge lasts [days] times 24 hours. It asks for [minutes] walked: in all
  * that time, or with [daily] in each 24 hours of it. While it goes on, its
- * numbers take the place of the level's.
+ * numbers take the place of the permit's.
  */
 enum class Challenge(
     val days: Int,
     val minutes: Int,
     val daily: Boolean,
-    val coupons: Int,
+    val stamps: Int,
     private val halvesPerMinute: Int? = null,
     private val lasts: Duration? = null,
 ) {
@@ -89,58 +94,66 @@ val LAST_STEPS: Duration = Duration.ofMinutes(3)
 
 private val DAY: Duration = Duration.ofDays(1)
 
-/** The level that is on, from 1. */
-val Ledger.level: Int get() = levelsSince.size.coerceAtLeast(1)
+/** The permit that is in force, from 1. */
+val Ledger.permit: Int get() = permitsSince.size.coerceAtLeast(1)
 
-/** The level's own numbers, which a challenge doesn't change. */
-val Ledger.levelNumbers: Numbers get() = LEVELS[level - 1].numbers
+/** The permit's own numbers, which a challenge doesn't change. */
+val Ledger.permitNumbers: Numbers get() = PERMITS[permit - 1].numbers
 
 /** The numbers for a walk that starts at [time]. */
 fun Ledger.numbersAt(time: Instant): Numbers {
-    val level = LEVELS[levelsSince.count { it <= time }.coerceAtLeast(1) - 1].numbers
+    val permit = PERMITS[permitsSince.count { it <= time }.coerceAtLeast(1) - 1].numbers
     val attempt = attempts.lastOrNull { time >= it.from && time < it.until }
-    return attempt?.challenge?.replacing(level) ?: level
+    return attempt?.challenge?.replacing(permit) ?: permit
 }
 
-/** The walks that started [since] a time, which leaves out coupons and deleted ones. */
+/** The walks that started [since] a time, which leaves out stamps and deleted ones. */
 private fun Ledger.walkedSince(since: Instant?) = shownWalks.filter {
     it.source == Source.WALK && it.startedAt != null && (since == null || it.startedAt >= since)
 }
 
+/** What the next permit requires, or null if there is none. */
+val Ledger.nextRequirements: Requirements? get() = PERMITS.getOrNull(permit)?.requires
+
 /**
- * How far along the level's goals are, none further than what is asked, or null
- * at the top. The days are the most in any 7 once that is enough, and until then
- * those of the last 7, which walking today can add to.
+ * How far along the next permit's requirements are, none further than what is
+ * asked, or null with the last permit. Only walks since the current permit count,
+ * and of those the ones that started today or on the 6 days before.
  */
-fun Ledger.progress(now: Instant, zone: ZoneId): Goals? {
-    val goals = LEVELS[level - 1].goals ?: return null
-    val walks = walkedSince(levelsSince.lastOrNull())
-    val dates = walks.map { it.startedAt!!.atZone(zone).toLocalDate() }.toSet()
-    fun inWeekFrom(first: LocalDate) = dates.count { it >= first && it <= first.plusDays(6) }
-    val best = dates.maxOfOrNull(::inWeekFrom) ?: 0
-    val days = if (best >= goals.days) best else inWeekFrom(now.atZone(zone).toLocalDate().minusDays(6))
-    return Goals(
-        minOf(days, goals.days),
-        minOf(walks.maxOfOrNull { it.walkedMinutes } ?: 0, goals.longest),
-        minOf(walks.sumOf { it.walkedMinutes }, goals.total),
+fun Ledger.progress(now: Instant, zone: ZoneId): Requirements? {
+    val asked = nextRequirements ?: return null
+    val first = now.atZone(zone).toLocalDate().minusDays(DAYS_COUNTED - 1L)
+    val walks = walkedSince(permitsSince.lastOrNull())
+        .filter { it.startedAt!!.atZone(zone).toLocalDate() >= first }
+    return Requirements(
+        minOf(walks.size, asked.walks),
+        minOf(walks.maxOfOrNull { it.walkedMinutes } ?: 0, asked.longest),
+        minOf(walks.sumOf { it.walkedMinutes }, asked.total),
     )
 }
 
-/** Whether all the goals are reached, so that the next level is open. */
-fun Ledger.mayMoveUp(now: Instant, zone: ZoneId): Boolean =
-    levelsSince.isNotEmpty() && level < LEVELS.size && progress(now, zone) == LEVELS[level - 1].goals
+/** Whether all the requirements of the next permit are met. */
+fun Ledger.qualifies(now: Instant, zone: ZoneId): Boolean =
+    permitsSince.isNotEmpty() && nextRequirements != null && progress(now, zone) == nextRequirements
 
 /** Walks start on whole minutes, so one begun in the minute of a press starts from then on. */
 private fun minuteOf(press: Instant) = press.truncatedTo(ChronoUnit.MINUTES)
 
-/** Moves up to the next level, if it is open, which gives a coupon. */
-fun Ledger.moveUp(now: Instant, zone: ZoneId): Ledger =
-    if (mayMoveUp(now, zone)) copy(levelsSince = levelsSince + minuteOf(now), coupons = coupons + 1) else this
+/**
+ * Applies for the next permit. Granted, it comes into force and issues a stamp.
+ * Denied, that is kept until it is granted.
+ */
+fun Ledger.applyForPermit(now: Instant, zone: ZoneId): Ledger = when {
+    nextRequirements == null -> this
+    qualifies(now, zone) ->
+        copy(permitsSince = permitsSince + minuteOf(now), stamps = stamps + Stamp.PERMIT, denied = null)
+    else -> copy(denied = permit + 1)
+}
 
 /** The challenge that is going on, if one is. */
 val Ledger.goingOn: Attempt? get() = attempts.lastOrNull()?.takeIf { it.result == null }
 
-val Ledger.challengesAreOpen: Boolean get() = level == LEVELS.size
+val Ledger.challengesAreOpen: Boolean get() = permit == PERMITS.size
 
 fun Ledger.takeOn(challenge: Challenge, now: Instant): Ledger {
     if (!challengesAreOpen || goingOn != null) return this
@@ -153,7 +166,7 @@ private fun Ledger.end(result: Result, until: Instant, seen: Boolean = false): L
     val attempt = goingOn ?: return this
     return copy(
         attempts = attempts.dropLast(1) + attempt.copy(result = result, until = until, seen = seen),
-        coupons = coupons + if (result == Result.DONE) attempt.challenge.coupons else 0,
+        stamps = stamps + List(if (result == Result.DONE) attempt.challenge.stamps else 0) { Stamp.CHALLENGE },
     )
 }
 

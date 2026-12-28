@@ -18,7 +18,7 @@ class TimelineTest {
     fun aNewWalkIsAtTheFarEndAndComesTowardNow() {
         val ledger = Ledger().walk(30)
         val new = timeline(ledger, now)
-        // Level 1's 5 days.
+        // Permit 1's 5 days.
         assertEquals(hours(120), new.ahead)
         assertEquals(0f, new.place(Duration.ZERO))
         val later = timeline(ledger, now + hours(24))

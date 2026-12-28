@@ -107,9 +107,9 @@ class BlockingTest {
     }
 
     @Test
-    fun aCouponUnblocks() {
+    fun aStampUnblocks() {
         opened("com.google.android.youtube")
-        LedgerStore(app).update { it.useCoupon(Instant.now()) }
+        LedgerStore(app).update { it.useStamp(Instant.now()) }
         assertNull(blocked())
     }
 

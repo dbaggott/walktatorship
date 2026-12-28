@@ -12,6 +12,10 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -28,9 +32,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import app.dnbg.walktatorship.counting.Challenge
+import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.goingOn
+import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -74,80 +81,165 @@ class MainActivityTest {
         compose.onNodeWithTag("balance").assertTextEquals("$minutes")
     }
 
-    @Test
-    fun opensAtLevelOneWithAnHourAndACoupon() {
-        balanceIs(60)
-        compose.onNodeWithText("1 coupon").assertExists()
+    private fun ledger() = LedgerStore(compose.activity).load()
+
+    private fun change(changed: (Ledger) -> Ledger) {
+        LedgerStore(compose.activity).update(changed)
+        compose.waitForIdle()
+    }
+
+    /** As if the permits held were granted a few days ago, so that walks of two days count. */
+    private fun holding(permit: Int, daysAgo: Long = 3) = change {
+        it.copy(permitsSince = List(permit) { Instant.now().minus(daysAgo, ChronoUnit.DAYS) })
+    }
+
+    /** Opens the declaration on the application, and attests it. */
+    private fun apply() {
         scrollTo("goals")
-        compose.onNodeWithText("To reach level 2").assertExists()
+        compose.onNodeWithTag("apply").performScrollTo().performClick()
+        tap(R.string.attest)
+    }
+
+    private fun sheetHas(stamps: String) {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("sheet").assertContentDescriptionEquals(stamps)
     }
 
     @Test
-    fun aCouponCanBeUsedAndThenItsButtonIsGone() {
-        compose.onNodeWithTag("coupons").performClick()
+    fun opensWithPermitOneAnHourAndAStamp() {
+        compose.onNodeWithText("The Walktatorship").assertIsDisplayed()
+        balanceIs(60)
+        compose.onNodeWithText("1 stamp").assertDoesNotExist()
+        scrollTo("goals")
+        compose.onNodeWithText("Application for permit 2").assertExists()
+        compose.onNodeWithText("In the last 7 days, the bearer has completed:").assertExists()
+        sheetHas("1 stamp")
+    }
+
+    @Test
+    fun aStampCanBeUsedOnceAsked() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("use").performClick()
         confirm()
+        compose.onNodeWithTag("green stamp").assertDoesNotExist()
+        compose.onNodeWithTag("use").assertIsNotEnabled()
+        compose.onNodeWithTag("sheet").assertContentDescriptionEquals("0 stamps")
+        open(Tab.HOME)
         balanceIs(90)
-        compose.onNodeWithTag("coupons").assertDoesNotExist()
     }
 
     @Test
-    fun withTheGoalsReachedAButtonMovesUp() {
-        // As if level 1 began a few days ago, so that walks of two days count.
-        LedgerStore(compose.activity).update {
-            it.copy(levelsSince = listOf(Instant.now().minus(3, ChronoUnit.DAYS)))
-        }
-        walk(20, daysAgo = 1)
+    fun theDeclarationSaysWhichPermitAndCanBeWithdrawn() {
+        holding(3)
+        scrollTo("goals")
+        compose.onNodeWithTag("apply").performScrollTo().performClick()
+        compose.onNodeWithText("Declaration for permit 4").assertExists()
+        compose.onNodeWithText("only 2 minutes of screen time for every minute walked", substring = true)
+            .assertExists()
+
+        tap(R.string.withdraw)
+
+        compose.onNodeWithText("Declaration for permit 4").assertDoesNotExist()
+        compose.onNodeWithTag("verdict").assertDoesNotExist()
+        assertNull(ledger().denied)
+    }
+
+    @Test
+    fun aDeniedApplicationIsStampedAndCanBeMadeAgain() {
+        holding(1)
         walk(20)
         scrollTo("goals")
-        compose.onNodeWithText("Move up to level 2").performScrollTo().performClick()
-        compose.onNodeWithTag("movedUp").assertExists()
-        compose.onNodeWithText(text(R.string.use_now)).performScrollTo().performClick()
+        compose.onNodeWithTag("apply").performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.attest)).assertExists()
+        // Held still from here, to look at the stamp while it is there.
+        compose.mainClock.autoAdvance = false
+        tap(R.string.attest)
+        compose.mainClock.advanceTimeBy(500)
 
-        // 60 to start with, two walks of 80, and the coupon.
-        balanceIs(250)
+        compose.onNodeWithTag("verdict", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("DENIED").assertExists()
+
+        compose.mainClock.advanceTimeBy(5000)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("verdict").assertDoesNotExist()
+        compose.onNodeWithText("Application for permit 2").assertExists()
+        assertEquals(2, ledger().denied)
+        compose.activityRule.scenario.recreate()
+        open(Tab.PERMITS)
+        compose.onNodeWithText("DENIED").assertExists()
+    }
+
+    @Test
+    fun aGrantedPermitComesIntoForceAndTheNextApplicationSlidesIn() {
+        holding(1)
+        walk(20, daysAgo = 1)
+        walk(20)
+
+        apply()
+
+        // 60 to start with, and two walks of 80. The stamp is kept, not used.
+        compose.mainClock.advanceTimeBy(5000)
+        balanceIs(220)
         scrollTo("goals")
-        compose.onNodeWithText("To reach level 3").assertExists()
-        scrollTo("coupons")
-        compose.onNodeWithText("1 coupon").assertExists()
+        compose.onNodeWithText("Application for permit 3").assertExists()
+        compose.onNodeWithTag("verdict").assertDoesNotExist()
+        compose.onNodeWithTag("flying").assertDoesNotExist()
+        sheetHas("2 stamps")
+        open(Tab.PERMITS)
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
+        compose.onNodeWithText(text(R.string.in_force)).assertExists()
+        compose.onNodeWithText("DENIED").assertDoesNotExist()
     }
 
     @Test
-    fun theLevelsSayWhereYouAreWithIcons() {
-        open(Tab.LEVELS)
-        compose.onNodeWithContentDescription(text(R.string.level_current)).assertExists()
-        compose.onNodeWithContentDescription(text(R.string.level_passed)).assertDoesNotExist()
+    fun permitsHeldAreGrantedAndLaterOnesLocked() {
+        open(Tab.PERMITS)
+        compose.onAllNodesWithText("GRANTED").assertCountEquals(1)
+        compose.onNodeWithText(
+            "Needs, within 7 days: 2 walks, one of them 10+ minutes, and 40 minutes of walking.",
+        ).assertExists()
+        compose.onAllNodesWithContentDescription(text(R.string.locked))[0].assertExists()
         compose.onNodeWithTag("start HALF_PAY").assertDoesNotExist()
-
-        LedgerStore(compose.activity).update { it.copy(levelsSince = List(2) { Instant.now() }) }
-        compose.waitForIdle()
-
-        compose.onNodeWithContentDescription(text(R.string.level_passed)).assertExists()
-        scrollTo("coupons", Tab.LEVELS)
-        compose.onNodeWithText(text(R.string.use_coupon)).performClick()
-        confirm()
-        compose.onNodeWithTag("coupons").assertDoesNotExist()
     }
 
     @Test
-    fun atTheTopAChallengeIsPickedOnHomeAndGivenUpOnTheLevels() {
-        LedgerStore(compose.activity).update { it.copy(levelsSince = List(8) { Instant.now() }) }
-        compose.waitForIdle()
+    fun withTheLastPermitAChallengeIsPickedOnHomeAndGivenUpOnTheStamps() {
+        holding(8, daysAgo = 0)
         scrollTo("pick")
         compose.onNodeWithTag("start EVERY_DAY").performScrollTo().performClick()
         confirm()
 
-        assertEquals(Challenge.EVERY_DAY, LedgerStore(compose.activity).load().goingOn?.challenge)
+        assertEquals(Challenge.EVERY_DAY, ledger().goingOn?.challenge)
         scrollTo("standing")
         compose.onNodeWithContentDescription("Day 1, today").assertExists()
         compose.onNodeWithContentDescription("Day 7, ahead").assertExists()
-        compose.onNodeWithText("Gives 3 coupons.").assertExists()
+        compose.onNodeWithText("Gives 3 stamps.").assertExists()
         compose.onNodeWithText(text(R.string.give_up)).assertDoesNotExist()
 
-        open(Tab.LEVELS)
-        compose.onNodeWithTag("levels").performScrollToNode(hasText(text(R.string.give_up)))
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToNode(hasText(text(R.string.give_up)))
         compose.onNodeWithText(text(R.string.give_up)).performClick()
         confirm()
-        assertNull(LedgerStore(compose.activity).load().goingOn)
+        assertNull(ledger().goingOn)
+    }
+
+    @Test
+    fun couponsPeopleHadAreGreenStamps() {
+        val ends = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES).toEpochMilli()
+        val walk = """{"id":1,"walked":0,"endedAt":${ends - 86_400_000},"earned":30,""" +
+            """"runsOutAt":$ends,"used":0,"halves":0,"source":"COUPON"}"""
+        compose.activity.getSharedPreferences("ledger", 0).edit().putString(
+            "ledger",
+            """{"walks":[$walk],"levels":[${ends - 86_400_000}],"attempts":[],"coupons":3}""",
+        ).commit()
+
+        val ledger = ledger()
+
+        assertEquals(List(3) { Stamp.PERMIT }, ledger.stamps)
+        assertEquals(Source.STAMP, ledger.walks.single().source)
+        assertEquals(1, ledger.permit)
+        LedgerStore(compose.activity).save(ledger)
+        assertEquals(ledger, ledger())
     }
 
     @Test
@@ -158,7 +250,7 @@ class MainActivityTest {
         open(Tab.WALKS)
         compose.onNodeWithText("30 min", substring = true).assertExists()
         compose.onNodeWithText("+120 min").assertExists()
-        // Not the coupon, or the minutes to start with.
+        // Not the minutes to start with.
         compose.onNodeWithText("+60 min").assertDoesNotExist()
         // Steps that weren't kept aren't shown, and not as none.
         compose.onNodeWithText("step", substring = true).assertDoesNotExist()
@@ -315,8 +407,12 @@ class MainActivityTest {
         compose.onNodeWithTag("addLocked").assertDoesNotExist()
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("addLocked")
-            .assertTextEquals("To add an app, you need more than 60 minutes of screen time. You have 60.")
+            .assertTextEquals("Exemptions are for those with more than 60 minutes of screen time. You have 60.")
+        compose.onNodeWithText("Request for an exemption").assertExists()
+        compose.onNodeWithText("DENIED").assertExists()
         compose.onNodeWithText("some.game").assertDoesNotExist()
+        tap(R.string.understood)
+        compose.onNodeWithTag("addLocked").assertDoesNotExist()
 
         walk(10)
         scrollSettingsTo(hasTestTag("add"))
@@ -346,7 +442,7 @@ class MainActivityTest {
     @Test
     fun everythingIsStillThereAfterTheAppIsOpenedAgain() {
         LedgerStore(compose.activity).update {
-            it.copy(levelsSince = List(8) { _ -> Instant.now().minus(1, ChronoUnit.DAYS) }).takeOn(Challenge.EVERY_DAY, Instant.now())
+            it.copy(permitsSince = List(8) { _ -> Instant.now().minus(1, ChronoUnit.DAYS) }).takeOn(Challenge.EVERY_DAY, Instant.now())
         }
         walk(10)
         val saved = LedgerStore(compose.activity).load()
@@ -362,7 +458,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun whatWasSavedBeforeThereWereLevelsStays() {
+    fun whatWasSavedBeforeThereWerePermitsStays() {
         val ends = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES).toEpochMilli()
         val walk = """{"id":1,"walked":10,"endedAt":${ends - 86_400_000},"earned":30,""" +
             """"runsOutAt":$ends,"used":5}"""
@@ -373,7 +469,7 @@ class MainActivityTest {
 
         assertEquals(85, ledger.balance(Instant.now()))
         assertEquals(6, ledger.walks.first().halvesPerMinute)
-        assertEquals(1, ledger.coupons)
+        assertEquals(listOf(Stamp.PERMIT), ledger.stamps)
         assertEquals(ledger, LedgerStore(compose.activity).load())
     }
 }
