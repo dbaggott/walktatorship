@@ -67,11 +67,12 @@ fun WalkTimeline(timeline: Timeline) {
                 val bars = timeline.bars
                 val lefts = bars.map { (size.width - width) * timeline.place(it.timeLeft) }
                 val bases = stack(lefts, bars.map { it.earned }, width)
-                // The marks under each bar, which lift it.
-                val under = bars.indices.map { i ->
-                    bars.indices.count {
-                        bars[it].source != Source.WALK && bases[it] < bases[i] && abs(lefts[i] - lefts[it]) < width
-                    }
+                // The marks under each bar, which lift it, also those that lift the bars it is on.
+                val under = IntArray(bars.size)
+                bars.indices.sortedBy { bases[it] }.forEach { i ->
+                    under[i] = bars.indices
+                        .filter { bases[it] < bases[i] && abs(lefts[i] - lefts[it]) < width }
+                        .maxOfOrNull { under[it] + if (bars[it].source == Source.WALK) 0 else 1 } ?: 0
                 }
                 val floor = size.height - 1.dp.toPx()
                 val perMinute = bars.indices.minOfOrNull {
