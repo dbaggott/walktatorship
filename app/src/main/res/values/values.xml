@@ -22,6 +22,17 @@
     <string name="cancel">Cancel</string>
     <string name="rate_label">Screen minutes per minute walked</string>
     <string name="hours_label">Hours to use them in</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="walking">Walking</string>
+    <string name="lasts_label">Minutes last</string>
+    <string name="free_apps">Apps that use no minutes</string>
+    <string name="always_free">Walktatorship, your home screen, phone calls and apps for emergencies never use any.</string>
+    <string name="add_app">Add an app</string>
+    <string name="add_locked">To add an app, you need more than %1$d minutes of screen time. You have %2$d.</string>
+    <string name="remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">It will use minutes. You can only add it back with more than %1$d minutes of screen time.</string>
     <string name="numbers_note">This counts for walks that start from now on. Minutes you already have stay as they are.</string>
     <string name="between">Enter %1$d to %2$d</string>
     <string name="not_noticed">Walks can\'t be noticed</string>
@@ -31,7 +42,7 @@
     <string name="notifications_off_title">Notifications are off</string>
     <string name="notifications_off">Without them, you won\'t see the notification that says the app is watching for walks. Walks are still noticed. You also won\'t be warned before your minutes run out.</string>
     <string name="not_counting">Screen time isn\'t being counted</string>
-    <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, maps, music, Signal, texting and phone calls. What it sees stays on this phone.</string>
+    <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, phone calls and, unless you change it in the settings, maps, music, Signal, texting and the camera. What it sees stays on this phone.</string>
     <string name="how_usage">In the settings, find this app and allow usage access. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
     <string name="not_blocking">Apps aren\'t blocked</string>
     <string name="why_blocking">To block apps when you have no minutes left, this app has to be turned on as an accessibility service. It can\'t read what is on your screen. With no minutes, blocking starts at once, also for the phone\'s settings.</string>

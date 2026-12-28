@@ -3,11 +3,15 @@ package app.dnbg.walktatorship
 import android.Manifest
 import android.app.AppOpsManager
 import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextContains
@@ -160,9 +164,56 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.open_settings)).assertExists()
     }
 
+    private fun install(id: String) {
+        val activity = ComponentName(id, "$id.Main")
+        val packages = shadowOf(compose.activity.packageManager)
+        packages.addActivityIfNotPresent(activity)
+        packages.addIntentFilterForActivity(
+            activity,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
+    }
+
+    private fun scrollSettingsTo(matcher: SemanticsMatcher) =
+        compose.onNodeWithTag("settings").performScrollToNode(matcher)
+
+    @Test
+    fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
+        install("some.game")
+        walk(30)
+        scrollAndTap(R.string.settings)
+
+        scrollSettingsTo(hasTestTag("addLocked"))
+        compose.onNodeWithText(text(R.string.add_app)).assertIsNotEnabled()
+
+        walk(40)
+        scrollSettingsTo(hasText(text(R.string.add_app)))
+        tap(R.string.add_app)
+        compose.onNodeWithText("some.game").performClick()
+
+        assertEquals(false, usesMinutes(compose.activity)("some.game"))
+        scrollSettingsTo(hasTestTag("remove some.game"))
+        compose.onNodeWithTag("remove some.game").performClick()
+        assertEquals(true, usesMinutes(compose.activity)("some.game"))
+    }
+
+    @Test
+    fun removingAnAppThatCouldNotBeAddedBackAsksFirst() {
+        install("org.thoughtcrime.securesms")
+        scrollAndTap(R.string.settings)
+        scrollSettingsTo(hasTestTag("remove org.thoughtcrime.securesms"))
+        compose.onNodeWithTag("remove org.thoughtcrime.securesms").performClick()
+        assertEquals(false, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
+
+        confirm()
+
+        assertEquals(true, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
+    }
+
     @Test
     fun everythingIsStillThereAfterTheAppIsOpenedAgain() {
-        scrollAndTap(R.string.change_numbers)
+        scrollAndTap(R.string.settings)
+        tap(R.string.change_numbers)
         compose.onNodeWithTag("rate").performTextReplacement("3")
         compose.onNodeWithTag("hours").performTextReplacement("24")
         confirm()
@@ -171,6 +222,8 @@ class MainActivityTest {
 
         compose.activityRule.scenario.recreate()
 
+        // It opens on the settings again.
+        tap(R.string.back)
         balanceIs(30)
         assertEquals(3, saved.rules.screenMinutesPerMinuteWalked)
         assertEquals(24, saved.rules.hoursToUse)

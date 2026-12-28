@@ -11,7 +11,9 @@ import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.os.Process
+import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
+import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.Stretch
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -112,6 +114,22 @@ class ScreenTimeTest {
         install("some.game", ApplicationInfo.CATEGORY_GAME)
         handles("some.launcher", Intent.CATEGORY_HOME)
         handles("com.android.settings", Intent.CATEGORY_HOME)
+        fun camera(name: String, installedWith: Int) {
+            packages.installPackage(
+                PackageInfo().apply {
+                    packageName = name
+                    applicationInfo = ApplicationInfo().apply {
+                        packageName = name
+                        flags = installedWith
+                    }
+                },
+            )
+            val activity = ComponentName(name, "$name.Main")
+            packages.addActivityIfNotPresent(activity)
+            packages.addIntentFilterForActivity(activity, IntentFilter(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+        }
+        camera("some.camera", ApplicationInfo.FLAG_SYSTEM)
+        camera("some.filters", 0)
 
         val uses = usesMinutes(app)
 
@@ -125,9 +143,18 @@ class ScreenTimeTest {
             "some.navigation",
             "some.player",
             "some.launcher",
+            "some.camera",
+            "com.google.android.GoogleCamera",
         )
         assertEquals(emptyList<String>(), free.filter(uses))
-        val others = listOf("com.google.android.youtube", "some.game", "com.android.settings", "com.whatsapp")
+        val others = listOf("com.google.android.youtube", "some.game", "com.android.settings", "com.whatsapp", "some.filters")
         assertEquals(others, others.filter(uses))
+
+        // What a person chose counts, but not against what is always free.
+        FreeAppsStore(app).save(
+            FreeChoices().add("some.game").remove("some.camera").remove("some.player").remove("some.launcher"),
+        )
+        val changed = listOf("some.game", "some.camera", "some.player", "some.launcher")
+        assertEquals(listOf("some.camera", "some.player"), changed.filter(usesMinutes(app)))
     }
 }
