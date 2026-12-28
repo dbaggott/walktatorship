@@ -2,6 +2,7 @@ package app.dnbg.walktatorship
 
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Rules
+import app.dnbg.walktatorship.counting.addWalk
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals

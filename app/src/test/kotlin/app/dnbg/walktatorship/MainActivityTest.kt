@@ -1,5 +1,8 @@
 package app.dnbg.walktatorship
 
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,11 +18,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import app.dnbg.walktatorship.counting.Stretch
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSensor
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -40,10 +48,13 @@ class MainActivityTest {
 
     private fun confirm() = compose.onNodeWithTag("confirm").performClick()
 
-    private fun addWalk(minutes: String) {
-        scrollAndTap(R.string.add_walk)
-        compose.onNodeWithTag("length").performTextInput(minutes)
-        confirm()
+    /** Saves a walk of the hour before, as the app does when it notices one. */
+    private fun walk(minutes: Int) {
+        val last = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES)
+        LedgerStore(compose.activity).update {
+            it.count(Stretch(last.minus(minutes - 1L, ChronoUnit.MINUTES), last, minutes))
+        }
+        compose.waitForIdle()
     }
 
     private fun balanceIs(minutes: Int) {
@@ -69,8 +80,8 @@ class MainActivityTest {
     }
 
     @Test
-    fun aWalkAddedByHandCanBeUsedAndDeleted() {
-        addWalk("30")
+    fun aNoticedWalkShowsUpAndCanBeUsedAndDeleted() {
+        walk(30)
         balanceIs(60)
         meterIs(0.5f)
         compose.onNodeWithText(text(R.string.timeline_empty)).assertDoesNotExist()
@@ -88,18 +99,33 @@ class MainActivityTest {
         scrollAndTap(R.string.delete)
         confirm()
         balanceIs(0)
+        compose.onNodeWithText(text(R.string.delete)).assertDoesNotExist()
+        assertEquals(true, LedgerStore(compose.activity).load().walks.single().deleted)
     }
 
     @Test
-    fun theDayAndTimeAWalkEndedCanBePicked() {
-        scrollAndTap(R.string.add_walk)
-        compose.onNodeWithTag("length").performTextInput("30")
-        compose.onNodeWithTag("day").performClick()
-        tap(R.string.ok)
-        compose.onNodeWithTag("time").performClick()
-        tap(R.string.ok)
-        confirm()
-        balanceIs(60)
+    fun aPhoneWithoutAStepCounterSaysSo() {
+        compose.onNodeWithText(text(R.string.no_step_counter)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theAppSaysWhyItAsksAndWhatToDoWhenRefused() {
+        shadowOf(compose.activity.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        compose.mainClock.advanceTimeBy(1500)
+        compose.onNodeWithText(text(R.string.why_permissions)).assertIsDisplayed()
+
+        tap(R.string.allow)
+        val asked = shadowOf(compose.activity).lastRequestedPermission
+        compose.activity.onRequestPermissionsResult(
+            asked.requestCode,
+            asked.requestedPermissions,
+            IntArray(asked.requestedPermissions.size) { PackageManager.PERMISSION_DENIED },
+        )
+        compose.mainClock.advanceTimeBy(1500)
+
+        compose.onNodeWithText(text(R.string.refused)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.open_settings)).assertExists()
     }
 
     @Test
@@ -108,7 +134,7 @@ class MainActivityTest {
         compose.onNodeWithTag("rate").performTextReplacement("3")
         compose.onNodeWithTag("hours").performTextReplacement("24")
         confirm()
-        addWalk("10")
+        walk(10)
         val saved = LedgerStore(compose.activity).load()
 
         compose.activityRule.scenario.recreate()

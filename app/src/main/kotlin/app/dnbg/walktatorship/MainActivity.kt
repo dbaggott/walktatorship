@@ -23,4 +23,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Also asks for the steps the phone hasn't reported yet.
+        WalkService.start(this)
+    }
 }

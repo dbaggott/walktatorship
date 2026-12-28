@@ -1,6 +1,7 @@
 package app.dnbg.walktatorship
 
 import android.content.Context
+import android.content.SharedPreferences
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Rules
 import app.dnbg.walktatorship.counting.Walk
@@ -26,6 +27,9 @@ class LedgerStore(context: Context) {
                         earned = getInt("earned"),
                         runsOutAt = Instant.ofEpochMilli(getLong("runsOutAt")),
                         used = getInt("used"),
+                        // Walks added by hand have neither of these.
+                        startedAt = if (has("startedAt")) Instant.ofEpochMilli(getLong("startedAt")) else null,
+                        deleted = optBoolean("deleted"),
                     )
                 }
             },
@@ -41,6 +45,8 @@ class LedgerStore(context: Context) {
                 .put("earned", it.earned)
                 .put("runsOutAt", it.runsOutAt.toEpochMilli())
                 .put("used", it.used)
+                .putOpt("startedAt", it.startedAt?.toEpochMilli())
+                .put("deleted", it.deleted)
         }
         val json = JSONObject()
             .put("rate", ledger.rules.screenMinutesPerMinuteWalked)
@@ -48,6 +54,20 @@ class LedgerStore(context: Context) {
             .put("walks", JSONArray(walks))
         // Written before returning, so that closing the app right after loses nothing.
         preferences.edit().putString(KEY, json.toString()).commit()
+    }
+
+    /** Changes what is saved, and returns it. Only for the main thread, so that no change is lost. */
+    fun update(change: (Ledger) -> Ledger): Ledger {
+        val old = load()
+        return change(old).also { if (it != old) save(it) }
+    }
+
+    /** Calls [changed] whenever the ledger is saved, until the returned function is called. */
+    fun watch(changed: () -> Unit): () -> Unit {
+        // Android holds listeners weakly; the returned function keeps this one.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changed() }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     private companion object {
