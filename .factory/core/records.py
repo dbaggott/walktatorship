@@ -240,7 +240,7 @@ def measured():
 
 def verdict(new, old):
     change = (new["value"] - old["value"]) * (1 if new.get("better", "lower") == "lower" else -1)
-    if new.get("better") == "neither" or abs(change) <= max(new.get("noise", 0), old.get("noise", 0)):
+    if new.get("better") == "neither" or round(abs(change), 6) <= max(new.get("noise", 0), old.get("noise", 0)):
         return "same"
     return "worse" if change > 0 else "better"
 
