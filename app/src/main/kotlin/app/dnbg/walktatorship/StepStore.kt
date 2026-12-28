@@ -1,6 +1,7 @@
 package app.dnbg.walktatorship
 
 import android.content.Context
+import android.content.SharedPreferences
 import app.dnbg.walktatorship.counting.Steps
 import org.json.JSONObject
 
@@ -24,6 +25,14 @@ class StepStore(context: Context) {
             .put("boot", steps.boot)
             .put("counter", steps.counter)
         preferences.edit().putString(KEY, json.toString()).apply()
+    }
+
+    /** Calls [changed] whenever the steps are saved, until the returned function is called. */
+    fun watch(changed: () -> Unit): () -> Unit {
+        // Android holds listeners weakly; the returned function keeps this one.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changed() }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     private companion object {

@@ -70,3 +70,13 @@ data class Steps(val byMinute: Map<Long, Int> = emptyMap(), val boot: Int? = nul
 /** Whether more walking could still be added to this walk. */
 fun Walk.isGoingOn(now: Instant) =
     startedAt != null && !deleted && minuteOf(now) - minuteOf(endedAt) <= LONGEST_PAUSE + 1
+
+/**
+ * The walking that goes on but isn't long enough to count yet, or null. It is
+ * gone if it stops before it is.
+ */
+fun Ledger.startingWalk(steps: Steps, now: Instant): Stretch? = steps.stretches().lastOrNull()?.takeIf { stretch ->
+    stretch.minutes < SHORTEST_WALK &&
+        minuteOf(now) - minuteOf(stretch.last) <= LONGEST_PAUSE + 1 &&
+        walks.none { it.startedAt != null && it.endedAt in stretch.first..stretch.last }
+}

@@ -43,7 +43,7 @@ data class Walk(
  * [permitsSince] has when each permit that is held was granted, permit 1 first.
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
- * not granted.
+ * not granted. [summaries] are what is kept of old walks.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -51,6 +51,7 @@ data class Ledger(
     val attempts: List<Attempt> = emptyList(),
     val stamps: List<Stamp> = emptyList(),
     val denied: Int? = null,
+    val summaries: List<Summary> = emptyList(),
 ) {
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
 

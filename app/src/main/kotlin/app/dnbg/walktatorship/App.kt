@@ -56,6 +56,7 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import app.dnbg.walktatorship.counting.applyForPermit
+import app.dnbg.walktatorship.counting.condense
 import app.dnbg.walktatorship.counting.giveUp
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.isGoingOn
@@ -111,11 +112,19 @@ fun App(
     var verdict by remember { mutableStateOf<Verdict?>(null) }
     var torn by remember { mutableStateOf<Torn?>(null) }
 
+    val stepStore = remember { StepStore(context) }
+    var steps by remember { mutableStateOf(stepStore.load()) }
+
     // Walks are noticed, and saved, while the app is open.
     DisposableEffect(store) {
         ledger = store.load()
         val stop = store.watch { ledger = store.load() }
-        onDispose { stop() }
+        steps = stepStore.load()
+        val stopSteps = stepStore.watch { steps = stepStore.load() }
+        onDispose {
+            stop()
+            stopSteps()
+        }
     }
 
     var noticing by remember { mutableStateOf(noticing(context)) }
@@ -129,6 +138,8 @@ fun App(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Old walks are added up, also on a phone that notices none.
+            store.update { it.condense(clock(), ZoneId.systemDefault()) }
             var seconds = 0
             while (true) {
                 now = clock()
@@ -260,7 +271,7 @@ fun App(
                             giveUp = { givingUp = true },
                         )
 
-                        Tab.WALKS -> Walks(ledger, now) { deleting = it }
+                        Tab.WALKS -> Walks(ledger, steps, now) { deleting = it }
                         Tab.SETTINGS -> Settings(store, ledger.balance(now))
                     }
                 }
