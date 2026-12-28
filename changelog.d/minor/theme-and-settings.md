@@ -1,3 +1,0 @@
-- In the settings you can choose a light or dark theme, or leave it to the phone as before.
-- The button to add an app that uses no minutes can always be pressed, and says what it takes when you don't have enough.
-- The settings no longer show the Walking numbers, which are on Levels.

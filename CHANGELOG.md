@@ -5,6 +5,12 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.2.0 — 2026-12-28
+
+- In the settings you can choose a light or dark theme, or leave it to the phone as before.
+- The button to add an app that uses no minutes can always be pressed, and says what it takes when you don't have enough.
+- The settings no longer show the Walking numbers, which are on Levels.
+
 ## 1.1.1 — 2026-12-28
 
 - Using many coupons close together no longer squashes the graph or pushes bars out of it. Coupons piled at the same place now share one ticket.
