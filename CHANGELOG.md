@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.5.0 — 2026-12-28
+
+- Tapping one of the app's notifications opens it on Home. Opening it any other way shows the tab you were last on, also after it has been closed.
+
 ## 1.4.0 — 2026-12-28
 
 - Permits are now ranks, from Subject to Hero of the People, each with a lapel pin of its own, and ration stamps are now rations. You keep your rank, walks, minutes and rations.
