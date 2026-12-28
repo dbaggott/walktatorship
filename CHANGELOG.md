@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.10.0 — 2026-12-28
+
+- The Walks tab is now called Reports, and also shows the date of each of your promotions.
+
 ## 1.9.0 — 2026-12-28
 
 - Walks now shows a walk as soon as you start it, before it is long enough to count. It goes away if you stop before 5 minutes.
