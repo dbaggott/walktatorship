@@ -4,6 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 // The levels, their goals, and the challenges. Like the rest of the counting,
 // nothing here knows about Android, and the time is always passed in.
@@ -129,9 +130,12 @@ fun Ledger.progress(now: Instant, zone: ZoneId): Goals? {
 fun Ledger.mayMoveUp(now: Instant, zone: ZoneId): Boolean =
     levelsSince.isNotEmpty() && level < LEVELS.size && progress(now, zone) == LEVELS[level - 1].goals
 
+/** Walks start on whole minutes, so one begun in the minute of a press starts from then on. */
+private fun minuteOf(press: Instant) = press.truncatedTo(ChronoUnit.MINUTES)
+
 /** Moves up to the next level, if it is open, which gives a coupon. */
 fun Ledger.moveUp(now: Instant, zone: ZoneId): Ledger =
-    if (mayMoveUp(now, zone)) copy(levelsSince = levelsSince + now, coupons = coupons + 1) else this
+    if (mayMoveUp(now, zone)) copy(levelsSince = levelsSince + minuteOf(now), coupons = coupons + 1) else this
 
 /** The challenge that is going on, if one is. */
 val Ledger.goingOn: Attempt? get() = attempts.lastOrNull()?.takeIf { it.result == null }
@@ -140,7 +144,8 @@ val Ledger.challengesAreOpen: Boolean get() = level == LEVELS.size
 
 fun Ledger.takeOn(challenge: Challenge, now: Instant): Ledger {
     if (!challengesAreOpen || goingOn != null) return this
-    val attempt = Attempt(challenge, now, now + DAY.multipliedBy(challenge.days.toLong()))
+    val from = minuteOf(now)
+    val attempt = Attempt(challenge, from, from + DAY.multipliedBy(challenge.days.toLong()))
     return copy(attempts = attempts + attempt)
 }
 
