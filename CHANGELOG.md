@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.0.1 — 2026-12-28
+
+- A walk that begins in the same minute you give up a challenge now gets your level's usual minutes, not the challenge's.
+- A walk that begins in the same minute you first start at level 1 now counts toward its goals.
+
 ## 1.0.0 — 2026-12-28
 
 - There are now levels, which start easy and get harder as you walk more. Reach a level's goals and a button moves you up. They replace the two numbers you could change in the settings. Everyone starts at level 1, keeping their walks and minutes, with 60 extra minutes and a coupon.
