@@ -1,0 +1,3 @@
+# Ability to revoke usage (#60)
+
+In the rations tab, add a section at the bottom where you can sacrifice phone time for the good of the common wealth. When you perform this action, you select an amount of time to sacrifice.  If you proceed, it's as if you have 0 available screen minutes and all non-exempt apps are blocked for however long you choose.  You cannot lose minutes during this time period.
