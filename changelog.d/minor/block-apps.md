@@ -1,1 +1,0 @@
-- When your minutes are used up, the apps that use them are blocked until you walk and earn more, with warnings at 30, 15, 5 and 1 minutes left. Turn blocking on from the card in the app.
