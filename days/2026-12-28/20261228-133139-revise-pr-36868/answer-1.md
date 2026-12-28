@@ -1,0 +1,3 @@
+The daily and weekly views on the dashboard will now show small timings in finer detail, such as 0.016 ms instead of a rounded 0.02 ms, so a slowdown in the quick check is no longer blurred or exaggerated. This is the fix the reviewer wanted to make, and the app itself is unchanged.
+
+I couldn't make a picture here because the browser wouldn't start, and I didn't run a full factory run or open the dashboard to check it.
