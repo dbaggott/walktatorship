@@ -1,1 +1,0 @@
-- The Walks tab is now called Reports, and also shows the date of each of your promotions.
