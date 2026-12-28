@@ -76,39 +76,54 @@
     <string name="tomorrow">tomorrow</string>
     <string name="yesterday">yesterday</string>
     <string name="day_and_time">%1$s at %2$s</string>
-    <string name="permit">Permit %1$d</string>
+    <string name="rank_subject">Subject</string>
+    <string name="rank_subject_line">Has barely moved. Remains under observation.</string>
+    <string name="rank_resident">Resident</string>
+    <string name="rank_resident_line">Has been around the block. Once.</string>
+    <string name="rank_citizen">Citizen</string>
+    <string name="rank_citizen_line">Entitled to standard rations.</string>
+    <string name="rank_good_neighbor">Good Neighbor</string>
+    <string name="rank_good_neighbor_line">Seen outside. Noted with approval.</string>
+    <string name="rank_model_citizen">Model Citizen</string>
+    <string name="rank_model_citizen_line">Posture suitable for posters.</string>
+    <string name="rank_public_pacesetter">Public Pacesetter</string>
+    <string name="rank_public_pacesetter_line">Sets the tempo. Others will follow.</string>
+    <string name="rank_distinguished_strider">Distinguished Strider</string>
+    <string name="rank_distinguished_strider_line">Honored by the state for mileage.</string>
+    <string name="rank_hero_of_the_people">Hero of the People</string>
+    <string name="rank_hero_of_the_people_line">Songs are being written.</string>
     <string name="numbers_in_short">A minute walked earns %1$s min, which last %2$s.</string>
     <string name="of">%1$d of %2$d</string>
-    <string name="application">Application for permit %1$d</string>
+    <string name="application">Application: %1$s</string>
     <string name="bearer_completed">In the last 7 days, the bearer has completed:</string>
     <string name="required_longest">1 walk of %1$d+ minutes</string>
     <string name="required_total">%1$d minutes of walking</string>
     <string name="met">Met</string>
     <string name="not_met">Not met</string>
     <string name="apply">Apply</string>
-    <string name="declaration">Declaration for permit %1$d</string>
-    <string name="declaration_text">Are you confident in your application and do you attest all of your statements are factual?\n\nIf your superiority is certified, you will need only %1$s of screen time for every minute walked.\n\nThe Walktatorship does not revoke permits.</string>
+    <string name="affidavit">Affidavit</string>
+    <string name="affidavit_text">Are you confident in your application and do you attest all of your statements are factual?\n\nIf your superiority is certified, you will need only %1$s of screen time for every minute walked.\n\nRanks are for life. The Walktatorship does not accept resignations.</string>
     <string name="one_minute">1 minute</string>
     <string name="minutes">%1$s minutes</string>
     <string name="attest">I attest</string>
     <string name="withdraw">Withdraw</string>
     <string name="granted">Granted</string>
     <string name="denied">Denied</string>
-    <string name="permits">Permits</string>
-    <string name="in_force">in force</string>
+    <string name="ranks">Ranks</string>
+    <string name="current_rank">current rank</string>
     <string name="requires_in_short">Needs, within 7 days: %1$s, one of them %2$d+ minutes, and %3$d minutes of walking.</string>
-    <string name="last_permit">The last permit. It opens the challenges.</string>
-    <string name="stamps">Stamps</string>
-    <string name="stamp_gives">Each stamp gives %1$d minutes of screen time.</string>
-    <string name="use_stamp">Use a stamp</string>
-    <string name="use_stamp_for">Use a stamp for %1$d minutes</string>
-    <string name="use_stamp_title">Use a stamp?</string>
+    <string name="last_rank">The last rank. It opens the challenges.</string>
+    <string name="stamps">Rations</string>
+    <string name="stamp_gives">Each ration gives %1$d minutes of screen time.</string>
+    <string name="use_stamp">Use a ration</string>
+    <string name="use_stamp_for">Use a ration for %1$d minutes</string>
+    <string name="use_stamp_title">Use a ration?</string>
     <string name="use_stamp_text">You get %1$d minutes of screen time, which last %2$s.</string>
-    <string name="green_stamp">Green stamp for %1$d minutes, for a permit</string>
-    <string name="black_stamp">Black stamp for %1$d minutes, for a challenge</string>
+    <string name="green_stamp">Green ration for %1$d minutes, for a rank</string>
+    <string name="black_stamp">Black ration for %1$d minutes, for a challenge</string>
     <string name="screen">SCREEN</string>
     <string name="challenges">Challenges</string>
-    <string name="challenges_locked">They open with permit %1$d.</string>
+    <string name="challenges_locked">They open with the rank of %1$s.</string>
     <string name="half_pay">Half pay</string>
     <string name="half_pay_asks">For 3 days a minute walked earns 0.5 min. Walk 60 min in that time.</string>
     <string name="use_it_today">Use it today</string>
@@ -118,7 +133,7 @@
     <string name="start">Start</string>
     <string name="give_up">Give up</string>
     <string name="give_up_title">Give up this challenge?</string>
-    <string name="give_up_text">You get no stamp, and lose nothing more.</string>
+    <string name="give_up_text">You get no ration, and lose nothing more.</string>
     <string name="walked_in_challenge">Walked, min</string>
     <string name="walked_on_day">Day %1$d of %2$d, min walked</string>
     <string name="challenge_ends">Ends %1$s.</string>
@@ -126,7 +141,7 @@
     <string name="last_steps">Time is up. Counting the last steps.</string>
     <string name="challenge_done">%1$s: done</string>
     <string name="challenge_failed">%1$s: not this time</string>
-    <string name="nothing_lost">No stamp, and nothing more lost. You can try again.</string>
+    <string name="nothing_lost">No ration, and nothing more lost. You can try again.</string>
     <string name="ok">OK</string>
     <plurals name="days">
         <item quantity="one">%d day</item>
@@ -137,36 +152,36 @@
         <item quantity="other">%1$s steps</item>
     </plurals>
     <plurals name="timeline_stamps">
-        <item quantity="one">It has %d used stamp.</item>
-        <item quantity="other">It has %d used stamps.</item>
+        <item quantity="one">It has %d used ration.</item>
+        <item quantity="other">It has %d used rations.</item>
     </plurals>
     <plurals name="stamps">
-        <item quantity="one">%d stamp</item>
-        <item quantity="other">%d stamps</item>
+        <item quantity="one">%d ration</item>
+        <item quantity="other">%d rations</item>
     </plurals>
     <plurals name="required_walks">
         <item quantity="one">%d walk</item>
         <item quantity="other">%d walks</item>
     </plurals>
     <plurals name="stamps_left">
-        <item quantity="one">You have %d stamp.</item>
-        <item quantity="other">You have %d stamps.</item>
+        <item quantity="one">You have %d ration.</item>
+        <item quantity="other">You have %d rations.</item>
     </plurals>
     <plurals name="gives_stamps">
-        <item quantity="one">Gives %d stamp.</item>
-        <item quantity="other">Gives %d stamps.</item>
+        <item quantity="one">Gives %d ration.</item>
+        <item quantity="other">Gives %d rations.</item>
     </plurals>
     <plurals name="got_stamps">
-        <item quantity="one">You got %d stamp.</item>
-        <item quantity="other">You got %d stamps.</item>
+        <item quantity="one">You got %d ration.</item>
+        <item quantity="other">You got %d rations.</item>
     </plurals>
     <plurals name="hours">
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
-    <plurals name="minutes_of_screen_time">
-        <item quantity="one">minute of screen time</item>
-        <item quantity="other">minutes of screen time</item>
+    <plurals name="minutes_unit">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
     </plurals>
     <plurals name="minutes_left">
         <item quantity="one">%d minute of screen time left</item>
@@ -178,6 +193,7 @@
     </plurals>
     <color name="ic_launcher_background">#1B5E20</color>
     <color name="window_background">#EFE5CC</color>
+    <color name="notification_accent">#23563A</color>
     <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>

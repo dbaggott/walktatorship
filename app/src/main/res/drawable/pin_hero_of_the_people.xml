@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A star on red, in a burst of brass. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#D9B45B"
+        android:pathData="M24.00,0.50L27.32,7.33L32.99,2.29L33.44,9.87L40.62,7.38L38.13,14.56L45.71,15.01L40.67,20.68L47.50,24.00L40.67,27.32L45.71,32.99L38.13,33.44L40.62,40.62L33.44,38.13L32.99,45.71L27.32,40.67L24.00,47.50L20.68,40.67L15.01,45.71L14.56,38.13L7.38,40.62L9.87,33.44L2.29,32.99L7.33,27.32L0.50,24.00L7.33,20.68L2.29,15.01L9.87,14.56L7.38,7.38L14.56,9.87L15.01,2.29L20.68,7.33z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#A8271C"
+        android:pathData="M9.00,24.00a15,15 0,1 0,30 0a15,15 0,1 0,-30 0z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="0.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#F7EFD6"
+        android:pathData="M24.00,12.30L26.94,20.75L35.89,20.94L28.76,26.35L31.35,34.91L24.00,29.80L16.65,34.91L19.24,26.35L12.11,20.94L21.06,20.75z" />
+</vector>

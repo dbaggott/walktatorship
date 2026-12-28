@@ -74,7 +74,7 @@ import kotlinx.coroutines.delay
 /** The screens that the bar at the bottom leads to. */
 enum class Tab(@param:StringRes val title: Int, @param:DrawableRes val icon: Int) {
     HOME(R.string.home, R.drawable.ic_home),
-    PERMITS(R.string.permits, R.drawable.ic_permit),
+    PERMITS(R.string.ranks, R.drawable.ic_pin),
     STAMPS(R.string.stamps, R.drawable.ic_stamp),
     WALKS(R.string.walks, R.drawable.ic_walk),
     SETTINGS(R.string.settings, R.drawable.ic_settings),
@@ -157,7 +157,7 @@ fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
     }
 
     fun attest(permit: Int) {
-        // One at a time, and only for the permit that was declared.
+        // One at a time, and only for the rank that was attested to.
         if (verdict != null || permit != ledger.permit + 1) {
             applying = null
             return
@@ -234,7 +234,7 @@ fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
     }
 
     applying?.let { permit ->
-        Declaration(permit, withdraw = { applying = null }) { attest(permit) }
+        Affidavit(permit, withdraw = { applying = null }) { attest(permit) }
     }
     if (usingStamp && ledger.stamps.isNotEmpty()) {
         AskDialog(

@@ -2,11 +2,11 @@
 
 An Android app that makes you earn your screen time by going on walks.
 
-Every minute of walking earns minutes of screen time, and they can be used for a limited time. Both numbers depend on your permit, which starts easy and gets harder with each new one. With permit 1 a walk of 30 minutes earns 120 minutes, to use whenever you like in the next 5 days.
+Every minute of walking earns minutes of screen time, and they can be used for a limited time. Both numbers depend on your rank, which starts easy and gets harder with each new one. As a Subject, the first rank, a walk of 30 minutes earns 120 minutes, to use whenever you like in the next 5 days.
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the timeline and the application for the next permit; Permits, with the ones held and those to come; Stamps, with the sheet of ration stamps and the challenges; Walks, with each walk's times, steps and minutes earned; and Settings. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, the timeline and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Walks, with each walk's times, steps and minutes earned; and Settings. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -16,40 +16,40 @@ Blocking needs the app to be turned on as an accessibility service, and it only 
 
 To see which app is on the screen, the app needs Android's usage access. It reads what Android has noted, so use counts also while the app is closed. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
 
-## Permits
+## Ranks
 
-| Permit | A minute of walking earns | Minutes last | Walks | One walk of at least | Minutes in all |
+| Rank | A minute of walking earns | Minutes last | Walks | One walk of at least | Minutes in all |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 4 | 5 days | | | |
-| 2 | 3 | 5 days | 2 | 10 | 40 |
-| 3 | 3 | 4 days | 3 | 15 | 70 |
-| 4 | 2 | 4 days | 4 | 20 | 100 |
-| 5 | 2 | 3 days | 5 | 30 | 130 |
-| 6 | 2 | 2 days | 5 | 40 | 150 |
-| 7 | 1.5 | 2 days | 6 | 45 | 180 |
-| 8 | 1 | 2 days | 6 | 60 | 210 |
+| Subject | 4 | 5 days | | | |
+| Resident | 3 | 5 days | 2 | 10 | 40 |
+| Citizen | 3 | 4 days | 3 | 15 | 70 |
+| Good Neighbor | 2 | 4 days | 4 | 20 | 100 |
+| Model Citizen | 2 | 3 days | 5 | 30 | 130 |
+| Public Pacesetter | 2 | 2 days | 5 | 40 | 150 |
+| Distinguished Strider | 1.5 | 2 days | 6 | 45 | 180 |
+| Hero of the People | 1 | 2 days | 6 | 60 | 210 |
 
-The last three columns are what it takes to be granted a permit, all within today and the 6 days before. Only walks that started since the current permit was granted count, and not deleted ones. As walks get older, someone who qualified can stop qualifying.
+The last three columns are what it takes to be granted a rank, all within today and the 6 days before. Only walks that started since the current rank was granted count, and not deleted ones. As walks get older, someone who qualified can stop qualifying.
 
-Apply can always be pressed. After a declaration, the application is stamped Granted or Denied. A granted permit issues a stamp and is never taken away. A denied one shows as such until it is granted. Permit 8 is the last, and opens the challenges.
+Apply can always be pressed. After an affidavit, the application is stamped Granted or Denied. A granted rank issues a ration and is never taken away. A denied one shows as such until it is granted. Hero of the People is the last, and opens the challenges.
 
-A walk has the numbers of when it started, also if a permit is granted, or a challenge starts or ends, while it goes on. A walk's total is rounded down to whole minutes.
+A walk has the numbers of when it started, also if a rank is granted, or a challenge starts or ends, while it goes on. A walk's total is rounded down to whole minutes.
 
-Everyone starts with permit 1 and 60 minutes, which last 5 days, and 1 stamp, also those who used the app before it had permits, whose walks and minutes stay.
+Everyone starts as a Subject with 60 minutes, which last 5 days, and 1 ration, also those who used the app before it had ranks, whose walks and minutes stay.
 
-## Stamps and challenges
+## Rations and challenges
 
-A ration stamp gives 30 minutes of screen time, in the app or on the screen that blocks an app. Stamps never run out. Once used, the minutes last as long as the permit's do. Green stamps are issued for permits, and black ones for challenges.
+A ration, a stamp on a sheet, gives 30 minutes of screen time, in the app or on the screen that blocks an app. Rations never run out. Once used, the minutes last as long as the rank's do. Green rations are issued for ranks, and black ones for challenges.
 
-With permit 8 there are challenges. One goes on at a time, it can be given up, and each can be done again. While it goes on, its numbers replace the permit's for walks that start in that time.
+A Hero of the People has challenges. One goes on at a time, it can be given up, and each can be done again. While it goes on, its numbers replace the rank's for walks that start in that time.
 
 | Challenge | What it asks | Gives |
 | --- | --- | --- |
-| Half pay | for 3 days a minute earns 0.5; walk 60 minutes in that time | 1 stamp |
-| Use it today | for 3 days minutes last 12 hours; walk 60 minutes in that time | 1 stamp |
-| Every day | for 7 days a minute earns 0.5; walk 20 minutes each day | 3 stamps |
+| Half pay | for 3 days a minute earns 0.5; walk 60 minutes in that time | 1 ration |
+| Use it today | for 3 days minutes last 12 hours; walk 60 minutes in that time | 1 ration |
+| Every day | for 7 days a minute earns 0.5; walk 20 minutes each day | 3 rations |
 
-A day of a challenge is 24 hours from when it was started. Only walks that start during a challenge count for it, and of one that goes on past the end, only the minutes before it. The stamps come at the end. One that fails or is given up gives nothing and costs nothing more; Every day ends as soon as a day is missed.
+A day of a challenge is 24 hours from when it was started. Only walks that start during a challenge count for it, and of one that goes on past the end, only the minutes before it. The rations come at the end. One that fails or is given up gives nothing and costs nothing more; Every day ends as soon as a day is missed.
 
 ## Installing it
 
