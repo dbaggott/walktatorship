@@ -17,7 +17,7 @@ To see which app is on the screen, the app needs Android's usage access. It read
 [Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:
 
 1. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository alone, with **Contents** set to read-only.
-2. In Obtainium, enter it as the GitHub personal access token under **Settings**.
+2. In Obtainium, enter it as the **GitHub access token** in the settings.
 3. Add the app `https://github.com/dbaggott/walktatorship`.
 
 When the token expires, updates stop until it has a new one.
