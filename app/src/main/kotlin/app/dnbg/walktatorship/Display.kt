@@ -41,6 +41,13 @@ private val BAR_WIDTH = 10.dp
 /** The size of the star or ticket above a bar. */
 private val MARK = 12.dp
 
+/**
+ * The most marks that lift one bar. A pile has one star and one ticket, but bars
+ * that overlap only in part can lead from pile to pile, and the scale mustn't
+ * run out of room.
+ */
+private const val MOST_MARKS = 2
+
 /** The least height of the scale, so that one short walk doesn't fill the timeline. */
 private const val LEAST_SCALE = 60
 
@@ -69,14 +76,18 @@ fun WalkTimeline(timeline: Timeline) {
                 val bases = stack(lefts, bars.map { it.earned }, width)
                 // The marks under each bar, which lift it, also those that lift the bars it is on.
                 val under = IntArray(bars.size)
+                // Whether a bar has its mark. Where bars are piled, only the highest of a kind does.
+                val marked = BooleanArray(bars.size)
                 bars.indices.sortedBy { bases[it] }.forEach { i ->
-                    under[i] = bars.indices
-                        .filter { bases[it] < bases[i] && abs(lefts[i] - lefts[it]) < width }
-                        .maxOfOrNull { under[it] + if (bars[it].source == Source.WALK) 0 else 1 } ?: 0
+                    val column = bars.indices.filter { abs(lefts[i] - lefts[it]) < width }
+                    under[i] = column.filter { bases[it] < bases[i] }
+                        .maxOfOrNull { under[it] + if (marked[it]) 1 else 0 } ?: 0
+                    marked[i] = bars[i].source != Source.WALK && under[i] < MOST_MARKS &&
+                        column.none { bases[it] > bases[i] && bars[it].source == bars[i].source }
                 }
                 val floor = size.height - 1.dp.toPx()
                 val perMinute = bars.indices.minOfOrNull {
-                    val marks = under[it] + if (bars[it].source == Source.WALK) 0 else 1
+                    val marks = under[it] + if (marked[it]) 1 else 0
                     (floor - 4.dp.toPx() - marks * markSpace) / maxOf(bases[it] + bars[it].earned, LEAST_SCALE)
                 } ?: 0f
 
@@ -107,7 +118,7 @@ fun WalkTimeline(timeline: Timeline) {
                         Source.COUPON -> ticket
                         Source.WALK -> null
                     }
-                    if (painter != null) {
+                    if (painter != null && marked[i]) {
                         // Kept within the timeline at its ends.
                         val left = (lefts[i] + (width - mark) / 2).coerceIn(0f, size.width - mark)
                         translate(left, bottom - height - markSpace) {

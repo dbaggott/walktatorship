@@ -1,0 +1,143 @@
+package app.dnbg.walktatorship
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Source
+import app.dnbg.walktatorship.counting.addWalk
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.abs
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+/** Looks at the timeline as it is drawn, where a dp is a pixel. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class WalkTimelineTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val now = Instant.parse("2026-12-27T12:00:00Z")
+    private var barColor = 0
+    private var ticketColor = 0
+
+    private fun Ledger.coupons(count: Int, at: Instant = now): Ledger =
+        (1..count).fold(copy(coupons = coupons + count)) { ledger, _ -> ledger.useCoupon(at) }
+
+    private fun draw(ledger: Ledger) = draw(timeline(ledger, now))
+
+    private fun draw(timeline: Timeline): Bitmap {
+        compose.setContent {
+            AppTheme {
+                barColor = MaterialTheme.colorScheme.primary.toArgb()
+                ticketColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+                Box(Modifier.width(WIDTH.dp).background(MaterialTheme.colorScheme.surface).testTag("drawn")) {
+                    WalkTimeline(timeline)
+                }
+            }
+        }
+        return compose.onNodeWithTag("drawn").captureToImage().asAndroidBitmap()
+    }
+
+    /** The rows that have some of a bar, in the column at [x], give or take the smoothing of edges. */
+    private fun Bitmap.barRows(x: Int) = (0 until height).filter { isBar(getPixel(x, it)) }
+
+    private fun isBar(pixel: Int) =
+        listOf(16, 8, 0).all { abs((pixel shr it and 0xff) - (barColor shr it and 0xff)) <= 8 }
+
+    /** The column through the middle of a bar with [days] of the 5 left. */
+    private fun column(days: Int) = (WIDTH - 10) * days / 5 + 5
+
+    private fun nothingIsBelowTheFloor(drawn: Bitmap) {
+        for (x in 0 until drawn.width) {
+            assertTrue("a bar below the floor at $x", drawn.barRows(x).all { it < FLOOR })
+        }
+    }
+
+    /** A walk with 3 days left, and coupons just used, which have all 5. */
+    private fun walkAndCoupons(coupons: Int) = draw(
+        Ledger(levelsSince = listOf(now))
+            .addWalk(30, now - Duration.ofDays(2), now, perMinute = 4, lasts = Duration.ofDays(5))
+            .coupons(coupons),
+    )
+
+    private fun theWalkStillShows(coupons: Int) {
+        val drawn = walkAndCoupons(coupons)
+        nothingIsBelowTheFloor(drawn)
+        // 120 minutes of the walk beside 30 for each coupon, in about 100 dp.
+        val expected = 100 * 120 / maxOf(30 * coupons, 120)
+        val rows = drawn.barRows(column(3)).size
+        assertTrue("the walk's bar is $rows high, not about $expected", rows >= expected * 3 / 4)
+    }
+
+    @Test
+    fun sixCouponsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(6)
+
+    @Test
+    fun eightCouponsAtOnceLeaveTheWalksTheirHeight() = theWalkStillShows(8)
+
+    @Test
+    fun nineCouponsAtOnceStayInTheGraph() = theWalkStillShows(9)
+
+    @Test
+    fun couponsAnHourApartLeaveTheWalksTheirHeight() {
+        var ledger = Ledger(levelsSince = listOf(now))
+            .addWalk(30, now - Duration.ofDays(2), now, perMinute = 4, lasts = Duration.ofDays(5))
+        for (hoursAgo in 0 until 9) ledger = ledger.coupons(1, now - Duration.ofHours(hoursAgo.toLong()))
+        val drawn = draw(ledger)
+        nothingIsBelowTheFloor(drawn)
+        // No pile of coupons is higher than the walk, so it has the whole scale.
+        val rows = drawn.barRows(column(3)).size
+        assertTrue("the walk's bar is $rows high", rows >= 75)
+    }
+
+    @Test
+    fun couponsUsedAtOnceHaveOneTicket() {
+        val drawn = walkAndCoupons(4)
+        val rows = (0 until FLOOR).filter { drawn.getPixel(column(5), it) == ticketColor }
+        assertTrue("no ticket", rows.isNotEmpty())
+        assertTrue("tickets from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 12)
+    }
+
+    @Test
+    fun aClimbOfPileUponPileStaysInTheGraph() {
+        // Every other bar is a coupon, too far from the one before to share its ticket. Each bar
+        // overlaps the one before and is too high to fit under it, so they climb.
+        var below = 0
+        var top = 0
+        val bars = (0 until 30).map { i ->
+            val earned = below + 1
+            below = top
+            top += earned
+            val source = if (i % 2 == 0) Source.COUPON else Source.WALK
+            Bar(Duration.ofHours(3L * i + 3), earned, earned, source)
+        }
+        val drawn = draw(Timeline(Duration.ofHours(120), bars))
+        nothingIsBelowTheFloor(drawn)
+        bars.forEachIndexed { i, bar ->
+            val middle = ((WIDTH - 10) * bar.timeLeft.toHours() / 120).toInt() + 5
+            assertTrue("bar $i is off the graph", drawn.barRows(middle).isNotEmpty())
+        }
+    }
+
+    private companion object {
+        const val WIDTH = 310
+        const val FLOOR = 119
+    }
+}
