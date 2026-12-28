@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# How long the check takes that runs every second while blocking is on: loading the ledger and working out the balance.
+# It runs on this computer, in the app's unit tests, so it shows whether the check gets slower, not how long it takes on
+# a phone. The timing code is blocking-check.kt beside this, which is put in the checkout while it is measured.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+added=app/src/test/kotlin/factoryprobe
+result=app/build/factory-probe-blocking-check.jsonl
+trap 'rm -rf "$added"' EXIT
+mkdir -p "$added"
+cp "$here/blocking-check.kt" "$added/BlockingCheckProbe.kt"
+rm -f "$result"
+
+# --rerun: Gradle would otherwise not run again what it ran before.
+mise exec -- ./gradlew -q testDebugUnitTest --rerun --tests factoryprobe.BlockingCheckProbe
+cat "$result"

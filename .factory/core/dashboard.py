@@ -71,7 +71,7 @@ def gather(github=True):
             graph(what)["month"].append({"at": r["landed"], "title": title, "value": round(value, 2)})
     for size in ("day", "week"):
         for date, row in records.averages(size):
-            graph(row)[size].append({"at": date, "title": f"{size.title()} of {date}: the average of {row['n']}", "value": round(row["sum"] / row["n"], 2)})
+            graph(row)[size].append({"at": date, "title": f"{size.title()} of {date}: the average of {row['n']}", "value": round(row["sum"] / row["n"], 4)})
     for new, old, verdict in records.compared():
         graph({**new, "of": "number", "agent": ""}).update(verdict=verdict, was=old["value"])
     worse = [g for g in graphs.values() if g.get("verdict") == "worse"]
@@ -111,15 +111,15 @@ def judged(worse, changes, seen):
     if not seen:
         return {"say": "Can't tell yet", "why": "Nothing has been measured."}
     if critical:
-        return {"say": "Thumbs down", "why": f"Worse than the last release, and it counts as critical: {names(critical)}."}
+        return {"say": "Thumbs down", "why": f"Worse than a week ago, and it counts as critical: {names(critical)}."}
     if important:
-        return {"say": "Needs more thought", "why": f"Worse than the last release: {names(important)}."}
+        return {"say": "Needs more thought", "why": f"Worse than a week ago: {names(important)}."}
     if not changes[-1]["measured"]:
         return {"say": "Can't tell yet", "why": "Nothing that counts got worse so far, but the newest changes haven't been measured."}
     waiting = sum(c["reviewed"] is False for c in changes)
     if waiting:
         return {"say": "Can't tell yet", "why": f"Nothing that counts got worse, but {waiting} change{'s haven' if waiting > 1 else ' hasn'}'t been reviewed."}
-    return {"say": "Thumbs up", "why": "Nothing that counts got worse since the last release."}
+    return {"say": "Thumbs up", "why": "Nothing that counts is worse than a week ago."}
 
 
 def done(runs, undone):
