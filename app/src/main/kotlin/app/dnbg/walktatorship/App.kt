@@ -146,9 +146,14 @@ fun App(
         }
     }
 
+    // Keeps where each screen is scrolled to while another one is shown.
+    val screens = rememberSaveableStateHolder()
+
     // A tap on a notification leaves whatever was open for the home screen.
     LaunchedEffect(notified) {
         if (notified) {
+            // The settings keep their own pop-ups, which would be open again on the way back.
+            if (tab == Tab.SETTINGS) screens.removeState(Tab.SETTINGS)
             tab = Tab.HOME
             torn = null
             applying = null
@@ -207,8 +212,6 @@ fun App(
     var application by remember { mutableStateOf(Offset.Zero) }
     var stampsTab by remember { mutableStateOf(Offset.Zero) }
 
-    // Keeps where each screen is scrolled to while another one is shown.
-    val screens = rememberSaveableStateHolder()
     Box {
         Scaffold(
             topBar = {
