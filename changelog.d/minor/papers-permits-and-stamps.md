@@ -1,3 +1,0 @@
-- The app now looks like official papers from the Walktatorship, with tabs for Home, Permits, Stamps, Walks and Settings.
-- Levels are now permits, which you apply for, and your application is stamped Granted or Denied. What a permit requires counts the last 7 days.
-- Coupons are now ration stamps. The ones you had are green stamps.
