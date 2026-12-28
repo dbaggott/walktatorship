@@ -1,0 +1,1 @@
+- You can sacrifice screen time at the bottom of the Rations tab. For as long as you choose, apps that use minutes are blocked, and your minutes are kept for afterwards.

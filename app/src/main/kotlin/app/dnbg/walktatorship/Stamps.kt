@@ -52,6 +52,8 @@ import app.dnbg.walktatorship.counting.PERMITS
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.challengesAreOpen
+import app.dnbg.walktatorship.counting.sacrificing
+import java.time.Duration
 import java.time.Instant
 
 // The rations, on their sheet of stamps, and the challenges that issue some.
@@ -77,7 +79,7 @@ private fun print(): Print {
     }
 }
 
-/** The sheet of stamps, the button to use one, and the challenges. */
+/** The sheet of stamps, the button to use one, the challenges and the sacrifice. */
 @Composable
 fun StampsScreen(
     ledger: Ledger,
@@ -87,7 +89,10 @@ fun StampsScreen(
     useStamp: () -> Unit,
     start: (Challenge) -> Unit,
     giveUp: () -> Unit,
+    enforced: Boolean,
+    sacrifice: (Duration) -> Unit,
 ) {
+    val sacrificing = ledger.sacrificing(now) != null
     LazyColumn(
         Modifier.fillMaxSize().testTag("stamps"),
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
@@ -96,11 +101,18 @@ fun StampsScreen(
         item { Sheet(ledger.stamps, torn, tornOff) }
         item {
             Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-                Quiet(stringResource(R.string.stamp_gives, STAMP_MINUTES), Modifier.padding(start = 4.dp))
+                Quiet(
+                    if (sacrificing) {
+                        stringResource(R.string.no_stamps_in_sacrifice)
+                    } else {
+                        stringResource(R.string.stamp_gives, STAMP_MINUTES)
+                    },
+                    Modifier.padding(start = 4.dp),
+                )
                 MainButton(
                     stringResource(R.string.use_stamp),
                     Modifier.fillMaxWidth().testTag("use"),
-                    enabled = ledger.stamps.isNotEmpty(),
+                    enabled = ledger.stamps.isNotEmpty() && !sacrificing,
                     act = useStamp,
                 )
             }
@@ -119,6 +131,8 @@ fun StampsScreen(
                 ChallengeCard(ledger, challenge, now, { start(challenge) }, giveUp)
             }
         }
+        item { Heading(stringResource(R.string.common_wealth), top = 12.dp) }
+        item { SacrificeCard(ledger, now, enforced, sacrifice) }
     }
 }
 

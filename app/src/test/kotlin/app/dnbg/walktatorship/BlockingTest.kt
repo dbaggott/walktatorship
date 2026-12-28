@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
+import app.dnbg.walktatorship.counting.sacrificeFor
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -111,6 +112,14 @@ class BlockingTest {
         opened("com.google.android.youtube")
         LedgerStore(app).update { it.useStamp(Instant.now()) }
         assertNull(blocked())
+    }
+
+    @Test
+    fun aSacrificeBlocksAlsoWithMinutesKept() {
+        walked(10)
+        LedgerStore(app).update { it.sacrificeFor(Duration.ofHours(1), Instant.now()) }
+        opened("com.google.android.youtube")
+        assertEquals("com.google.android.youtube", blocked())
     }
 
     private fun warnings() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
