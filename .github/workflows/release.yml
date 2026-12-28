@@ -7,8 +7,11 @@ name: release
 # section. Obtainium follows these releases.
 #
 # `gh release create` uploads to a draft and publishes it last, which is also
-# what makes the tag, so after any failure re-running the run is enough. A
-# version that is already released is left alone.
+# what makes the tag, so after a failure re-running the run is enough. The
+# exception is when main's workflow files have changed since the commit being
+# released: GitHub then refuses GITHUB_TOKEN the release, and the next version
+# carries it instead, for which a pull request with only a changelog fragment
+# is enough. A version that is already released is left alone.
 #
 # No concurrency group: GitHub keeps one pending run per group, so a burst of
 # release merges would lose a version's release.
