@@ -31,6 +31,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Stamp
@@ -103,6 +106,60 @@ class MainActivityTest {
     private fun sheetHas(stamps: String) {
         open(Tab.STAMPS)
         compose.onNodeWithTag("sheet").assertContentDescriptionEquals(stamps)
+    }
+
+    private fun tapNotification(flags: Int = 0) {
+        val tapped = shadowOf(openFromNotification(compose.activity)).savedIntent
+        compose.activityRule.scenario.onActivity {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(tapped).addFlags(flags))
+        }
+        compose.waitForIdle()
+    }
+
+    private fun isOn(tab: Tab) = compose.onNodeWithTag("tab ${tab.name}").assertIsSelected()
+
+    @Test
+    fun aNotificationLeadsHomeAndClosesWhatWasOpen() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("use").performClick()
+
+        tapNotification()
+
+        isOn(Tab.HOME)
+        compose.onNodeWithTag("confirm").assertDoesNotExist()
+        open(Tab.WALKS)
+        tapNotification()
+        isOn(Tab.HOME)
+    }
+
+    @Test
+    fun theLastTabStaysWhenTheScreenIsMadeAnew() {
+        open(Tab.WALKS)
+        compose.activityRule.scenario.recreate()
+        isOn(Tab.WALKS)
+    }
+
+    @Test
+    fun openingFromTheRecentAppsIsNoTapOnANotification() {
+        open(Tab.WALKS)
+        tapNotification(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        isOn(Tab.WALKS)
+    }
+
+    @Test
+    fun opensOnTheLastTabAlsoAfterBeingClosed() {
+        open(Tab.PERMITS)
+        compose.waitForIdle()
+        compose.activityRule.scenario.close()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForIdle()
+            isOn(Tab.PERMITS)
+        }
+        val tapped = shadowOf(openFromNotification(ApplicationProvider.getApplicationContext())).savedIntent
+        ActivityScenario.launch<MainActivity>(tapped).use {
+            compose.waitForIdle()
+            isOn(Tab.HOME)
+        }
     }
 
     @Test
