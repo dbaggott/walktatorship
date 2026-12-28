@@ -1,6 +1,7 @@
 package app.dnbg.walktatorship
 
 import android.animation.ValueAnimator
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -80,11 +81,28 @@ enum class Tab(@param:StringRes val title: Int, @param:DrawableRes val icon: Int
     SETTINGS(R.string.settings, R.drawable.ic_settings),
 }
 
+private const val LAST_TAB = "tab"
+
+private fun tabs(context: Context) = context.getSharedPreferences("tabs", Context.MODE_PRIVATE)
+
+/** The screen shown when the app was last used, also if it has been closed since. */
+private fun lastTab(context: Context): Tab {
+    val name = tabs(context).getString(LAST_TAB, null)
+    return Tab.entries.find { it.name == name } ?: Tab.HOME
+}
+
+/** [notified] asks for the home screen, and [wentHome] says it has been shown. */
 @Composable
-fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
+fun App(
+    store: LedgerStore,
+    clock: () -> Instant = Instant::now,
+    notified: Boolean = false,
+    wentHome: () -> Unit = {},
+) {
+    val context = LocalContext.current
     var ledger by remember { mutableStateOf(store.load()) }
     var now by remember { mutableStateOf(clock()) }
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var tab by rememberSaveable { mutableStateOf(if (notified) Tab.HOME else lastTab(context)) }
     var applying by rememberSaveable { mutableStateOf<Int?>(null) }
     var usingStamp by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -100,7 +118,6 @@ fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
         onDispose { stop() }
     }
 
-    val context = LocalContext.current
     var noticing by remember { mutableStateOf(noticing(context)) }
 
     var countingScreenTime by remember { mutableStateOf(maySeeUsage(context)) }
@@ -128,6 +145,22 @@ fun App(store: LedgerStore, clock: () -> Instant = Instant::now) {
             }
         }
     }
+
+    // A tap on a notification leaves whatever was open for the home screen.
+    LaunchedEffect(notified) {
+        if (notified) {
+            tab = Tab.HOME
+            torn = null
+            applying = null
+            usingStamp = false
+            deleting = null
+            starting = null
+            givingUp = false
+            wentHome()
+        }
+    }
+
+    LaunchedEffect(tab) { tabs(context).edit().putString(LAST_TAB, tab.name).apply() }
 
     LaunchedEffect(verdict) {
         verdict?.let {
