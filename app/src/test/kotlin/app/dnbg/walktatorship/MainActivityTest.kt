@@ -564,4 +564,53 @@ class MainActivityTest {
         assertEquals(listOf(Stamp.PERMIT), ledger.stamps)
         assertEquals(ledger, LedgerStore(compose.activity).load())
     }
+
+    /** Sets up all that blocking needs. */
+    private fun canBlock() {
+        val context = compose.activity
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        shadowOf(context.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        Settings.Secure.putString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ComponentName(context, BlockService::class.java).flattenToString(),
+        )
+        compose.mainClock.advanceTimeBy(1500)
+    }
+
+    private fun toSacrifice() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("sacrifice"))
+    }
+
+    @Test
+    fun aSacrificeIsOnlyTakenWhenAppsCanBeBlocked() {
+        toSacrifice()
+
+        compose.onNodeWithText(text(R.string.sacrifice_unenforced)).assertExists()
+        compose.onNodeWithTag("give").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSacrificeTakesTheMinutesAndTheRationsForAWhile() {
+        canBlock()
+        toSacrifice()
+        compose.onNodeWithTag("length").assertTextEquals("1 hour")
+        compose.onNodeWithTag("more").performScrollTo().performClick()
+        compose.onNodeWithTag("length").assertTextEquals("2 hours")
+
+        compose.onNodeWithTag("give").performScrollTo().performClick()
+        compose.onNodeWithText("Sacrifice 2 hours?").assertExists()
+        confirm()
+
+        assertEquals(0, ledger().balance(Instant.now()))
+        compose.onNodeWithText("60 minutes are kept for you.", substring = true).assertExists()
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
+        compose.onNodeWithTag("use").assertIsNotEnabled()
+        open(Tab.HOME)
+        balanceIs(0)
+        compose.onNodeWithTag("sacrificed").assertExists()
+        assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
+    }
 }

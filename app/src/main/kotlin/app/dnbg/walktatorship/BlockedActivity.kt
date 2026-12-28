@@ -21,19 +21,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
+import app.dnbg.walktatorship.counting.sacrificing
 import java.time.Instant
+import kotlinx.coroutines.delay
 
 /** What comes up over a blocked app. */
 class BlockedActivity : ComponentActivity() {
@@ -102,7 +106,18 @@ private fun Blocked(
         val stop = store.watch { ledger = store.load() }
         onDispose { stop() }
     }
-    val left = ledger.balance(Instant.now())
+    // A sacrifice ends with nothing saved to say so.
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            now = Instant.now()
+        }
+    }
+    // A ledger saved after the last tick is read as of when it was saved.
+    val at = remember(ledger, now) { Instant.now() }
+    val left = ledger.balance(at)
+    val sacrifice = ledger.sacrificing(at)
     // Back would only return to the blocked app.
     BackHandler(left == 0, goHome)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -131,24 +146,26 @@ private fun Blocked(
                     MainButton(stringResource(R.string.done), button, act = done)
                 } else {
                     Text(
-                        stringResource(R.string.not_in_order),
+                        stringResource(if (sacrifice == null) R.string.not_in_order else R.string.sacrifice_noted),
                         button,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center,
                     )
                     DoubleRule()
+                    val until = sacrifice?.let { dayAndTime(LocalContext.current, it.until, at) }
                     Text(
-                        if (app == null) {
-                            stringResource(R.string.app_blocked)
-                        } else {
-                            stringResource(R.string.named_blocked, app)
+                        when {
+                            until != null && app != null -> stringResource(R.string.named_sacrificed, app, until)
+                            until != null -> stringResource(R.string.app_sacrificed, until)
+                            app != null -> stringResource(R.string.named_blocked, app)
+                            else -> stringResource(R.string.app_blocked)
                         },
                         style = MaterialTheme.typography.bodyLarge.typed(),
                     )
-                    Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
+                    if (sacrifice == null) Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
                     MainButton(stringResource(R.string.go_home), button, act = goHome)
-                    if (ledger.stamps.isNotEmpty()) {
+                    if (ledger.stamps.isNotEmpty() && sacrifice == null) {
                         SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
                         Text(
                             pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),

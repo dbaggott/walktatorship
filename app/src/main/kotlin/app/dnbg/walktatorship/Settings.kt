@@ -45,7 +45,7 @@ import java.time.Instant
 
 /** How times are written, light or dark, the apps that use no minutes, and the app's version. */
 @Composable
-fun Settings(store: LedgerStore, balance: Int) {
+fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -152,7 +152,7 @@ fun Settings(store: LedgerStore, balance: Int) {
             }
         }
     }
-    if (refused && !mayAdd) ExemptionDenied(balance) { refused = false }
+    if (refused && !mayAdd) ExemptionDenied(balance, sacrificedUntil) { refused = false }
     free.find { it.id == removing }?.let { app ->
         AskDialog(
             title = stringResource(R.string.remove_title, app.name),
@@ -177,14 +177,19 @@ private fun Version() {
 
 /** Why an app can't be added now. */
 @Composable
-private fun ExemptionDenied(balance: Int, close: () -> Unit) {
+private fun ExemptionDenied(balance: Int, sacrificedUntil: Instant?, close: () -> Unit) {
     PaperDialog(
         stringResource(R.string.exemption_title),
         close,
         buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
     ) {
-        Text(stringResource(R.string.exemption_text, MINUTES_TO_ADD_APPS, balance), Modifier.testTag("addLocked"))
-        Text(stringResource(R.string.exemption_walk))
+        if (sacrificedUntil == null) {
+            Text(stringResource(R.string.exemption_text, MINUTES_TO_ADD_APPS, balance), Modifier.testTag("addLocked"))
+            Text(stringResource(R.string.exemption_walk))
+        } else {
+            val until = dayAndTime(LocalContext.current, sacrificedUntil, Instant.now())
+            Text(stringResource(R.string.exemption_sacrifice, until), Modifier.testTag("addLocked"))
+        }
         RubberStamp(
             stringResource(R.string.denied),
             MaterialTheme.colorScheme.error,

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.permit
+import app.dnbg.walktatorship.counting.sacrificing
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -65,6 +66,13 @@ fun Home(
             Form(card, spacing = 14.dp) {
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
                 Balance(ledger.balance(now), rank(ledger.permit))
+                ledger.sacrificing(now)?.let {
+                    Text(
+                        sacrificeStands(ledger, it.until, now),
+                        Modifier.testTag("sacrificed"),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 DoubleRule()
                 WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
             }
