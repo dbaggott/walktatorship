@@ -109,11 +109,36 @@ class MainActivityTest {
     fun opensWithPermitOneAnHourAndAStamp() {
         compose.onNodeWithText("The Walktatorship").assertIsDisplayed()
         balanceIs(60)
-        compose.onNodeWithText("1 stamp").assertDoesNotExist()
+        compose.onNodeWithText("1 ration").assertDoesNotExist()
         scrollTo("goals")
-        compose.onNodeWithText("Application for permit 2").assertExists()
+        compose.onNodeWithText("Application: Resident").assertExists()
         compose.onNodeWithText("In the last 7 days, the bearer has completed:").assertExists()
-        sheetHas("1 stamp")
+        sheetHas("1 ration")
+    }
+
+    @Test
+    fun theRankHeldIsNamedBesideTheMinutesAndItsLineOnlyOnTheRanks() {
+        holding(3)
+        compose.onNodeWithTag("rank").assertTextEquals("Citizen")
+        compose.onNodeWithText("Entitled to standard rations.").assertDoesNotExist()
+
+        open(Tab.PERMITS)
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 3"))
+
+        compose.onNodeWithText("Entitled to standard rations.").assertExists()
+        compose.onNodeWithText(text(R.string.current_rank)).assertExists()
+    }
+
+    @Test
+    fun aWalkThatWasTooShortDoesNotShowAsProgress() {
+        holding(1)
+        walk(8)
+        scrollTo("goals")
+        compose.onNodeWithText("0 of 1").assertExists()
+
+        walk(10, daysAgo = 1)
+
+        compose.onNodeWithText("1 of 1").assertExists()
     }
 
     @Test
@@ -123,23 +148,23 @@ class MainActivityTest {
         confirm()
         compose.onNodeWithTag("green stamp").assertDoesNotExist()
         compose.onNodeWithTag("use").assertIsNotEnabled()
-        compose.onNodeWithTag("sheet").assertContentDescriptionEquals("0 stamps")
+        compose.onNodeWithTag("sheet").assertContentDescriptionEquals("0 rations")
         open(Tab.HOME)
         balanceIs(90)
     }
 
     @Test
-    fun theDeclarationSaysWhichPermitAndCanBeWithdrawn() {
+    fun theAffidavitSaysWhatIsAttestedAndCanBeWithdrawn() {
         holding(3)
         scrollTo("goals")
         compose.onNodeWithTag("apply").performScrollTo().performClick()
-        compose.onNodeWithText("Declaration for permit 4").assertExists()
+        compose.onNodeWithText("Affidavit").assertExists()
         compose.onNodeWithText("only 2 minutes of screen time for every minute walked", substring = true)
             .assertExists()
 
         tap(R.string.withdraw)
 
-        compose.onNodeWithText("Declaration for permit 4").assertDoesNotExist()
+        compose.onNodeWithText("Affidavit").assertDoesNotExist()
         compose.onNodeWithTag("verdict").assertDoesNotExist()
         assertNull(ledger().denied)
     }
@@ -162,7 +187,7 @@ class MainActivityTest {
         compose.mainClock.advanceTimeBy(5000)
         compose.mainClock.autoAdvance = true
         compose.onNodeWithTag("verdict").assertDoesNotExist()
-        compose.onNodeWithText("Application for permit 2").assertExists()
+        compose.onNodeWithText("Application: Resident").assertExists()
         assertEquals(2, ledger().denied)
         compose.activityRule.scenario.recreate()
         open(Tab.PERMITS)
@@ -181,13 +206,13 @@ class MainActivityTest {
         compose.mainClock.advanceTimeBy(5000)
         balanceIs(220)
         scrollTo("goals")
-        compose.onNodeWithText("Application for permit 3").assertExists()
+        compose.onNodeWithText("Application: Citizen").assertExists()
         compose.onNodeWithTag("verdict").assertDoesNotExist()
         compose.onNodeWithTag("flying").assertDoesNotExist()
-        sheetHas("2 stamps")
+        sheetHas("2 rations")
         open(Tab.PERMITS)
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
-        compose.onNodeWithText(text(R.string.in_force)).assertExists()
+        compose.onNodeWithText(text(R.string.current_rank)).assertExists()
         compose.onNodeWithText("DENIED").assertDoesNotExist()
     }
 
@@ -213,7 +238,7 @@ class MainActivityTest {
         scrollTo("standing")
         compose.onNodeWithContentDescription("Day 1, today").assertExists()
         compose.onNodeWithContentDescription("Day 7, ahead").assertExists()
-        compose.onNodeWithText("Gives 3 stamps.").assertExists()
+        compose.onNodeWithText("Gives 3 rations.").assertExists()
         compose.onNodeWithText(text(R.string.give_up)).assertDoesNotExist()
 
         open(Tab.STAMPS)

@@ -1,0 +1,2 @@
+- Permits are now ranks, from Subject to Hero of the People, each with a lapel pin of its own, and ration stamps are now rations. You keep your rank, walks, minutes and rations.
+- The dark theme is now dark green with cream text and brass, and the number of minutes is in a stencil font.

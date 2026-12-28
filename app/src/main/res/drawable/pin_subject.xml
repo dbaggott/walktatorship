@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dull tin disc with one footprint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:strokeColor="#70756E"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#B9BDB6"
+        android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
+    <path
+        android:strokeColor="#70756E"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#D5D7D0"
+        android:pathData="M6.50,24.00a17.5,17.5 0,1 0,35 0a17.5,17.5 0,1 0,-35 0z" />
+    <path
+        android:fillColor="#3D413B"
+        android:pathData="M20.4,21.5c0,-4 1.5,-7 3.6,-7s3.6,3 3.6,7c0,2.4 -0.7,3.6 -0.9,5.4h-5.4c-0.2,-1.8 -0.9,-3 -0.9,-5.4zM21.4,28.1h5.2v1a2.6,2.6 0,0 1,-5.2 0z" />
+</vector>
