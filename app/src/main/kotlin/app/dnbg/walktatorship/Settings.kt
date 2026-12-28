@@ -8,13 +8,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,8 +33,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,52 +78,72 @@ fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -
     }
 
     BackHandler(onBack = back)
-    LazyColumn(
-        Modifier.fillMaxSize().safeDrawingPadding().testTag("settings"),
-        contentPadding = PaddingValues(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Column {
-                TextButton(back) { Text(stringResource(R.string.back)) }
-                Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
-            }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), act = back)
         }
-        item {
-            val rate = rules.screenMinutesPerMinuteWalked
-            val hours = rules.hoursToUse
-            Column(Modifier.padding(top = 16.dp)) {
-                Text(stringResource(R.string.walking), style = MaterialTheme.typography.titleMedium)
-                Setting(stringResource(R.string.rate_label), pluralStringResource(R.plurals.minutes, rate, rate))
-                Setting(stringResource(R.string.lasts_label), pluralStringResource(R.plurals.hours, hours, hours))
-                TextButton(changeNumbers) { Text(stringResource(R.string.change_numbers)) }
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("settings"),
+            contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
+        ) {
+            item {
+                Text(
+                    stringResource(R.string.settings),
+                    Modifier.padding(start = 4.dp),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
             }
-        }
-        item {
-            Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.free_apps), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.always_free), style = MaterialTheme.typography.bodyMedium)
-                Button({ adding = true }, enabled = mayAdd) { Text(stringResource(R.string.add_app)) }
-                if (!mayAdd) {
+            item { Heading(stringResource(R.string.walking)) }
+            item {
+                val rate = rules.screenMinutesPerMinuteWalked
+                val hours = rules.hoursToUse
+                Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
+                        Setting(stringResource(R.string.rate_label), pluralStringResource(R.plurals.minutes, rate, rate))
+                        HorizontalDivider()
+                        Setting(stringResource(R.string.lasts_label), pluralStringResource(R.plurals.hours, hours, hours))
+                        FilledTonalButton(changeNumbers, Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                            Text(stringResource(R.string.change_numbers))
+                        }
+                    }
+                }
+            }
+            item { Heading(stringResource(R.string.free_apps)) }
+            item {
+                Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
                     Text(
-                        stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
-                        Modifier.testTag("addLocked"),
+                        stringResource(R.string.always_free),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Button({ adding = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = mayAdd) {
+                        Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
+                        Text(stringResource(R.string.add_app))
+                    }
+                    if (!mayAdd) {
+                        Text(
+                            stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
+                            Modifier.testTag("addLocked"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-        }
-        items(free, key = { it.id }) { app ->
-            Column {
-                HorizontalDivider()
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            itemsIndexed(free, key = { _, app -> app.id }) { index, app ->
+                Row(
+                    Modifier.listRow(index, free.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(app.name, Modifier.weight(1f))
-                    TextButton(
-                        // Ask first when it couldn't be added back right away.
-                        { if (mayAdd) change { it.remove(app.id) } else removing = app.id },
+                    IconAction(
+                        R.drawable.ic_delete,
+                        stringResource(R.string.remove_app, app.name),
                         Modifier.testTag("remove ${app.id}"),
-                    ) { Text(stringResource(R.string.remove)) }
+                    ) {
+                        // Ask first when it couldn't be added back right away.
+                        if (mayAdd) change { it.remove(app.id) } else removing = app.id
+                    }
                 }
             }
         }
@@ -127,7 +156,11 @@ fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -
             text = {
                 LazyColumn {
                     items(using, key = { it.id }) { app ->
-                        Text(app.name, Modifier.fillMaxWidth().clickable { add(app.id) }.padding(vertical = 14.dp))
+                        Text(
+                            app.name,
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { add(app.id) }
+                                .padding(horizontal = 8.dp, vertical = 14.dp),
+                        )
                     }
                 }
             },
@@ -140,13 +173,10 @@ fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -
             title = { Text(stringResource(R.string.remove_title, app.name)) },
             text = { Text(stringResource(R.string.remove_text, MINUTES_TO_ADD_APPS)) },
             confirmButton = {
-                TextButton(
-                    {
-                        change { it.remove(app.id) }
-                        removing = null
-                    },
-                    Modifier.testTag("confirm"),
-                ) { Text(stringResource(R.string.remove)) }
+                ConfirmButton(stringResource(R.string.remove), Modifier.testTag("confirm"), destructive = true) {
+                    change { it.remove(app.id) }
+                    removing = null
+                }
             },
             dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
         )
@@ -154,9 +184,18 @@ fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -
 }
 
 @Composable
+private fun Heading(text: String) {
+    Text(
+        text,
+        Modifier.padding(start = 4.dp, top = 28.dp, bottom = 12.dp),
+        style = MaterialTheme.typography.titleLarge,
+    )
+}
+
+@Composable
 private fun Setting(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Text(value)
+        Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
     }
 }

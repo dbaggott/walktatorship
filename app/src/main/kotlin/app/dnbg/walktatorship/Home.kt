@@ -1,6 +1,7 @@
 package app.dnbg.walktatorship
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,11 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,58 +90,49 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
 
     if (inSettings) {
         Settings(store, ledger.rules, ledger.balance(now), { changingNumbers = true }) { inSettings = false }
-    } else LazyColumn(
-        Modifier.fillMaxSize().safeDrawingPadding().testTag("home"),
-        contentPadding = PaddingValues(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (noticing != Noticing.ON) {
-            item { NoticingCard(noticing) }
+    } else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.End) {
+            IconAction(R.drawable.ic_settings, stringResource(R.string.settings)) { inSettings = true }
         }
-        if (!countingScreenTime) {
-            item { NotCountingCard() }
-        }
-        // Last, as at zero it blocks the settings that the others lead to.
-        val othersDone = noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF
-        if (othersDone && countingScreenTime && !blocking) {
-            item { NotBlockingCard() }
-        }
-        item { Balance(ledger, now) }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Meter(ledger.balance(now))
+        val newestFirst = ledger.shownWalks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("home"),
+            contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
+        ) {
+            val card = Modifier.padding(bottom = 16.dp)
+            if (noticing != Noticing.ON) {
+                item { Box(card) { NoticingCard(noticing) } }
+            }
+            if (!countingScreenTime) {
+                item { Box(card) { NotCountingCard() } }
+            }
+            // Last, as at zero it blocks the settings that the others lead to.
+            val othersDone = noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF
+            if (othersDone && countingScreenTime && !blocking) {
+                item { Box(card) { NotBlockingCard() } }
+            }
+            item { Balance(ledger, now) }
+            item {
                 // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.
                 val minute = now.truncatedTo(ChronoUnit.MINUTES)
-                WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
+                Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+                    Box(Modifier.padding(16.dp)) {
+                        WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
+                    }
+                }
             }
-        }
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val rate = ledger.rules.screenMinutesPerMinuteWalked
-                val hours = ledger.rules.hoursToUse
-                Text(
-                    stringResource(
-                        R.string.rules,
-                        pluralStringResource(R.plurals.minutes, rate, rate),
-                        pluralStringResource(R.plurals.hours, hours, hours),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
-                TextButton({ inSettings = true }) { Text(stringResource(R.string.settings)) }
+            if (newestFirst.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.walks),
+                        Modifier.fillMaxWidth().padding(start = 4.dp, top = 28.dp, bottom = 12.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                itemsIndexed(newestFirst, key = { _, walk -> walk.id }) { index, walk ->
+                    WalkRow(walk, now, Modifier.listRow(index, newestFirst.size)) { deleting = walk.id }
+                }
             }
-        }
-        if (ledger.shownWalks.isNotEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.walks),
-                    Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            val newestFirst = ledger.shownWalks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
-            items(newestFirst, key = { it.id }) { walk -> WalkRow(walk, now) { deleting = walk.id } }
         }
     }
 
@@ -159,63 +152,85 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
 private fun Balance(ledger: Ledger, now: Instant) {
     val context = LocalContext.current
     val balance = ledger.balance(now)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$balance", Modifier.testTag("balance"), style = MaterialTheme.typography.displayLarge)
+    Column(Modifier.fillMaxWidth().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "$balance",
+            Modifier.testTag("balance"),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.displayLarge,
+        )
         Text(
             pluralStringResource(R.plurals.minutes_of_screen_time, balance),
             style = MaterialTheme.typography.titleMedium,
         )
         val next = ledger.nextToRunOut(now)
-        Text(
-            if (next == null) {
-                stringResource(R.string.tagline)
-            } else {
-                pluralStringResource(
-                    R.plurals.run_out_next,
-                    next.minutes,
-                    next.minutes,
-                    dayAndTime(context, next.at, now),
-                    timeUntil(context, next.at, now),
-                )
-            },
-            Modifier.padding(top = 16.dp).testTag("next"),
-            textAlign = TextAlign.Center,
-        )
+        Surface(
+            Modifier.padding(top = 20.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Text(
+                if (next == null) {
+                    stringResource(R.string.tagline)
+                } else {
+                    pluralStringResource(
+                        R.plurals.run_out_next,
+                        next.minutes,
+                        next.minutes,
+                        dayAndTime(context, next.at, now),
+                        timeUntil(context, next.at, now),
+                    )
+                },
+                Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("next"),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
 @Composable
-private fun WalkRow(walk: Walk, now: Instant, delete: () -> Unit) {
+private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> Unit) {
     val context = LocalContext.current
-    Column {
-        HorizontalDivider()
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (walk.isGoingOn(now)) {
-                        stringResource(R.string.walk_going_on, walk.walkedMinutes)
-                    } else {
-                        stringResource(R.string.walk_title, walk.walkedMinutes, dayAndTime(context, walk.endedAt, now))
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    when {
-                        walk.used == walk.earned -> stringResource(R.string.walk_used_up, walk.earned)
-                        walk.hasRunOut(now) ->
-                            stringResource(R.string.walk_run_out, walk.earned - walk.used, walk.earned)
-                        else -> stringResource(
-                            R.string.walk_left,
-                            walk.left(now),
-                            walk.earned,
-                            dayAndTime(context, walk.runsOutAt, now),
-                        )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(delete) { Text(stringResource(R.string.delete)) }
+    val goingOn = walk.isGoingOn(now)
+    val ended = dayAndTime(context, walk.endedAt, now)
+    Row(
+        modifier.padding(start = 20.dp, top = 14.dp, end = 8.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (goingOn) {
+                    stringResource(R.string.walk_going_on, walk.walkedMinutes)
+                } else {
+                    stringResource(R.string.walk_title, walk.walkedMinutes, ended)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                when {
+                    walk.used == walk.earned -> stringResource(R.string.walk_used_up, walk.earned)
+                    walk.hasRunOut(now) ->
+                        stringResource(R.string.walk_run_out, walk.earned - walk.used, walk.earned)
+                    else -> stringResource(
+                        R.string.walk_left,
+                        walk.left(now),
+                        walk.earned,
+                        dayAndTime(context, walk.runsOutAt, now),
+                    )
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        IconAction(
+            R.drawable.ic_delete,
+            if (goingOn) {
+                stringResource(R.string.delete_walk_going_on, walk.walkedMinutes)
+            } else {
+                stringResource(R.string.delete_walk, walk.walkedMinutes, ended)
+            },
+            act = delete,
+        )
     }
 }

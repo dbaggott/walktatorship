@@ -11,11 +11,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -92,27 +96,52 @@ private fun Blocked(store: LedgerStore, app: String?, goHome: () -> Unit, openAp
     // Back would only return to the blocked app.
     BackHandler(left == 0, goHome)
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(32.dp),
+        Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
-        Text("$left", style = MaterialTheme.typography.displayLarge)
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+            // The footprints of the app.
+            Icon(
+                painterResource(R.drawable.ic_walk),
+                null,
+                Modifier.padding(20.dp).size(48.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Text(
+            "$left",
+            Modifier.padding(top = 24.dp),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.displayLarge,
+        )
         Text(
             pluralStringResource(R.plurals.minutes_of_screen_time, left),
             style = MaterialTheme.typography.titleMedium,
         )
+        val button = Modifier.fillMaxWidth()
         if (left > 0) {
-            Text(stringResource(R.string.earned_again), textAlign = TextAlign.Center)
-            Button(done) { Text(stringResource(R.string.done)) }
+            Text(
+                stringResource(R.string.earned_again),
+                Modifier.padding(top = 32.dp, bottom = 40.dp),
+                textAlign = TextAlign.Center,
+            )
+            MainButton(stringResource(R.string.done), button, done)
         } else {
             Text(
                 if (app == null) stringResource(R.string.app_blocked) else stringResource(R.string.named_blocked, app),
-                style = MaterialTheme.typography.headlineSmall,
+                Modifier.padding(top = 32.dp),
+                style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
             )
-            Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK), textAlign = TextAlign.Center)
-            Button(goHome) { Text(stringResource(R.string.go_home)) }
-            TextButton(openApp) { Text(stringResource(R.string.open_app)) }
+            Text(
+                stringResource(R.string.walk_to_earn, SHORTEST_WALK),
+                Modifier.padding(top = 12.dp, bottom = 40.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            MainButton(stringResource(R.string.go_home), button, goHome)
+            TextButton(openApp, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.open_app)) }
         }
     }
 }

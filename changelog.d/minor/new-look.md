@@ -1,0 +1,1 @@
+- A new look on every screen, in light and dark. Settings open from a gear in the top corner, and walks and apps are removed with a trash icon. The main screen no longer has the meter that stopped at 2 hours, or the line about how minutes are earned.

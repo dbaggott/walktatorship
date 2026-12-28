@@ -9,12 +9,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Process
 import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Happened
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.ScreenEvent
@@ -117,13 +110,10 @@ private fun events(context: Context, from: Instant, to: Instant): List<ScreenEve
 @Composable
 fun NotCountingCard() {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth().testTag("notCounting")) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.not_counting), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.why_usage), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.how_usage), style = MaterialTheme.typography.bodyMedium)
-            Button({ openUsageSettings(context) }) { Text(stringResource(R.string.open_settings)) }
-        }
+    AskCard(stringResource(R.string.not_counting), Modifier.testTag("notCounting")) {
+        Text(stringResource(R.string.why_usage), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.how_usage), style = MaterialTheme.typography.bodyMedium)
+        MainButton(stringResource(R.string.open_settings)) { openUsageSettings(context) }
     }
 }
 

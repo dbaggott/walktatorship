@@ -9,16 +9,17 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,11 +45,7 @@ class MainActivityTest {
 
     private fun tap(id: Int) = compose.onNodeWithText(text(id)).performClick()
 
-    /** Taps what may be further down than a small screen shows. */
-    private fun scrollAndTap(id: Int) {
-        compose.onNodeWithTag("home").performScrollToNode(hasText(text(id)))
-        tap(id)
-    }
+    private fun openSettings() = compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
 
     private fun scrollTo(tag: String) = compose.onNodeWithTag("home").performScrollToNode(hasTestTag(tag))
 
@@ -68,15 +65,9 @@ class MainActivityTest {
         compose.onNodeWithTag("balance").assertTextEquals("$minutes")
     }
 
-    private fun meterIs(full: Float) {
-        scrollTo("meter")
-        compose.onNodeWithTag("meter").assertRangeInfoEquals(ProgressBarRangeInfo(full, 0f..1f))
-    }
-
     @Test
     fun opensWithNothingToUse() {
         balanceIs(0)
-        meterIs(0f)
         scrollTo("timeline")
         compose.onNodeWithText(text(R.string.timeline_empty)).assertExists()
         scrollTo("next")
@@ -87,7 +78,6 @@ class MainActivityTest {
     fun aNoticedWalkShowsUpAndCanBeUsedAndDeleted() {
         walk(30)
         balanceIs(60)
-        meterIs(0.5f)
         compose.onNodeWithText(text(R.string.timeline_empty)).assertDoesNotExist()
         scrollTo("next")
         compose.onNodeWithTag("next").assertTextContains("60 minutes run out next", substring = true)
@@ -95,12 +85,13 @@ class MainActivityTest {
         LedgerStore(compose.activity).update { it.use(25, Instant.now()) }
         compose.waitForIdle()
         balanceIs(35)
-        meterIs(35 / 120f)
 
-        scrollAndTap(R.string.delete)
+        val delete = hasContentDescription("Delete the 30 min walk, ended", substring = true)
+        compose.onNodeWithTag("home").performScrollToNode(delete)
+        compose.onNode(delete).performClick()
         confirm()
         balanceIs(0)
-        compose.onNodeWithText(text(R.string.delete)).assertDoesNotExist()
+        compose.onNode(delete).assertDoesNotExist()
         assertEquals(true, LedgerStore(compose.activity).load().walks.single().deleted)
     }
 
@@ -181,7 +172,7 @@ class MainActivityTest {
     fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
         install("some.game")
         walk(30)
-        scrollAndTap(R.string.settings)
+        openSettings()
 
         scrollSettingsTo(hasTestTag("addLocked"))
         compose.onNodeWithText(text(R.string.add_app)).assertIsNotEnabled()
@@ -193,14 +184,14 @@ class MainActivityTest {
 
         assertEquals(false, usesMinutes(compose.activity)("some.game"))
         scrollSettingsTo(hasTestTag("remove some.game"))
-        compose.onNodeWithTag("remove some.game").performClick()
+        compose.onNodeWithTag("remove some.game").assertContentDescriptionEquals("Remove some.game").performClick()
         assertEquals(true, usesMinutes(compose.activity)("some.game"))
     }
 
     @Test
     fun removingAnAppThatCouldNotBeAddedBackAsksFirst() {
         install("org.thoughtcrime.securesms")
-        scrollAndTap(R.string.settings)
+        openSettings()
         scrollSettingsTo(hasTestTag("remove org.thoughtcrime.securesms"))
         compose.onNodeWithTag("remove org.thoughtcrime.securesms").performClick()
         assertEquals(false, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
@@ -212,7 +203,7 @@ class MainActivityTest {
 
     @Test
     fun everythingIsStillThereAfterTheAppIsOpenedAgain() {
-        scrollAndTap(R.string.settings)
+        openSettings()
         tap(R.string.change_numbers)
         compose.onNodeWithTag("rate").performTextReplacement("3")
         compose.onNodeWithTag("hours").performTextReplacement("24")
@@ -223,7 +214,7 @@ class MainActivityTest {
         compose.activityRule.scenario.recreate()
 
         // It opens on the settings again.
-        tap(R.string.back)
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         balanceIs(30)
         assertEquals(3, saved.rules.screenMinutesPerMinuteWalked)
         assertEquals(24, saved.rules.hoursToUse)

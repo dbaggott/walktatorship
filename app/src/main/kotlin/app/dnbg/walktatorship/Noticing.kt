@@ -10,12 +10,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 
 /** Whether walks are noticed, and if not or not fully, what is in the way. */
 enum class Noticing { ON, NO_STEP_COUNTER, NOT_ASKED, REFUSED, NOTIFICATIONS_NOT_ASKED, NOTIFICATIONS_OFF }
@@ -61,28 +54,25 @@ fun NoticingCard(noticing: Noticing) {
         Noticing.NOTIFICATIONS_NOT_ASKED, Noticing.NOTIFICATIONS_OFF ->
             R.string.notifications_off_title to R.string.notifications_off
     }
-    Card(Modifier.fillMaxWidth().testTag("noticing")) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
-            when (noticing) {
-                Noticing.NOT_ASKED, Noticing.NOTIFICATIONS_NOT_ASKED -> Button({
-                    val permissions = buildList {
-                        add(Manifest.permission.ACTIVITY_RECOGNITION)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            add(Manifest.permission.POST_NOTIFICATIONS)
-                        }
+    AskCard(stringResource(title), Modifier.testTag("noticing")) {
+        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+        when (noticing) {
+            Noticing.NOT_ASKED, Noticing.NOTIFICATIONS_NOT_ASKED -> MainButton(stringResource(R.string.allow), act = {
+                val permissions = buildList {
+                    add(Manifest.permission.ACTIVITY_RECOGNITION)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        add(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    ask.launch(permissions.toTypedArray())
-                }) { Text(stringResource(R.string.allow)) }
+                }
+                ask.launch(permissions.toTypedArray())
+            })
 
-                Noticing.REFUSED, Noticing.NOTIFICATIONS_OFF -> Button({
-                    val app = Uri.fromParts("package", context.packageName, null)
-                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
-                }) { Text(stringResource(R.string.open_settings)) }
+            Noticing.REFUSED, Noticing.NOTIFICATIONS_OFF -> MainButton(stringResource(R.string.open_settings), act = {
+                val app = Uri.fromParts("package", context.packageName, null)
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+            })
 
-                else -> {}
-            }
+            else -> {}
         }
     }
 }
