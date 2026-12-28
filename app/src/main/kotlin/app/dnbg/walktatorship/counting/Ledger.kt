@@ -66,7 +66,9 @@ data class Ledger(
      */
     fun start(now: Instant): Ledger {
         if (levelsSince.isNotEmpty()) return this
-        val started = copy(levelsSince = listOf(now), coupons = coupons + 1)
+        // On a whole minute, so that a walk begun in this one counts for level 1.
+        val since = now.truncatedTo(ChronoUnit.MINUTES)
+        val started = copy(levelsSince = listOf(since), coupons = coupons + 1)
         return started.give(STARTING_MINUTES, Source.START, now)
     }
 

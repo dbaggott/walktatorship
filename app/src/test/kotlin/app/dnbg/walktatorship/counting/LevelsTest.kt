@@ -229,4 +229,19 @@ class LevelsTest {
         assertEquals(30, ledger.newest().earned)
         assertEquals(30, ledger.walk(30, day = 1, minute = 10).newest().earned)
     }
+
+    @Test
+    fun aWalkBegunInTheMinuteAChallengeIsGivenUpHasTheLevelsNumbers() {
+        val press = at(1).plusSeconds(10)
+        val half = top().takeOn(Challenge.HALF_PAY, start).giveUp(press)
+        assertEquals(60, half.walk(60, day = 1, minute = 0).newest().earned)
+        val today = top().takeOn(Challenge.USE_IT_TODAY, start).giveUp(press)
+        assertEquals(Duration.ofDays(2), today.walk(60, day = 1, minute = 0).lasted())
+    }
+
+    @Test
+    fun aWalkBegunInTheMinuteAPersonStartsCountsTowardTheGoals() {
+        val ledger = Ledger().start(start.plusSeconds(10)).walk(10, day = 0, minute = 0)
+        assertEquals(Goals(1, 10, 10), ledger.progress(at(0, 30), zone))
+    }
 }
