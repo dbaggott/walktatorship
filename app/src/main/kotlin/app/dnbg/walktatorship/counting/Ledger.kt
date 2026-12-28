@@ -112,16 +112,21 @@ data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList(
     fun forgetDeleted(now: Instant): Ledger =
         copy(walks = walks.filterNot { it.deleted && it.endedAt < now - STEPS_KEPT })
 
-    /** Uses minutes, those that run out soonest first. */
-    fun use(minutes: Int, now: Instant): Ledger {
-        require(minutes in 1..balance(now)) { "Can't use $minutes of ${balance(now)} minutes" }
+    /**
+     * Uses minutes as of [at], those that run out soonest first. Screen time may
+     * be counted a while after it happened, so this takes only from walks that
+     * had started by then and hadn't run out. What is more than they have left
+     * is ignored: minutes are never owed.
+     */
+    fun use(minutes: Int, at: Instant): Ledger {
         var wanted = minutes
-        val taken = walks.sortedWith(compareBy({ it.runsOutAt }, { it.endedAt }, { it.id }))
+        val taken = walks.filter { (it.startedAt ?: it.endedAt) <= at }
+            .sortedWith(compareBy({ it.runsOutAt }, { it.endedAt }, { it.id }))
             .associate { walk ->
-                val take = minOf(wanted, walk.left(now))
+                val take = minOf(wanted, walk.left(at))
                 wanted -= take
                 walk.id to take
             }
-        return copy(walks = walks.map { it.copy(used = it.used + taken.getValue(it.id)) })
+        return copy(walks = walks.map { it.copy(used = it.used + (taken[it.id] ?: 0)) })
     }
 }

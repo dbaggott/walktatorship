@@ -26,6 +26,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Before the steps below, so that no walk pays for screen time from before it.
+        countScreenTime(this)
         // Also asks for the steps the phone hasn't reported yet.
         WalkService.start(this)
     }

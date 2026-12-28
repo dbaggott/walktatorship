@@ -1,11 +1,11 @@
 package app.dnbg.walktatorship
 
+import android.app.AppOpsManager
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import app.dnbg.walktatorship.counting.Stretch
 import java.time.Instant
@@ -75,8 +74,6 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.timeline_empty)).assertExists()
         scrollTo("next")
         compose.onNodeWithText(text(R.string.tagline)).assertIsDisplayed()
-        compose.onNodeWithTag("home").performScrollToNode(hasText(text(R.string.use_minutes)))
-        compose.onNodeWithText(text(R.string.use_minutes)).assertIsNotEnabled()
     }
 
     @Test
@@ -88,11 +85,8 @@ class MainActivityTest {
         scrollTo("next")
         compose.onNodeWithTag("next").assertTextContains("60 minutes run out next", substring = true)
 
-        scrollAndTap(R.string.use_minutes)
-        compose.onNodeWithTag("use").performTextInput("61")
-        compose.onNodeWithTag("confirm").assertIsNotEnabled()
-        compose.onNodeWithTag("use").performTextReplacement("25")
-        confirm()
+        LedgerStore(compose.activity).update { it.use(25, Instant.now()) }
+        compose.waitForIdle()
         balanceIs(35)
         meterIs(35 / 120f)
 
@@ -101,6 +95,20 @@ class MainActivityTest {
         balanceIs(0)
         compose.onNodeWithText(text(R.string.delete)).assertDoesNotExist()
         assertEquals(true, LedgerStore(compose.activity).load().walks.single().deleted)
+    }
+
+    @Test
+    fun withoutUsageAccessItSaysThatNothingIsCounted() {
+        // Robolectric allows it unless told otherwise.
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notCounting")
+        compose.onNodeWithText(text(R.string.not_counting)).assertIsDisplayed()
+
+        allowUsageAccess(compose.activity)
+        compose.mainClock.advanceTimeBy(1500)
+
+        compose.onNodeWithText(text(R.string.not_counting)).assertDoesNotExist()
     }
 
     @Test

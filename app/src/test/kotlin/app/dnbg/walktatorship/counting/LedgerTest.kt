@@ -4,7 +4,6 @@ import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class LedgerTest {
@@ -67,12 +66,18 @@ class LedgerTest {
     }
 
     @Test
-    fun noMoreThanThereIsCanBeUsed() {
-        val ledger = Ledger().walk(10)
-        assertThrows(IllegalArgumentException::class.java) { ledger.use(21, now) }
-        assertThrows(IllegalArgumentException::class.java) { ledger.use(0, now) }
-        assertThrows(IllegalArgumentException::class.java) { ledger.use(1, now + hours(48)) }
-        assertEquals(0, ledger.use(20, now).balance(now))
+    fun whatIsMoreThanThereIsIsIgnored() {
+        val ledger = Ledger().walk(10).use(21, now)
+        assertEquals(0, ledger.balance(now))
+        assertEquals(listOf(20), ledger.walks.map { it.used })
+        assertEquals(20, ledger.walk(10).balance(now))
+    }
+
+    @Test
+    fun useCountedLateTakesWhatThereWasThen() {
+        val ledger = Ledger().walk(10, ago = 47).walk(10)
+        // Two hours ago, before the newer walk and before the older one ran out.
+        assertEquals(listOf(5, 0), ledger.use(5, now - hours(2)).walks.map { it.used })
     }
 
     @Test
