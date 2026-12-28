@@ -3,9 +3,7 @@ package app.dnbg.walktatorship
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import app.dnbg.walktatorship.counting.callsForWarning
 import java.time.Instant
 
@@ -29,7 +27,6 @@ fun warnWhenLow(context: Context, now: Instant) {
         // High: it pops up over the app that is using the minutes.
         NotificationChannel(CHANNEL, context.getString(R.string.warning_channel), NotificationManager.IMPORTANCE_HIGH),
     )
-    val open = Intent(context, MainActivity::class.java)
     // Without the permission to show notifications, this does nothing.
     notifications.notify(
         WARNING,
@@ -40,7 +37,7 @@ fun warnWhenLow(context: Context, now: Instant) {
             .setContentText(
                 context.getString(if (blockingIsOn(context)) R.string.warning_blocks else R.string.warning_walk),
             )
-            .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(openFromNotification(context))
             .setAutoCancel(true)
             .build(),
     )
