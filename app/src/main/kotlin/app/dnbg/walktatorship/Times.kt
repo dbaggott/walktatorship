@@ -1,18 +1,32 @@
 package app.dnbg.walktatorship
 
 import android.content.Context
-import android.text.format.DateFormat
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // How times are written on the screen. The words are English, so the names of
-// days and months are too; 12 or 24 hours follows the phone.
+// days and months are too; 12 or 24 hours is what the settings say.
+
+private const val KEY = "24Hours"
+
+private fun preferences(context: Context) = context.getSharedPreferences("display", Context.MODE_PRIVATE)
+
+/** Whether times are written with 24 hours, rather than with AM and PM, as they are at first. */
+fun shows24Hours(context: Context): Boolean = preferences(context).getBoolean(KEY, false)
+
+fun show24Hours(context: Context, on: Boolean) = preferences(context).edit().putBoolean(KEY, on).apply()
 
 fun clockTime(context: Context, time: Instant): String =
-    format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", time)
+    format(if (shows24Hours(context)) "HH:mm" else "h:mm a", time)
+
+/** "7:50 – 8:12 AM", which says AM or PM once where it is the same for both. */
+fun timeSpan(context: Context, from: Instant, to: Instant): String {
+    val once = !shows24Hours(context) && format("a", from) == format("a", to)
+    val start = if (once) format("h:mm", from) else clockTime(context, from)
+    return context.getString(R.string.from_to, start, clockTime(context, to))
+}
 
 /** "today", "tomorrow", "yesterday" or a date. */
 fun day(context: Context, time: Instant, now: Instant): String {
@@ -29,18 +43,5 @@ fun day(context: Context, time: Instant, now: Instant): String {
 fun dayAndTime(context: Context, time: Instant, now: Instant): String =
     context.getString(R.string.day_and_time, day(context, time, now), clockTime(context, time))
 
-/** How long it is until [time], rounded up to the minute, or from two days on to the hour. */
-fun timeUntil(context: Context, time: Instant, now: Instant): String {
-    val minutes = (Duration.between(now, time).toMillis() + 59_999) / 60_000
-    val hours = (minutes + 59) / 60
-    return when {
-        hours > 48 && hours % 24 == 0L -> context.getString(R.string.in_whole_days, hours / 24)
-        hours > 48 -> context.getString(R.string.in_days, hours / 24, hours % 24)
-        minutes < 60 -> context.getString(R.string.in_minutes, minutes)
-        minutes % 60 == 0L -> context.getString(R.string.in_whole_hours, minutes / 60)
-        else -> context.getString(R.string.in_hours, minutes / 60, minutes % 60)
-    }
-}
-
 private fun format(pattern: String, time: Instant): String =
-    DateTimeFormatter.ofPattern(pattern, Locale.UK).withZone(ZoneId.systemDefault()).format(time)
+    DateTimeFormatter.ofPattern(pattern, Locale.US).withZone(ZoneId.systemDefault()).format(time)

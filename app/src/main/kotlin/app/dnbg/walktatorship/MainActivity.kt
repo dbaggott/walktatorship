@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         val store = LedgerStore(applicationContext)
         setContent {
             AppTheme {
-                Surface(Modifier.fillMaxSize()) { Home(store) }
+                Surface(Modifier.fillMaxSize()) { App(store) }
             }
         }
     }

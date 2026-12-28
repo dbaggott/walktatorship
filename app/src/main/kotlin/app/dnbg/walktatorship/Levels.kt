@@ -1,8 +1,11 @@
 package app.dnbg.walktatorship
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,8 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Attempt
@@ -43,6 +51,7 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Goals
 import app.dnbg.walktatorship.counting.LEVELS
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Level
 import app.dnbg.walktatorship.counting.Numbers
 import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.challengesAreOpen
@@ -57,8 +66,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-// The level and its goals on the main screen, the list of levels and
-// challenges, and the screen for having moved up.
+// What to aim for on the main screen, the levels screen, and the screen for
+// having moved up.
 
 /** What a minute earns: "4", or "1.5". */
 fun rate(halves: Int): String = if (halves % 2 == 0) "${halves / 2}" else "${halves / 2}.5"
@@ -151,6 +160,7 @@ private fun Standing(ledger: Ledger, attempt: Attempt, now: Instant) {
         minOf(ledger.walkedFor(attempt, now), challenge.minutes),
         challenge.minutes,
     )
+    if (challenge.daily) Days(ledger, attempt, part.number)
     Quiet(
         when {
             now >= attempt.until -> stringResource(R.string.last_steps)
@@ -164,43 +174,80 @@ private fun Standing(ledger: Ledger, attempt: Attempt, now: Instant) {
     )
 }
 
-/** The level, its goals and how far along they are. A tap leads to all the levels. */
+/**
+ * What to aim for: below the top level its goals, and at the top the challenges
+ * to pick from, or how the one that is going on stands.
+ */
 @Composable
-fun LevelCard(ledger: Ledger, now: Instant, seeAll: () -> Unit, moveUp: () -> Unit) {
+fun NextUp(ledger: Ledger, now: Instant, moveUp: () -> Unit, start: (Challenge) -> Unit) {
     val level = ledger.level
     val attempt = ledger.goingOn
-    val numbers = attempt?.challenge?.replacing(ledger.levelNumbers) ?: ledger.levelNumbers
+    val asked = LEVELS[level - 1].goals
+    val done = ledger.progress(now, ZoneId.systemDefault())
+    if (asked != null && done != null) {
+        NextCard(Modifier.testTag("goals")) {
+            Text(stringResource(R.string.to_reach, level + 1), style = MaterialTheme.typography.titleLarge)
+            GoalRows(done, asked)
+            if (ledger.mayMoveUp(now, ZoneId.systemDefault())) {
+                Text(stringResource(R.string.level_open, level + 1), style = MaterialTheme.typography.titleMedium)
+                Quiet(stringResource(R.string.level_open_text))
+                MainButton(stringResource(R.string.move_up, level + 1), Modifier.fillMaxWidth(), moveUp)
+            }
+        }
+    } else if (attempt != null) {
+        NextCard(Modifier.testTag("standing")) {
+            Text(title(attempt.challenge), style = MaterialTheme.typography.titleLarge)
+            Standing(ledger, attempt, now)
+            Quiet(gives(attempt.challenge))
+        }
+    } else {
+        Column(Modifier.testTag("pick")) {
+            Heading(stringResource(R.string.challenges), top = 4)
+            Challenge.entries.forEach { ChallengeCard(ledger, it, now, { start(it) }, {}) }
+        }
+    }
+}
+
+@Composable
+private fun NextCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
-        onClick = seeAll,
-        modifier = Modifier.fillMaxWidth().testTag("level"),
+        modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
-            Column {
-                Text(stringResource(R.string.level, level), style = MaterialTheme.typography.titleLarge)
-                Quiet(inShort(numbers))
-            }
-            val asked = LEVELS[level - 1].goals
-            val done = ledger.progress(now, ZoneId.systemDefault())
-            if (asked != null && done != null) {
-                GoalRows(done, asked)
-                if (ledger.mayMoveUp(now, ZoneId.systemDefault())) {
-                    Text(stringResource(R.string.level_open, level + 1), style = MaterialTheme.typography.titleMedium)
-                    val next = LEVELS[level].numbers
-                    Quiet(stringResource(R.string.level_open_text, rate(next.halvesPerMinute), lasting(next.lasts)))
-                    MainButton(stringResource(R.string.move_up, level + 1), Modifier.fillMaxWidth(), moveUp)
-                }
-            } else if (attempt != null) {
-                Text(title(attempt.challenge), style = MaterialTheme.typography.titleMedium)
-                Standing(ledger, attempt, now)
-            } else {
-                Quiet(stringResource(R.string.top_level))
-            }
-            Text(
-                stringResource(if (ledger.challengesAreOpen) R.string.see_challenges else R.string.see_levels),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+        Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp), content = content)
+    }
+}
+
+/** Each day of a daily challenge: those walked enough are checked, and today's is ringed. */
+@Composable
+private fun Days(ledger: Ledger, attempt: Attempt, today: Int) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        for (day in 1..attempt.challenge.days) {
+            val start = attempt.from + Duration.ofDays(day - 1L)
+            val met = ledger.walkedFor(attempt, start) >= attempt.challenge.minutes
+            val label = stringResource(
+                when {
+                    met -> R.string.day_done
+                    day == today -> R.string.day_today
+                    else -> R.string.day_ahead
+                },
+                day,
             )
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                Modifier.size(32.dp).testTag("day $day").clearAndSetSemantics { contentDescription = label },
+                shape = CircleShape,
+                color = if (met) colors.primary else colors.surfaceContainerHighest,
+                border = BorderStroke(2.dp, colors.primary).takeIf { day == today },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (met) {
+                        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
+                    } else {
+                        Text("$day", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
         }
     }
 }
@@ -228,7 +275,7 @@ fun OutcomeCard(attempt: Attempt, seen: () -> Unit) {
 
 /** The coupons there are, and the button to use one. */
 @Composable
-fun CouponCard(coupons: Int, use: () -> Unit) {
+private fun CouponCard(coupons: Int, use: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().testTag("coupons"),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
@@ -287,102 +334,102 @@ fun MovedUp(level: Int, save: () -> Unit, use: () -> Unit) {
     }
 }
 
-/** All the levels, and the challenges that the top one opens. */
+/** All the levels, the coupons, and the challenges that the top level opens. */
 @Composable
-fun AllLevels(ledger: Ledger, now: Instant, takeOn: (Challenge) -> Unit, giveUp: () -> Unit, back: () -> Unit) {
-    var starting by rememberSaveable { mutableStateOf<Challenge?>(null) }
-    var givingUp by rememberSaveable { mutableStateOf(false) }
+fun AllLevels(
+    ledger: Ledger,
+    now: Instant,
+    useCoupon: () -> Unit,
+    start: (Challenge) -> Unit,
+    giveUp: () -> Unit,
+) {
     val open = ledger.challengesAreOpen
-
-    BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), act = back)
-        }
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("levels"),
-            contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
-        ) {
-            fun challenges() {
-                item { Heading(stringResource(R.string.challenges)) }
-                if (!open) {
-                    item {
-                        Quiet(
-                            stringResource(R.string.challenges_locked, LEVELS.size),
-                            Modifier.padding(start = 4.dp, bottom = 12.dp),
-                        )
-                    }
-                }
-                Challenge.entries.forEach { challenge ->
-                    item(key = challenge.name) {
-                        ChallengeCard(ledger, challenge, now, { starting = challenge }, { givingUp = true })
-                    }
-                }
-            }
-            // Where they can be taken on, they come first.
-            if (open) challenges()
-            item { Heading(stringResource(R.string.levels)) }
-            itemsIndexed(LEVELS) { index, level ->
-                val number = index + 1
-                val current = number == ledger.level
-                Column(
-                    Modifier.listRow(index, LEVELS.size).padding(horizontal = 20.dp, vertical = 14.dp),
-                    Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        when {
-                            current -> stringResource(R.string.level_current, number)
-                            number < ledger.level -> stringResource(R.string.level_passed, number)
-                            else -> stringResource(R.string.level, number)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(inShort(level.numbers), style = MaterialTheme.typography.bodyMedium)
-                    val goals = level.goals
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("levels"),
+        contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
+    ) {
+        fun challenges() {
+            item { Heading(stringResource(R.string.challenges)) }
+            if (!open) {
+                item {
                     Quiet(
-                        if (goals == null) {
-                            stringResource(R.string.top_level)
-                        } else {
-                            stringResource(R.string.goals_in_short, goals.days, goals.longest, goals.total)
-                        },
+                        stringResource(R.string.challenges_locked, LEVELS.size),
+                        Modifier.padding(start = 4.dp, bottom = 12.dp),
                     )
                 }
             }
-            if (!open) challenges()
+            Challenge.entries.forEach { challenge ->
+                item(key = challenge.name) {
+                    ChallengeCard(ledger, challenge, now, { start(challenge) }, giveUp)
+                }
+            }
         }
-    }
-
-    starting?.let { challenge ->
-        AskDialog(
-            title = title(challenge),
-            text = "${asks(challenge)} ${gives(challenge)}",
-            confirm = stringResource(R.string.start),
-            close = { starting = null },
-        ) {
-            starting = null
-            takeOn(challenge)
+        item { Title(stringResource(R.string.levels)) }
+        // Where they can be taken on, they come first.
+        if (open) {
+            challenges()
+            item { Heading(stringResource(R.string.all_levels)) }
         }
-    }
-    if (givingUp && ledger.goingOn != null) {
-        AskDialog(
-            title = stringResource(R.string.give_up_title),
-            text = stringResource(R.string.give_up_text),
-            confirm = stringResource(R.string.give_up),
-            close = { givingUp = false },
-            destructive = true,
-        ) {
-            givingUp = false
-            giveUp()
+        itemsIndexed(LEVELS) { index, level -> LevelRow(index, level, ledger.level) }
+        if (ledger.coupons > 0) {
+            item { Box(Modifier.padding(top = 20.dp)) { CouponCard(ledger.coupons, useCoupon) } }
         }
+        if (!open) challenges()
     }
 }
 
 @Composable
-private fun Heading(text: String) {
+private fun LevelRow(index: Int, level: Level, reached: Int) {
+    val number = index + 1
+    val current = number == reached
+    val (icon, label) = when {
+        current -> R.drawable.ic_walk to R.string.level_current
+        number < reached -> R.drawable.ic_check to R.string.level_passed
+        else -> R.drawable.ic_lock to R.string.level_locked
+    }
+    val accent = if (number <= reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Row(
+        Modifier.listRow(index, LEVELS.size).testTag("level $number").padding(horizontal = 20.dp, vertical = 14.dp),
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.level, number),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(inShort(level.numbers), style = MaterialTheme.typography.bodyMedium)
+            val goals = level.goals
+            Quiet(
+                if (goals == null) {
+                    stringResource(R.string.top_level)
+                } else {
+                    stringResource(R.string.goals_in_short, goals.days, goals.longest, goals.total)
+                },
+            )
+        }
+        Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp), tint = accent)
+    }
+}
+
+/** Asks before a challenge is started. */
+@Composable
+fun StartChallengeDialog(challenge: Challenge, close: () -> Unit, start: () -> Unit) {
+    AskDialog(
+        title = title(challenge),
+        text = "${asks(challenge)} ${gives(challenge)}",
+        confirm = stringResource(R.string.start),
+        close = close,
+        act = start,
+    )
+}
+
+@Composable
+private fun Heading(text: String, top: Int = 20) {
     Text(
         text,
-        Modifier.padding(start = 4.dp, top = 20.dp, bottom = 12.dp),
+        Modifier.padding(start = 4.dp, top = top.dp, bottom = 12.dp),
         style = MaterialTheme.typography.titleLarge,
     )
 }

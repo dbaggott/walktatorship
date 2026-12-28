@@ -1,6 +1,5 @@
 package app.dnbg.walktatorship
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +20,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +48,7 @@ import java.time.Instant
 
 /** The numbers that count now, to look at, and the apps that use no minutes. */
 @Composable
-fun Settings(store: LedgerStore, numbers: Numbers, balance: Int, back: () -> Unit) {
+fun Settings(store: LedgerStore, numbers: Numbers, balance: Int) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -76,73 +77,63 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int, back: () -> Uni
         adding = false
     }
 
-    BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), act = back)
-        }
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("settings"),
-            contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
-        ) {
-            item {
-                Text(
-                    stringResource(R.string.settings),
-                    Modifier.padding(start = 4.dp),
-                    style = MaterialTheme.typography.headlineLarge,
-                )
-            }
-            item { Heading(stringResource(R.string.walking)) }
-            item {
-                Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
-                    Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
-                        Setting(stringResource(R.string.rate_label), rate(numbers.halvesPerMinute))
-                        HorizontalDivider()
-                        Setting(stringResource(R.string.lasts_label), lasting(numbers.lasts))
-                        Text(
-                            stringResource(R.string.numbers_follow_level),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            item { Heading(stringResource(R.string.free_apps)) }
-            item {
-                Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("settings"),
+        contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
+    ) {
+        item { Title(stringResource(R.string.settings)) }
+        item { Heading(stringResource(R.string.times)) }
+        item { TimeFormat() }
+        item { Heading(stringResource(R.string.walking)) }
+        item {
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
+                    Setting(stringResource(R.string.rate_label), rate(numbers.halvesPerMinute))
+                    HorizontalDivider()
+                    Setting(stringResource(R.string.lasts_label), lasting(numbers.lasts))
                     Text(
-                        stringResource(R.string.always_free),
+                        stringResource(R.string.numbers_follow_level),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button({ adding = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = mayAdd) {
-                        Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
-                        Text(stringResource(R.string.add_app))
-                    }
-                    if (!mayAdd) {
-                        Text(
-                            stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
-                            Modifier.testTag("addLocked"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
-            itemsIndexed(free, key = { _, app -> app.id }) { index, app ->
-                Row(
-                    Modifier.listRow(index, free.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        }
+        item { Heading(stringResource(R.string.free_apps)) }
+        item {
+            Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.always_free),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button({ adding = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = mayAdd) {
+                    Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
+                    Text(stringResource(R.string.add_app))
+                }
+                if (!mayAdd) {
+                    Text(
+                        stringResource(R.string.add_locked, MINUTES_TO_ADD_APPS, balance),
+                        Modifier.testTag("addLocked"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        itemsIndexed(free, key = { _, app -> app.id }) { index, app ->
+            Row(
+                Modifier.listRow(index, free.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(app.name, Modifier.weight(1f))
+                IconAction(
+                    R.drawable.ic_delete,
+                    stringResource(R.string.remove_app, app.name),
+                    Modifier.testTag("remove ${app.id}"),
                 ) {
-                    Text(app.name, Modifier.weight(1f))
-                    IconAction(
-                        R.drawable.ic_delete,
-                        stringResource(R.string.remove_app, app.name),
-                        Modifier.testTag("remove ${app.id}"),
-                    ) {
-                        // Ask first when it couldn't be added back right away.
-                        if (mayAdd) change { it.remove(app.id) } else removing = app.id
-                    }
+                    // Ask first when it couldn't be added back right away.
+                    if (mayAdd) change { it.remove(app.id) } else removing = app.id
                 }
             }
         }
@@ -179,6 +170,25 @@ fun Settings(store: LedgerStore, numbers: Numbers, balance: Int, back: () -> Uni
             },
             dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** AM and PM, or 24 hours, for every time the app shows. */
+@Composable
+private fun TimeFormat() {
+    val context = LocalContext.current
+    var full by remember { mutableStateOf(shows24Hours(context)) }
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf(false to R.string.am_pm, true to R.string.hours_24).forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = full == value,
+                onClick = {
+                    full = value
+                    show24Hours(context, value)
+                },
+                shape = SegmentedButtonDefaults.itemShape(index, 2),
+            ) { Text(stringResource(label)) }
+        }
     }
 }
 

@@ -1,16 +1,12 @@
 package app.dnbg.walktatorship
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,103 +17,145 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.dnbg.walktatorship.counting.Source
 import java.time.Duration
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val BAR_WIDTH = 10.dp
+
+/** The size of the star or ticket above a bar. */
+private val MARK = 12.dp
 
 /** The least height of the scale, so that one short walk doesn't fill the timeline. */
 private const val LEAST_SCALE = 60
 
 @Composable
 fun WalkTimeline(timeline: Timeline) {
-    val live = MaterialTheme.colorScheme.primary
-    val soon = if (isSystemInDarkTheme()) Color(0xFFF2AE62) else Color(0xFFC96A12)
-    val gone = MaterialTheme.colorScheme.outline
+    val color = MaterialTheme.colorScheme.primary
     val words = MaterialTheme.colorScheme.onSurfaceVariant
     val floorLine = MaterialTheme.colorScheme.outlineVariant
-    val small = MaterialTheme.typography.labelSmall
-    val description = pluralStringResource(R.plurals.timeline_description, timeline.lost, timeline.lost)
+    val star = painterResource(R.drawable.ic_star)
+    val ticket = painterResource(R.drawable.ic_ticket)
+    val coupons = timeline.bars.count { it.source == Source.COUPON }
+    val description = listOfNotNull(
+        stringResource(R.string.timeline_description),
+        stringResource(R.string.timeline_start).takeIf { timeline.bars.any { it.source == Source.START } },
+        pluralStringResource(R.plurals.timeline_coupons, coupons, coupons).takeIf { coupons > 0 },
+    ).joinToString(" ")
 
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("timeline").semantics { contentDescription = description }) {
-        // A bar's left edge marks its place, so the last one still fits at "now".
-        val lineAt = (maxWidth - BAR_WIDTH) * timeline.place(Duration.ZERO)
-        Column {
-            Box(Modifier.fillMaxWidth().height(120.dp)) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val width = BAR_WIDTH.toPx()
-                    val lefts = timeline.bars.map { (size.width - width) * timeline.place(it.timeLeft) }
-                    val bases = stack(lefts, timeline.bars.map { it.earned }, width)
-                    val tallest = timeline.bars.indices.maxOfOrNull { bases[it] + timeline.bars[it].earned } ?: 0
-                    // The top is left free for what was lost.
-                    val perMinute = (size.height - 36.dp.toPx()) / maxOf(tallest, LEAST_SCALE)
-                    val floor = size.height - 1.dp.toPx()
-
-                    drawLine(floorLine, Offset(0f, floor), Offset(size.width, floor), 1.dp.toPx())
-                    drawLine(words, Offset(lineAt.toPx(), 0f), Offset(lineAt.toPx(), size.height), 2.dp.toPx())
-
-                    timeline.bars.forEachIndexed { i, bar ->
-                        val color = when (bar.state) {
-                            BarState.LIVE -> live
-                            BarState.SOON -> soon
-                            BarState.RAN_OUT -> gone
-                        }
-                        // A bar on top of another leaves a gap, so that they don't look like one walk.
-                        val gap = if (bases[i] > 0) 2.dp.toPx() else 0f
-                        val height = maxOf(bar.earned * perMinute - gap, 4.dp.toPx())
-                        val bottom = floor - bases[i] * perMinute - 1.dp.toPx() - gap
-                        val filled = height * bar.unused / bar.earned
-                        val corner = CornerRadius(3.dp.toPx())
-                        val whole = Rect(Offset(lefts[i], bottom - height), Size(width, height))
-                        clipPath(Path().apply { addRoundRect(RoundRect(whole, corner)) }) {
-                            drawRect(color, Offset(lefts[i], bottom - filled), Size(width, filled))
-                        }
-                        // The outline stays where minutes were used, hollow.
-                        val edge = 1.5.dp.toPx()
-                        drawRoundRect(
-                            color,
-                            Offset(lefts[i] + edge / 2, bottom - height + edge / 2),
-                            Size(width - edge, height - edge),
-                            corner,
-                            style = Stroke(edge),
-                        )
+    Column(Modifier.fillMaxWidth().testTag("timeline").semantics { contentDescription = description }) {
+        Box(Modifier.fillMaxWidth().height(120.dp)) {
+            Canvas(Modifier.fillMaxSize()) {
+                val width = BAR_WIDTH.toPx()
+                val mark = MARK.toPx()
+                val markSpace = mark + 2.dp.toPx()
+                val bars = timeline.bars
+                val lefts = bars.map { (size.width - width) * timeline.place(it.timeLeft) }
+                val bases = stack(lefts, bars.map { it.earned }, width)
+                // The marks under each bar, which lift it.
+                val under = bars.indices.map { i ->
+                    bars.indices.count {
+                        bars[it].source != Source.WALK && bases[it] < bases[i] && abs(lefts[i] - lefts[it]) < width
                     }
                 }
-                if (timeline.lost > 0) {
-                    Text(
-                        stringResource(R.string.lost, timeline.lost),
-                        Modifier.width(lineAt).testTag("lost"),
-                        style = small,
-                        color = words,
-                        textAlign = TextAlign.Center,
+                val floor = size.height - 1.dp.toPx()
+                val perMinute = bars.indices.minOfOrNull {
+                    val marks = under[it] + if (bars[it].source == Source.WALK) 0 else 1
+                    (floor - 4.dp.toPx() - marks * markSpace) / maxOf(bases[it] + bars[it].earned, LEAST_SCALE)
+                } ?: 0f
+
+                drawLine(floorLine, Offset(0f, floor), Offset(size.width, floor), 1.dp.toPx())
+
+                bars.forEachIndexed { i, bar ->
+                    // A bar on top of another leaves a gap, so that they don't look like one walk.
+                    val gap = if (bases[i] > 0) 2.dp.toPx() else 0f
+                    val height = maxOf(bar.earned * perMinute - gap, 4.dp.toPx())
+                    val bottom = floor - bases[i] * perMinute - under[i] * markSpace - 1.dp.toPx() - gap
+                    val filled = height * bar.unused / bar.earned
+                    val corner = CornerRadius(3.dp.toPx())
+                    val whole = Rect(Offset(lefts[i], bottom - height), Size(width, height))
+                    clipPath(Path().apply { addRoundRect(RoundRect(whole, corner)) }) {
+                        drawRect(color, Offset(lefts[i], bottom - filled), Size(width, filled))
+                    }
+                    // The outline stays where minutes were used, hollow.
+                    val edge = 1.5.dp.toPx()
+                    drawRoundRect(
+                        color,
+                        Offset(lefts[i] + edge / 2, bottom - height + edge / 2),
+                        Size(width - edge, height - edge),
+                        corner,
+                        style = Stroke(edge),
                     )
-                }
-                if (timeline.bars.isEmpty()) {
-                    Text(
-                        stringResource(R.string.timeline_empty),
-                        Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = words,
-                        textAlign = TextAlign.Center,
-                    )
+                    val painter = when (bar.source) {
+                        Source.START -> star
+                        Source.COUPON -> ticket
+                        Source.WALK -> null
+                    }
+                    if (painter != null) {
+                        // Kept within the timeline at its ends.
+                        val left = (lefts[i] + (width - mark) / 2).coerceIn(0f, size.width - mark)
+                        translate(left, bottom - height - markSpace) {
+                            with(painter) { draw(Size(mark, mark), colorFilter = ColorFilter.tint(words)) }
+                        }
+                    }
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                // Centred under the line.
-                Box(Modifier.offset(x = lineAt - 32.dp).width(64.dp), Alignment.Center) {
-                    Text(stringResource(R.string.runs_out), style = small, color = words)
-                }
-                Text(stringResource(R.string.now), Modifier.align(Alignment.CenterEnd), style = small, color = words)
+            if (timeline.bars.isEmpty()) {
+                Text(
+                    stringResource(R.string.timeline_empty),
+                    Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = words,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Days(timeline)
+    }
+}
+
+/** "now", "1 day", "2", "3", "4 days", each under where a bar with that long left stands. */
+@Composable
+private fun Days(timeline: Timeline) {
+    val last = timeline.ahead.toDays().toInt()
+    Layout(
+        content = {
+            for (day in 0..last) {
+                Text(
+                    when (day) {
+                        0 -> stringResource(R.string.now)
+                        1, last -> pluralStringResource(R.plurals.days, day, day)
+                        else -> "$day"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    ) { labels, constraints ->
+        val placed = labels.map { it.measure(constraints.copy(minWidth = 0)) }
+        val width = constraints.maxWidth
+        val bar = BAR_WIDTH.toPx()
+        layout(width, placed.maxOf { it.height }) {
+            placed.forEachIndexed { day, label ->
+                val middle = bar / 2 + (width - bar) * timeline.place(Duration.ofDays(day.toLong()))
+                label.place((middle - label.width / 2).roundToInt().coerceIn(0, width - label.width), 0)
             }
         }
     }

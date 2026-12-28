@@ -4,7 +4,9 @@ An Android app that makes you earn your screen time by going on walks.
 
 Every minute of walking earns minutes of screen time, and they can be used for a limited time. Both numbers depend on your level, which starts easy and gets harder as you walk more. At level 1 a walk of 30 minutes earns 120 minutes, to use whenever you like in the next 5 days.
 
-The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left until its minutes run out.
+The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
+
+It has four tabs: Home, with the minutes, the timeline and what to aim for next; Levels, with the coupons and challenges; Walks, with each walk's times, steps and minutes earned; and Settings. Times are written with AM and PM, or with 24 hours if the settings say so.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 

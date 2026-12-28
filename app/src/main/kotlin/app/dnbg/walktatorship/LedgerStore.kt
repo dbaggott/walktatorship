@@ -46,6 +46,7 @@ class LedgerStore(context: Context) {
                         // Before there were levels, a minute earned a whole number.
                         halvesPerMinute = if (has("halves")) getInt("halves") else 2 * earned / walked,
                         source = Source.valueOf(optString("source", Source.WALK.name)),
+                        steps = if (has("steps")) getInt("steps") else null,
                     )
                 }
             },
@@ -78,6 +79,7 @@ class LedgerStore(context: Context) {
                 .put("deleted", it.deleted)
                 .put("halves", it.halvesPerMinute)
                 .put("source", it.source.name)
+                .putOpt("steps", it.steps)
         }
         val attempts = ledger.attempts.map {
             JSONObject()
