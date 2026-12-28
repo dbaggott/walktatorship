@@ -2,6 +2,7 @@ package app.dnbg.walktatorship
 
 import android.content.Context
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -39,6 +40,12 @@ fun day(context: Context, time: Instant, now: Instant): String {
         else -> format(if (date.year == today.year) "EEE d MMM" else "d MMM yyyy", time)
     }
 }
+
+/** "7 Jun 2027", for days long past. */
+fun date(day: LocalDate): String = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US).format(day)
+
+/** "June 2027". */
+fun month(day: LocalDate): String = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US).format(day)
 
 fun dayAndTime(context: Context, time: Instant, now: Instant): String =
     context.getString(R.string.day_and_time, day(context, time, now), clockTime(context, time))

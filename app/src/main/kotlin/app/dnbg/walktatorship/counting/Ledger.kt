@@ -45,7 +45,8 @@ data class Walk(
  * [permitsSince] has when each permit that is held was granted, permit 1 first.
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
- * not granted. [sacrifice] is the latest one made.
+ * not granted. [sacrifice] is the latest one made. [summaries] are what is kept
+ * of old walks.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -54,6 +55,7 @@ data class Ledger(
     val stamps: List<Stamp> = emptyList(),
     val denied: Int? = null,
     val sacrifice: Sacrifice? = null,
+    val summaries: List<Summary> = emptyList(),
 ) {
     /** The minutes there are to use, which are none during a sacrifice. */
     fun balance(now: Instant): Int = if (sacrificing(now) != null) 0 else kept(now)

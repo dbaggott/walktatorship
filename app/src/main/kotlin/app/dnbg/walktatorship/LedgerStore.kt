@@ -9,9 +9,11 @@ import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stamp
+import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,6 +34,7 @@ class LedgerStore(context: Context) {
         val levels = json.optJSONArray("levels") ?: JSONArray()
         val attempts = json.optJSONArray("attempts") ?: JSONArray()
         val walks = json.getJSONArray("walks")
+        val summaries = json.optJSONArray("summaries") ?: JSONArray()
         return Ledger(
             walks = List(walks.length()) { i ->
                 walks.getJSONObject(i).run {
@@ -73,7 +76,19 @@ class LedgerStore(context: Context) {
                 ?.let { stamps -> List(stamps.length()) { Stamp.valueOf(stamps.getString(it)) } }
                 ?: List(json.optInt("coupons")) { Stamp.PERMIT },
             denied = if (json.has("denied")) json.getInt("denied") else null,
-            sacrifice = json.optJSONObject("sacrifice")?.run {
+            summaries = List(summaries.length()) { i ->
+                summaries.getJSONObject(i).run {
+                    Summary(
+                        LocalDate.parse(getString("from")),
+                        getBoolean("monthly"),
+                        getInt("walks"),
+                        getInt("walked"),
+                        getInt("earned"),
+                        if (has("steps")) getInt("steps") else null,
+                    )
+                }
+            },
+            sacrifice =json.optJSONObject("sacrifice")?.run {
                 Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
             },
         )
@@ -103,12 +118,22 @@ class LedgerStore(context: Context) {
                 .putOpt("result", it.result?.name)
                 .put("seen", it.seen)
         }
+        val summaries = ledger.summaries.map {
+            JSONObject()
+                .put("from", it.from.toString())
+                .put("monthly", it.monthly)
+                .put("walks", it.walks)
+                .put("walked", it.walkedMinutes)
+                .put("earned", it.earned)
+                .putOpt("steps", it.steps)
+        }
         val json = JSONObject()
             .put("walks", JSONArray(walks))
             .put("levels", JSONArray(ledger.permitsSince.map { it.toEpochMilli() }))
             .put("attempts", JSONArray(attempts))
             .put("stamps", JSONArray(ledger.stamps.map { it.name }))
             .putOpt("denied", ledger.denied)
+            .put("summaries", JSONArray(summaries))
             .putOpt(
                 "sacrifice",
                 ledger.sacrifice?.let {

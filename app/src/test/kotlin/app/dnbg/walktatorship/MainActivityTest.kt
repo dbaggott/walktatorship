@@ -38,11 +38,14 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
+import app.dnbg.walktatorship.counting.Steps
 import app.dnbg.walktatorship.counting.Stretch
+import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -355,6 +358,39 @@ class MainActivityTest {
         open(Tab.WALKS)
 
         compose.onNodeWithText("1,234 steps").assertExists()
+    }
+
+    @Test
+    fun aWalkShowsInTheWalksBeforeItCounts() {
+        open(Tab.WALKS)
+        val minute = Instant.now().epochSecond / 60
+        StepStore(compose.activity).save(Steps(mapOf(minute - 1 to 90, minute to 80), boot = 1))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Counts once it reaches 5 min").assertExists()
+        compose.onNodeWithText("2 min", substring = true).assertExists()
+    }
+
+    @Test
+    fun aWeekWithWalksOnlyAfterTheMonthTurnedIsNamedAfterItsMonday() {
+        // Sunday 1 June 2025, of the week that started on Monday 26 May.
+        change { it.copy(summaries = listOf(Summary(LocalDate.parse("2025-06-01"), false, 1, 10, 20, null))) }
+        open(Tab.WALKS)
+
+        compose.onNodeWithTag("summary 2025-05-26").assertExists()
+    }
+
+    @Test
+    fun oldWalksAreShownAddedUpAndStayAfterTheAppIsOpenedAgain() {
+        walk(30, daysAgo = 400)
+        open(Tab.WALKS)
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Week of", substring = true).assertExists()
+        compose.onNodeWithText("1 walk · 30 min").assertExists()
+        assertEquals(1, ledger().summaries.size)
+        assertEquals(0, ledger().walks.count { it.source == Source.WALK })
     }
 
     @Test

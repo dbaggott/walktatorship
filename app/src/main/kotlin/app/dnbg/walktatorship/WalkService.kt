@@ -17,9 +17,11 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
+import app.dnbg.walktatorship.counting.condense
 import app.dnbg.walktatorship.counting.isGoingOn
 import app.dnbg.walktatorship.counting.settle
 import java.time.Instant
+import java.time.ZoneId
 
 private const val CHANNEL = "walks"
 private const val NOTIFICATION = 1
@@ -42,7 +44,8 @@ class WalkService : Service(), SensorEventListener {
         override fun onReceive(context: Context, intent: Intent) {
             countScreenTime(context)
             // Challenges end while the app is closed.
-            LedgerStore(context).update { it.settle(Instant.now()) }
+            val now = Instant.now()
+            LedgerStore(context).update { it.settle(now).condense(now, ZoneId.systemDefault()) }
             showState()
         }
     }

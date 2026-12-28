@@ -9,6 +9,8 @@
     <string name="timeline_description">Timeline of when your minutes run out.</string>
     <string name="timeline_start">It has the minutes you started with.</string>
     <string name="walk_title">%1$s · %2$d min</string>
+    <string name="walk_counts_from">Counts once it reaches %1$d min</string>
+    <string name="week_of">Week of %1$s</string>
     <string name="walk_earned">+%1$d min</string>
     <string name="from_to">%1$s – %2$s</string>
     <string name="times">Times</string>
@@ -181,6 +183,10 @@
     <plurals name="stamps">
         <item quantity="one">%d ration</item>
         <item quantity="other">%d rations</item>
+    </plurals>
+    <plurals name="walks_walked">
+        <item quantity="one">%1$d walk · %2$d min</item>
+        <item quantity="other">%1$d walks · %2$d min</item>
     </plurals>
     <plurals name="required_walks">
         <item quantity="one">%d walk</item>
