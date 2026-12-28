@@ -1,0 +1,3 @@
+The app now has four tabs, Home, Levels, Walks and Settings. Home shows your coupons, your minutes, the graph starting at now, and your next goals or challenges, and each walk shows its times, steps and minutes earned, with times in AM/PM unless you pick 24-hour.
+
+I couldn't open your two design pictures, so I built from your words alone; please compare my pictures of the new screens with yours. I also assumed the move-up message on home shouldn't say what the next level pays, though you can still see that under Levels.
