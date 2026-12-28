@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// What .github/release-apk.sh sets. Any other build is version `dev`, and its
+// release APK is unsigned.
+val releaseVersionName = providers.environmentVariable("WALKTATORSHIP_VERSION_NAME")
+val releaseVersionCode = providers.environmentVariable("WALKTATORSHIP_VERSION_CODE")
+val keystore = providers.environmentVariable("WALKTATORSHIP_KEYSTORE")
+val keystorePassword = providers.environmentVariable("WALKTATORSHIP_KEYSTORE_PASSWORD")
+
 android {
     namespace = "app.dnbg.walktatorship"
     compileSdk {
@@ -14,13 +21,26 @@ android {
         applicationId = "app.dnbg.walktatorship"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseVersionCode.map(String::toInt).getOrElse(1)
+        versionName = releaseVersionName.getOrElse("dev")
+    }
+    signingConfigs {
+        if (keystore.isPresent) {
+            create("release") {
+                storeFile = file(keystore.get())
+                storePassword = keystorePassword.get()
+                keyAlias = "walktatorship"
+                keyPassword = keystorePassword.get()
+            }
+        }
     }
     buildTypes {
         debug {
             // Installs beside a released app, whose signature differs.
             applicationIdSuffix = ".debug"
+        }
+        release {
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     buildFeatures {

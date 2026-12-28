@@ -12,6 +12,16 @@ Minutes go down by themselves while the phone is used, those that run out soones
 
 To see which app is on the screen, the app needs Android's usage access. It reads what Android has noted, so use counts also while the app is closed. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
 
+## Installing it
+
+[Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:
+
+1. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository alone, with **Contents** set to read-only.
+2. In Obtainium, enter it as the **GitHub access token** in the settings.
+3. Add the app `https://github.com/dbaggott/walktatorship`.
+
+When the token expires, updates stop until it has a new one.
+
 ## Building it
 
 [mise](https://mise.jdx.dev) gets the JDK and the Android SDK:
@@ -23,3 +33,9 @@ mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug
 ```
 
 `mise exec -- tools/try` installs it as **Walktatorship Dev** and opens it, on a connected phone or a running emulator. With neither, it starts an emulator, if Android Studio has set one up.
+
+## Releasing it
+
+A pull request that changes the app says so in a changelog fragment, as `changelog.d/README.md` describes. Once it is merged, the next version is released by itself: `.github/workflows/release-pr.yml` takes the version, and `.github/workflows/release.yml` builds the signed app and publishes it.
+
+Every release has to be signed with the same key, or Android refuses the update and the app has to be installed anew, without its data. The key is in the repository's `WALKTATORSHIP_KEYSTORE` secret, which can't be read back, so keep a copy of it elsewhere.
