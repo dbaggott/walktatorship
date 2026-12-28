@@ -2,8 +2,11 @@ package app.dnbg.walktatorship
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.dnbg.walktatorship.counting.Attempt
+import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
-import app.dnbg.walktatorship.counting.Rules
+import app.dnbg.walktatorship.counting.Result
+import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Walk
 import java.time.Instant
 import org.json.JSONArray
@@ -13,26 +16,52 @@ import org.json.JSONObject
 class LedgerStore(context: Context) {
     private val preferences = context.getSharedPreferences("ledger", Context.MODE_PRIVATE)
 
+    /** What is saved, which starts at level 1 the first time. */
     fun load(): Ledger {
+        val saved = read()
+        return if (saved.levelsSince.isNotEmpty()) saved else saved.start(Instant.now()).also(::save)
+    }
+
+    private fun read(): Ledger {
         val json = JSONObject(preferences.getString(KEY, null) ?: return Ledger())
+        // What was saved before there were levels has neither these nor coupons.
+        val levels = json.optJSONArray("levels") ?: JSONArray()
+        val attempts = json.optJSONArray("attempts") ?: JSONArray()
         val walks = json.getJSONArray("walks")
         return Ledger(
-            Rules(json.getInt("rate"), json.getInt("hours")),
-            List(walks.length()) { i ->
+            walks = List(walks.length()) { i ->
                 walks.getJSONObject(i).run {
+                    val walked = getInt("walked")
+                    val earned = getInt("earned")
                     Walk(
                         id = getLong("id"),
-                        walkedMinutes = getInt("walked"),
+                        walkedMinutes = walked,
                         endedAt = Instant.ofEpochMilli(getLong("endedAt")),
-                        earned = getInt("earned"),
+                        earned = earned,
                         runsOutAt = Instant.ofEpochMilli(getLong("runsOutAt")),
                         used = getInt("used"),
                         // Walks added by hand have neither of these.
                         startedAt = if (has("startedAt")) Instant.ofEpochMilli(getLong("startedAt")) else null,
                         deleted = optBoolean("deleted"),
+                        // Before there were levels, a minute earned a whole number.
+                        halvesPerMinute = if (has("halves")) getInt("halves") else 2 * earned / walked,
+                        source = Source.valueOf(optString("source", Source.WALK.name)),
                     )
                 }
             },
+            levelsSince = List(levels.length()) { Instant.ofEpochMilli(levels.getLong(it)) },
+            attempts = List(attempts.length()) { i ->
+                attempts.getJSONObject(i).run {
+                    Attempt(
+                        Challenge.valueOf(getString("challenge")),
+                        Instant.ofEpochMilli(getLong("from")),
+                        Instant.ofEpochMilli(getLong("until")),
+                        if (has("result")) Result.valueOf(getString("result")) else null,
+                        getBoolean("seen"),
+                    )
+                }
+            },
+            coupons = json.optInt("coupons"),
         )
     }
 
@@ -47,11 +76,22 @@ class LedgerStore(context: Context) {
                 .put("used", it.used)
                 .putOpt("startedAt", it.startedAt?.toEpochMilli())
                 .put("deleted", it.deleted)
+                .put("halves", it.halvesPerMinute)
+                .put("source", it.source.name)
+        }
+        val attempts = ledger.attempts.map {
+            JSONObject()
+                .put("challenge", it.challenge.name)
+                .put("from", it.from.toEpochMilli())
+                .put("until", it.until.toEpochMilli())
+                .putOpt("result", it.result?.name)
+                .put("seen", it.seen)
         }
         val json = JSONObject()
-            .put("rate", ledger.rules.screenMinutesPerMinuteWalked)
-            .put("hours", ledger.rules.hoursToUse)
             .put("walks", JSONArray(walks))
+            .put("levels", JSONArray(ledger.levelsSince.map { it.toEpochMilli() }))
+            .put("attempts", JSONArray(attempts))
+            .put("coupons", ledger.coupons)
         // Written before returning, so that closing the app right after loses nothing.
         preferences.edit().putString(KEY, json.toString()).commit()
     }

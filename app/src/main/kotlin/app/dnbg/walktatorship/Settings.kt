@@ -19,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +41,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
-import app.dnbg.walktatorship.counting.Rules
+import app.dnbg.walktatorship.counting.Numbers
 import app.dnbg.walktatorship.counting.mayAddFreeApps
 import java.time.Instant
 
-/** The numbers a person can change, and the apps that use no minutes. */
+/** The numbers that count now, to look at, and the apps that use no minutes. */
 @Composable
-fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -> Unit, back: () -> Unit) {
+fun Settings(store: LedgerStore, numbers: Numbers, balance: Int, back: () -> Unit) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -95,16 +94,16 @@ fun Settings(store: LedgerStore, rules: Rules, balance: Int, changeNumbers: () -
             }
             item { Heading(stringResource(R.string.walking)) }
             item {
-                val rate = rules.screenMinutesPerMinuteWalked
-                val hours = rules.hoursToUse
                 Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
-                        Setting(stringResource(R.string.rate_label), pluralStringResource(R.plurals.minutes, rate, rate))
+                        Setting(stringResource(R.string.rate_label), rate(numbers.halvesPerMinute))
                         HorizontalDivider()
-                        Setting(stringResource(R.string.lasts_label), pluralStringResource(R.plurals.hours, hours, hours))
-                        FilledTonalButton(changeNumbers, Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                            Text(stringResource(R.string.change_numbers))
-                        }
+                        Setting(stringResource(R.string.lasts_label), lasting(numbers.lasts))
+                        Text(
+                            stringResource(R.string.numbers_follow_level),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

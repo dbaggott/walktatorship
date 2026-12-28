@@ -9,6 +9,7 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
+import app.dnbg.walktatorship.counting.Source
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,7 +56,7 @@ class WalkServiceTest {
         read(0, minutesAgo = 6)
         for (minute in 1..6) read(minute * 100, minutesAgo = 6L - minute)
 
-        assertEquals(6, LedgerStore(app).load().walks.single().walkedMinutes)
+        assertEquals(6, LedgerStore(app).load().walks.single { it.source == Source.WALK }.walkedMinutes)
         assertEquals("Walking for 6 min", says())
         service.destroy()
     }
@@ -70,7 +71,7 @@ class WalkServiceTest {
         val second = Robolectric.buildService(WalkService::class.java).create().startCommand(0, 2)
         for (minute in 4..6) read(minute * 100, minutesAgo = 9L - minute)
 
-        assertEquals(6, LedgerStore(app).load().walks.single().walkedMinutes)
+        assertEquals(6, LedgerStore(app).load().walks.single { it.source == Source.WALK }.walkedMinutes)
         second.destroy()
     }
 

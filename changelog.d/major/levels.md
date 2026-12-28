@@ -1,0 +1,2 @@
+- There are now levels, which start easy and get harder as you walk more. Reach a level's goals and a button moves you up. They replace the two numbers you could change in the settings. Everyone starts at level 1, keeping their walks and minutes, with 60 extra minutes and a coupon.
+- Coupons give 30 minutes of screen time, also on the screen that blocks an app. At the top level there are challenges that earn more of them.

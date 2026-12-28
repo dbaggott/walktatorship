@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.dnbg.walktatorship.counting.COUPON_MINUTES
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
 import java.time.Instant
 
@@ -48,7 +51,7 @@ class BlockedActivity : ComponentActivity() {
         val app = intent.getStringExtra(APP)?.let { nameOf(this, it) }
         setContent {
             AppTheme {
-                Surface(Modifier.fillMaxSize()) { Blocked(store, app, ::goHome, ::openApp, ::finish) }
+                Surface(Modifier.fillMaxSize()) { Blocked(store, app, ::useCoupon, ::goHome, ::openApp, ::finish) }
             }
         }
     }
@@ -57,6 +60,12 @@ class BlockedActivity : ComponentActivity() {
         super.onResume()
         // Asks for the steps the phone hasn't reported yet.
         WalkService.start(this)
+    }
+
+    private fun useCoupon() {
+        // First, so that the coupon doesn't pay for screen time from before it.
+        countScreenTime(this)
+        LedgerStore(applicationContext).update { it.useCoupon(Instant.now()) }
     }
 
     private fun goHome() {
@@ -85,7 +94,14 @@ private fun nameOf(context: Context, app: String): String? = try {
 }
 
 @Composable
-private fun Blocked(store: LedgerStore, app: String?, goHome: () -> Unit, openApp: () -> Unit, done: () -> Unit) {
+private fun Blocked(
+    store: LedgerStore,
+    app: String?,
+    useCoupon: () -> Unit,
+    goHome: () -> Unit,
+    openApp: () -> Unit,
+    done: () -> Unit,
+) {
     var ledger by remember { mutableStateOf(store.load()) }
     DisposableEffect(store) {
         ledger = store.load()
@@ -141,6 +157,17 @@ private fun Blocked(store: LedgerStore, app: String?, goHome: () -> Unit, openAp
                 textAlign = TextAlign.Center,
             )
             MainButton(stringResource(R.string.go_home), button, goHome)
+            if (ledger.coupons > 0) {
+                FilledTonalButton(useCoupon, button.padding(top = 8.dp).heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.use_coupon_for, COUPON_MINUTES))
+                }
+                Text(
+                    pluralStringResource(R.plurals.coupons_left, ledger.coupons, ledger.coupons),
+                    Modifier.padding(top = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             TextButton(openApp, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.open_app)) }
         }
     }

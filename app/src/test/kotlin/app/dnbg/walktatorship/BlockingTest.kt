@@ -11,6 +11,7 @@ import android.hardware.SensorManager
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
+import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
 import java.time.Duration
@@ -38,6 +39,8 @@ class BlockingTest {
         shadowOf(app).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
         allowUsageAccess(app)
         ScreenStore(app).save(Screen(now.minusSeconds(30)))
+        // Without the minutes a person starts with.
+        LedgerStore(app).update { it.use(STARTING_MINUTES, Instant.now()) }
     }
 
     private fun noted(type: Int, name: String = "", secondsAgo: Long = 10) {
@@ -103,6 +106,13 @@ class BlockingTest {
         assertNull(blocked())
     }
 
+    @Test
+    fun aCouponUnblocks() {
+        opened("com.google.android.youtube")
+        LedgerStore(app).update { it.useCoupon(Instant.now()) }
+        assertNull(blocked())
+    }
+
     private fun warnings() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
         .map { it.extras.getString(Notification.EXTRA_TITLE) }
 
@@ -113,7 +123,7 @@ class BlockingTest {
 
     @Test
     fun itWarnsAsTheMinutesGoDown() {
-        walked(20)
+        walked(10)
         warnWhenLow(app, now)
         assertEquals(emptyList<String>(), warnings())
 
