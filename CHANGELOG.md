@@ -5,6 +5,12 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.3.0 — 2026-12-28
+
+- The app now looks like official papers from the Walktatorship, with tabs for Home, Permits, Stamps, Walks and Settings.
+- Levels are now permits, which you apply for, and your application is stamped Granted or Denied. What a permit requires counts the last 7 days.
+- Coupons are now ration stamps. The ones you had are green stamps.
+
 ## 1.2.0 — 2026-12-28
 
 - In the settings you can choose a light or dark theme, or leave it to the phone as before.
