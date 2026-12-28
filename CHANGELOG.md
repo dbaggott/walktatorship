@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.8.0 — 2026-12-28
+
+- You can sacrifice screen time at the bottom of the Rations tab. For as long as you choose, apps that use minutes are blocked, and your minutes are kept for afterwards.
+
 ## 1.7.0 — 2026-12-28
 
 - The app's icon is now the Citizen's lapel pin: brass and green, with a pair of footprints.
