@@ -1,0 +1,3 @@
+I combined your notification change with the newer ranks, rations and green-and-brass update; the app builds and its tests pass. Tapping a notification opens the Home tab, and opening the app any other way shows the tab you were last on, even after it has been closed.
+
+I took "most recent screen" to mean the last tab, so a pop-up you had open may not come back after the app has been closed. I made no pictures, since combining the two changed nothing about how the screens look.
