@@ -9,12 +9,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.time.Instant
 
 /** The phone notes which app is in front a moment after it says that a window changed. */
@@ -104,14 +97,11 @@ class BlockService : AccessibilityService() {
 @Composable
 fun NotBlockingCard() {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth().testTag("notBlocking")) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.not_blocking), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.why_blocking), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.how_blocking), style = MaterialTheme.typography.bodyMedium)
-            Button({ context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
-                Text(stringResource(R.string.open_settings))
-            }
+    AskCard(stringResource(R.string.not_blocking), Modifier.testTag("notBlocking")) {
+        Text(stringResource(R.string.why_blocking), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.how_blocking), style = MaterialTheme.typography.bodyMedium)
+        MainButton(stringResource(R.string.open_settings)) {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
     }
 }

@@ -54,7 +54,7 @@ fun DeleteWalkDialog(walk: Walk, left: Int, goingOn: Boolean, close: () -> Unit,
             Text(if (goingOn) "$gone ${stringResource(R.string.delete_going_on)}" else gone)
         },
         confirmButton = {
-            TextButton(delete, Modifier.testTag("confirm")) { Text(stringResource(R.string.delete)) }
+            ConfirmButton(stringResource(R.string.delete), Modifier.testTag("confirm"), destructive = true, act = delete)
         },
         dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
     )
@@ -76,7 +76,7 @@ private fun FormDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) { content() }
         },
         confirmButton = {
-            TextButton(onConfirm, Modifier.testTag("confirm"), enabled) { Text(confirm) }
+            ConfirmButton(confirm, Modifier.testTag("confirm"), enabled, act = onConfirm)
         },
         dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
     )
@@ -97,6 +97,7 @@ private fun NumberField(value: String, change: (String) -> Unit, label: String, 
             null
         },
         isError = wrong,
+        shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
     )
