@@ -1,0 +1,3 @@
+The app's icon is now the Citizen badge, brass and green with the two footprints. If your phone uses themed icons, you'll see a one-colour version of it. There's a preview in `.git/show/new-app-icon.png` showing it round, rounded-square and themed. On phones with rounded-square icons, the corners are filled with brass.
+
+I took "current badge for citizen" to mean the Citizen rank's badge as it looks today, so the icon stays the same whatever rank you hold, rather than changing as you move up.
