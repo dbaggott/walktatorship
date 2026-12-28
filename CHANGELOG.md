@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.4.0 — 2026-12-28
+
+- Permits are now ranks, from Subject to Hero of the People, each with a lapel pin of its own, and ration stamps are now rations. You keep your rank, walks, minutes and rations.
+- The dark theme is now dark green with cream text and brass, and the number of minutes is in a stencil font.
+
 ## 1.3.0 — 2026-12-28
 
 - The app now looks like official papers from the Walktatorship, with tabs for Home, Permits, Stamps, Walks and Settings.
