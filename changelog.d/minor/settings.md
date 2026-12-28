@@ -1,2 +1,0 @@
-- There is now a settings screen, for how much walking earns, how long minutes last, and which apps use no minutes. An app can be added to those only with more than 60 minutes left.
-- The camera uses no minutes.
