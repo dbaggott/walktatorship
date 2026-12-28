@@ -1,0 +1,5 @@
+I've committed the work, and the build and automated tests pass. I'm writing up the summary now. I couldn't try it on a real phone or emulator.
+
+Your minutes now go down by themselves as you use your phone, also while Walktatorship is closed, and the button for using them by hand is gone. To start this, allow "usage access" when the app asks; until then it says that screen time isn't being counted. I haven't tried it on a real phone, so compare the number before and after a few minutes of YouTube.
+
+I assumed that "texting" means your ordinary text message app, so WhatsApp and other chat apps (and calls made in them) use minutes, as do the phone's settings and camera. A small floating video window over the home screen isn't counted, and podcast or audiobook apps that identify as audio apps are free like music. Pictures of the new request and the home screen are in `.git/show`.
