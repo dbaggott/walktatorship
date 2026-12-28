@@ -1,2 +1,0 @@
-- Walks now shows a walk as soon as you start it, before it is long enough to count. It goes away if you stop before 5 minutes.
-- Walks over six months old are added up by week, and those over three years old by month.

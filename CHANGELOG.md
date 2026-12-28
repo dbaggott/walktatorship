@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.9.0 — 2026-12-28
+
+- Walks now shows a walk as soon as you start it, before it is long enough to count. It goes away if you stop before 5 minutes.
+- Walks over six months old are added up by week, and those over three years old by month.
+
 ## 1.8.0 — 2026-12-28
 
 - You can sacrifice screen time at the bottom of the Rations tab. For as long as you choose, apps that use minutes are blocked, and your minutes are kept for afterwards.
