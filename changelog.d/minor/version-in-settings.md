@@ -1,0 +1,1 @@
+- The bottom of Settings shows which version of the app you have.

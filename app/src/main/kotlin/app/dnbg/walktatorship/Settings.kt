@@ -36,13 +36,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
 import app.dnbg.walktatorship.counting.mayAddFreeApps
 import java.time.Instant
 
-/** How times are written, light or dark, and the apps that use no minutes. */
+/** How times are written, light or dark, the apps that use no minutes, and the app's version. */
 @Composable
 fun Settings(store: LedgerStore, balance: Int) {
     val context = LocalContext.current
@@ -130,6 +131,7 @@ fun Settings(store: LedgerStore, balance: Int) {
                 }
             }
         }
+        item { Version() }
     }
 
     if (adding && mayAdd) {
@@ -163,6 +165,14 @@ fun Settings(store: LedgerStore, balance: Int) {
             removing = null
         }
     }
+}
+
+/** Which version of the app this is. */
+@Composable
+private fun Version() {
+    val context = LocalContext.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    Quiet(stringResource(R.string.version, version), Modifier.fillMaxWidth().padding(top = 24.dp), TextAlign.Center)
 }
 
 /** Why an app can't be added now. */
