@@ -1,0 +1,1 @@
+The bottom of the Settings tab now shows which version of the app you have, such as "Version 1.5.0". You scroll to the end of the list to see it, and a test copy you build yourself says "Version dev". The picture in `.git/show` shows how it looks, with example apps and an example version number.
