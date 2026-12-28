@@ -3,7 +3,6 @@ package app.dnbg.walktatorship
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -125,9 +124,7 @@ class WalkService : Service(), SensorEventListener {
         .setSmallIcon(R.drawable.ic_walk)
         .setColor(getColor(R.color.notification_accent))
         .setContentTitle(state)
-        .setContentIntent(
-            PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
-        )
+        .setContentIntent(openFromNotification(this))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
