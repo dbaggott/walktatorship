@@ -1,1 +1,0 @@
-- Tapping one of the app's notifications opens it on Home. Opening it any other way shows the tab you were last on, also after it has been closed.
