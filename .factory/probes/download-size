@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# The size of the release APK, which is what a person downloads. It is built unsigned: the factory has no signing key,
+# and signing adds only some kilobytes. A MB is a million bytes.
+set -euo pipefail
+
+# Built again from nothing, because an APK that is packed on top of an older one can be bigger.
+rm -rf app/build/outputs/apk/release
+mise exec -- ./gradlew -q assembleRelease
+
+apks=(app/build/outputs/apk/release/*.apk)
+[ "${#apks[@]}" = 1 ] && [ -f "${apks[0]}" ]
+bytes=$(wc -c <"${apks[0]}")
+awk -v bytes="$bytes" 'BEGIN {
+  printf "{\"name\": \"download size\", \"value\": %.2f, \"unit\": \"MB\", \"better\": \"lower\", \"noise\": 0.1, \"group\": \"Size\"}\n", bytes / 1000000
+}'

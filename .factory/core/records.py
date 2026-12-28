@@ -4,7 +4,7 @@
                       and the pictures it made
   averages/day/       one average a day for every number, for the last 3 months
   averages/week/      one average a week, for the last 12 months
-  kept/               the few older lines still needed: the last release's numbers, where each agent last looked,
+  kept/               the few older lines still needed: the numbers that newer ones are compared with, where each agent last looked,
                       and each tests agent's and release's last pass of all the tests
 
 It doesn't grow for ever. What is older than that is taken out, and each month the branch starts a new history.
@@ -22,6 +22,7 @@ from .basics import BASE, HERE, MACHINE, TESTS, Stuck, agents, dumps, folder as 
 BRANCH, REF = "factory-records", "refs/remotes/origin/factory-records"
 ABOUT = "# What the factory did\n\n" + "\n".join(line.strip() for line in __doc__.strip().splitlines()[2:]) + "\n\n`factory dashboard` draws it.\n"
 FULL, KEEP = 30, {"day": 92, "week": 366}  # in days
+AGO = datetime.timedelta(7)  # how long before the newest numbers those landed that they are compared with
 
 
 def today():
@@ -164,14 +165,7 @@ def kept(parent, gone, rows):
     tried = [r for r in every["runs"] if r.get("trial") in trying]
     need = {r["run"] for r in tried} | {r.get("again") for r in tried} | {r["run"] for r in {r["agent"]: r for r in every["runs"]}.values()}
     need |= {r["run"] for r in {r["agent"]: r for r in every["runs"] if looked(r)}.values()}
-    commits = {(r["machine"], r["commit"]) for r in {r["machine"]: r for r in every["numbers"]}.values()}  # the newest numbers of each machine
-    release = (releases() or [("", "")])[-1][1]
-    first = {}
-    for r in every["numbers"]:
-        first.setdefault(r["machine"], r["commit"])
-        if r["commit"] == release:
-            commits.add((r["machine"], release))
-    commits |= set() if release else set(first.items())
+    commits = {(r["machine"], r["commit"]) for rows in by_number(every["numbers"]).values() for r in rows[baseline(rows):]}
     passes = sorted(lines(parent, [p for p in paths(parent) if p == "kept/passed.jsonl" or p in gone and p.endswith("/passed.jsonl")]), key=lambda r: r["at"])
     passes = {(r.get("agent", ""), *r.get("is", [])): r for r in passes}  # the newest of each agent, and of each kind of machine released from
     return {"kept/passed.jsonl": list(passes.values()), "kept/runs.jsonl": [r for r in leaving["runs"] if r["run"] in need],
@@ -246,17 +240,39 @@ def measured():
 
 def verdict(new, old):
     change = (new["value"] - old["value"]) * (1 if new.get("better", "lower") == "lower" else -1)
-    if new.get("better") == "neither" or abs(change) <= max(new.get("noise", 0), old.get("noise", 0)):
+    if new.get("better") == "neither" or round(abs(change), 6) <= max(new.get("noise", 0), old.get("noise", 0)):
         return "same"
     return "worse" if change > 0 else "better"
 
 
-def compared():
-    """The newest numbers against the last release, on the same machine: [(new row, old row, verdict)]."""
-    release = (releases() or [("", "")])[-1][1]
+def by_number(rows):
+    """{(machine, name): its rows}, in the order they came."""
+    found = {}
+    for row in rows:
+        found.setdefault((row["machine"], row["name"]), []).append(row)
+    return found
+
+
+def baseline(rows):
+    """Where in the rows of one number, oldest first, is the one that the last is compared with: the newest that landed at least `AGO` before it,
+    or the first while none is that old. Not the last release: one follows within minutes of a change, so slow growth would never be seen."""
+    landed = lambda row: datetime.datetime.fromisoformat(row["at"])
+    before = landed(rows[-1]) - AGO
+    return next((n for n in reversed(range(len(rows))) if landed(rows[n]) <= before), 0)
+
+
+def compared(upto=""):
+    """The newest numbers against those of a week before, on the same machine: [(new row, old row, verdict)]. `upto` is a commit,
+    for how this looked when it was the newest."""
+    there = set(mirror("rev-list", "--first-parent", upto).split()) if upto else None
     found = []
-    for commits in filter(None, measured().values()):
-        known = dict(commits)
-        old = known.get(release) or commits[0][1]  # before the first release, against the first time it was measured
-        found += [(row, old[name], verdict(row, old[name])) for name, row in commits[-1][1].items() if name in old]
+    for commits in measured().values():
+        commits = [(c, rows) for c, rows in commits if there is None or c in there]
+        if not commits:
+            continue
+        history = by_number(row for _, rows in commits for row in rows.values())
+        for row in commits[-1][1].values():
+            rows = history[row["machine"], row["name"]]
+            old = rows[baseline(rows)]
+            found.append((row, old, verdict(row, old)))
     return found
