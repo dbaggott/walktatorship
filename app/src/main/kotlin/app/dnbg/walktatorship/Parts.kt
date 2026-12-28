@@ -272,10 +272,11 @@ fun Heading(text: String, top: Dp = 24.dp) {
 
 /** Less important words. */
 @Composable
-fun Quiet(text: String, modifier: Modifier = Modifier) {
+fun Quiet(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
     Text(
         text,
         modifier,
+        textAlign = textAlign,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
