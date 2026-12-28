@@ -1,7 +1,6 @@
 package app.dnbg.walktatorship
 
 import app.dnbg.walktatorship.counting.Ledger
-import app.dnbg.walktatorship.counting.Rules
 import app.dnbg.walktatorship.counting.addWalk
 import java.time.Duration
 import java.time.Instant
@@ -19,10 +18,11 @@ class TimelineTest {
     fun aNewWalkIsAtTheRightAndReachesTheLineWhenItRunsOut() {
         val ledger = Ledger().walk(30)
         val new = timeline(ledger, now)
-        assertEquals(1f, new.place(new.bars.single().timeLeft))
+        // The window is level 1's 5 days.
+        assertEquals(hours(120), new.ahead)
         val end = timeline(ledger, now + hours(48))
         assertEquals(end.place(Duration.ZERO), end.place(end.bars.single().timeLeft))
-        assertEquals(hours(6), end.past)
+        assertEquals(hours(15), end.past)
     }
 
     @Test
@@ -49,15 +49,15 @@ class TimelineTest {
     @Test
     fun aWalkLongGoneIsNotShown() {
         val ledger = Ledger().walk(10)
-        assertEquals(1, timeline(ledger, now + hours(54)).bars.size)
-        assertEquals(0, timeline(ledger, now + hours(55)).bars.size)
+        assertEquals(1, timeline(ledger, now + hours(63)).bars.size)
+        assertEquals(0, timeline(ledger, now + hours(64)).bars.size)
     }
 
     @Test
-    fun walksKeepTheirTimeLeftWhenTheWindowIsMadeShorter() {
-        val ledger = Ledger().walk(10).copy(rules = Rules(hoursToUse = 24))
+    fun walksWithLongerLeftThanTheLevelGivesAreStillOnIt() {
+        val ledger = Ledger().addWalk(10, now, now, lasts = hours(200))
         val shown = timeline(ledger, now)
-        assertEquals(hours(48), shown.bars.single().timeLeft)
+        assertEquals(hours(200), shown.bars.single().timeLeft)
         assertEquals(1f, shown.place(shown.bars.single().timeLeft))
     }
 }

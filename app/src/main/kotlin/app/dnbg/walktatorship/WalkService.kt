@@ -19,6 +19,7 @@ import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
 import app.dnbg.walktatorship.counting.isGoingOn
+import app.dnbg.walktatorship.counting.settle
 import java.time.Instant
 
 private const val CHANNEL = "walks"
@@ -41,6 +42,8 @@ class WalkService : Service(), SensorEventListener {
     private val everyMinute = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             countScreenTime(context)
+            // Challenges end while the app is closed.
+            LedgerStore(context).update { it.settle(Instant.now()) }
             showState()
         }
     }
@@ -95,7 +98,7 @@ class WalkService : Service(), SensorEventListener {
         // First, so that no walk pays for screen time from before it.
         countScreenTime(this, now)
         LedgerStore(this).update { ledger ->
-            steps.stretches().fold(ledger.forgetDeleted(now)) { counted, stretch -> counted.count(stretch) }
+            steps.stretches().fold(ledger.forgetDeleted(now)) { counted, stretch -> counted.count(stretch) }.settle(now)
         }
         showState()
     }

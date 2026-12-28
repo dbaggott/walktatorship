@@ -29,10 +29,13 @@ fun day(context: Context, time: Instant, now: Instant): String {
 fun dayAndTime(context: Context, time: Instant, now: Instant): String =
     context.getString(R.string.day_and_time, day(context, time, now), clockTime(context, time))
 
-/** How long it is until [time], rounded up to the minute. */
+/** How long it is until [time], rounded up to the minute, or from two days on to the hour. */
 fun timeUntil(context: Context, time: Instant, now: Instant): String {
     val minutes = (Duration.between(now, time).toMillis() + 59_999) / 60_000
+    val hours = (minutes + 59) / 60
     return when {
+        hours > 48 && hours % 24 == 0L -> context.getString(R.string.in_whole_days, hours / 24)
+        hours > 48 -> context.getString(R.string.in_days, hours / 24, hours % 24)
         minutes < 60 -> context.getString(R.string.in_minutes, minutes)
         minutes % 60 == 0L -> context.getString(R.string.in_whole_hours, minutes / 60)
         else -> context.getString(R.string.in_hours, minutes / 60, minutes % 60)

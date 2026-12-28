@@ -14,6 +14,7 @@ import android.os.Process
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.FreeChoices
+import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Stretch
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -36,8 +37,9 @@ class ScreenTimeTest {
 
     private fun at(minutes: Long) = start.plusSeconds(minutes * 60)
 
+    /** 10 minutes walked, which earn 40, and none of those a person starts with. */
     private fun walked() {
-        LedgerStore(app).update { it.count(Stretch(at(-30), at(-21), 10)) }
+        LedgerStore(app).update { it.use(STARTING_MINUTES, Instant.now()).count(Stretch(at(-30), at(-21), 10)) }
     }
 
     private fun opened(name: String, minute: Long) {
@@ -62,14 +64,14 @@ class ScreenTimeTest {
         count(0)
         opened("com.google.android.youtube", 0)
         count(5)
-        assertEquals(15, balance(5))
+        assertEquals(35, balance(5))
         count(5)
-        assertEquals(15, balance(5))
+        assertEquals(35, balance(5))
         count(90)
         assertEquals(0, balance(90))
 
         LedgerStore(app).update { it.count(Stretch(at(91), at(100), 10)) }
-        assertEquals(20, balance(100))
+        assertEquals(40, balance(100))
     }
 
     @Test
@@ -80,13 +82,13 @@ class ScreenTimeTest {
         count(1)
         allowUsageAccess(app)
         count(5)
-        assertEquals(20, balance(5))
+        assertEquals(40, balance(5))
 
         allowUsageAccess(app, AppOpsManager.MODE_IGNORED)
         count(6)
         allowUsageAccess(app)
         count(9)
-        assertEquals(20, balance(9))
+        assertEquals(40, balance(9))
     }
 
     @Test

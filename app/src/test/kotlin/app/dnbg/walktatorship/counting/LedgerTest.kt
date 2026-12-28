@@ -11,7 +11,8 @@ class LedgerTest {
 
     private fun hours(hours: Long) = Duration.ofHours(hours)
 
-    private fun Ledger.walk(minutes: Int, ago: Long = 0) = addWalk(minutes, now - hours(ago), now)
+    private fun Ledger.walk(minutes: Int, ago: Long = 0, lasts: Long = 48) =
+        addWalk(minutes, now - hours(ago), now, lasts = hours(lasts))
 
     @Test
     fun aMinuteWalkedEarnsTwoForFortyEightHours() {
@@ -53,8 +54,7 @@ class LedgerTest {
 
     @Test
     fun soonestMeansTheEndOfTheWindowNotOfTheWalk() {
-        val long = Ledger().walk(10, ago = 20)
-        val ledger = long.copy(rules = Rules(hoursToUse = 1)).walk(10).use(5, now)
+        val ledger = Ledger().walk(10, ago = 20).walk(10, lasts = 1).use(5, now)
         assertEquals(listOf(0, 5), ledger.walks.map { it.used })
     }
 
@@ -84,16 +84,6 @@ class LedgerTest {
     fun thereIsNoLimitOnHowManyAreSaved() {
         val ledger = (1..10).fold(Ledger()) { ledger, _ -> ledger.walk(1440) }
         assertEquals(28_800, ledger.balance(now))
-    }
-
-    @Test
-    fun changedNumbersCountOnlyForWalksAddedAfterwards() {
-        val before = Ledger().walk(10)
-        val after = before.copy(rules = Rules(3, 24))
-        assertEquals(before.walks, after.walks)
-        val ledger = after.walk(10)
-        assertEquals(50, ledger.balance(now))
-        assertEquals(Expiry(30, now + hours(24)), ledger.nextToRunOut(now))
     }
 
     @Test

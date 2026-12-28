@@ -1,6 +1,7 @@
 package app.dnbg.walktatorship
 
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.levelNumbers
 import java.time.Duration
 import java.time.Instant
 
@@ -30,7 +31,7 @@ data class Timeline(val ahead: Duration, val past: Duration, val bars: List<Bar>
 }
 
 fun timeline(ledger: Ledger, now: Instant): Timeline {
-    val window = Duration.ofHours(ledger.rules.hoursToUse.toLong())
+    val window = ledger.levelNumbers.lasts
     // Walks added when there was longer to use them can have more left than that.
     val ahead = maxOf(window, ledger.shownWalks.maxOfOrNull { Duration.between(now, it.runsOutAt) } ?: window)
     val past = ahead.dividedBy(8)

@@ -2,27 +2,19 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 // The counting rules. Nothing here knows about Android or the screen, and the
 // time is always passed in.
 
-/** The two numbers a person can change. */
-data class Rules(val screenMinutesPerMinuteWalked: Int = 2, val hoursToUse: Int = 48) {
-    init {
-        require(screenMinutesPerMinuteWalked in RATE)
-        require(hoursToUse in HOURS)
-    }
-
-    companion object {
-        val RATE = 1..100
-        val HOURS = 1..8760
-    }
-}
+/** Where minutes came from. */
+enum class Source { WALK, COUPON, START }
 
 /**
  * A walk and what is left of what it earned. What a minute of it earns, and how
- * long after its end it [runsOutAt], are fixed when it is first counted, so
- * that later changes to the [Rules] leave it alone.
+ * long after its end it [runsOutAt], are those of when it started, so that
+ * moving up and challenges leave it alone. The minutes of a used coupon, and
+ * those a person starts with, are kept the same way, with nothing walked.
  *
  * A walk that was noticed has the time it [startedAt]. One added by hand, before
  * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
@@ -37,6 +29,8 @@ data class Walk(
     val used: Int = 0,
     val startedAt: Instant? = null,
     val deleted: Boolean = false,
+    val halvesPerMinute: Int = 0,
+    val source: Source = Source.WALK,
 ) {
     fun hasRunOut(now: Instant) = now >= runsOutAt
 
@@ -46,7 +40,16 @@ data class Walk(
 /** So many minutes run out at [at]. */
 data class Expiry(val minutes: Int, val at: Instant)
 
-data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList()) {
+/**
+ * [levelsSince] has when each level that was reached began, level 1 first.
+ * [attempts] are the goes at challenges, and [coupons] those not yet used.
+ */
+data class Ledger(
+    val walks: List<Walk> = emptyList(),
+    val levelsSince: List<Instant> = emptyList(),
+    val attempts: List<Attempt> = emptyList(),
+    val coupons: Int = 0,
+) {
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
 
     /** The minutes that run out first, or null if there are none. */
@@ -55,6 +58,30 @@ data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList(
         val at = left.minOfOrNull { it.runsOutAt } ?: return null
         return Expiry(left.filter { it.runsOutAt == at }.sumOf { it.left(now) }, at)
     }
+
+    /**
+     * Starts at level 1, with minutes and a coupon, so that apps aren't blocked
+     * at once. This is for a new person, and for one who used the app before
+     * there were levels, whose walks stay. Once started, it changes nothing.
+     */
+    fun start(now: Instant): Ledger {
+        if (levelsSince.isNotEmpty()) return this
+        val started = copy(levelsSince = listOf(now), coupons = coupons + 1)
+        return started.give(STARTING_MINUTES, Source.START, now)
+    }
+
+    /** Turns a coupon into minutes, which last as long as the level's do. */
+    fun useCoupon(now: Instant): Ledger =
+        if (coupons == 0) this else copy(coupons = coupons - 1).give(COUPON_MINUTES, Source.COUPON, now)
+
+    private fun give(minutes: Int, source: Source, now: Instant): Ledger {
+        // On a whole minute, as walks are.
+        val at = now.truncatedTo(ChronoUnit.MINUTES)
+        val given = Walk(nextId(), 0, at, minutes, at + levelNumbers.lasts, source = source)
+        return copy(walks = walks + given)
+    }
+
+    private fun nextId() = (walks.maxOfOrNull { it.id } ?: 0) + 1
 
     /** The walks to show, which leaves out the deleted ones. */
     val shownWalks: List<Walk> get() = walks.filterNot { it.deleted }
@@ -68,13 +95,15 @@ data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList(
         val first = known.minByOrNull { it.endedAt }
         if (first == null) {
             if (stretch.minutes < SHORTEST_WALK) return this
+            val numbers = numbersAt(stretch.first)
             val walk = Walk(
-                id = (walks.maxOfOrNull { it.id } ?: 0) + 1,
+                id = nextId(),
                 walkedMinutes = stretch.minutes,
                 endedAt = stretch.last,
-                earned = stretch.minutes * rules.screenMinutesPerMinuteWalked,
-                runsOutAt = stretch.last + Duration.ofHours(rules.hoursToUse.toLong()),
+                earned = numbers.earned(stretch.minutes),
+                runsOutAt = stretch.last + numbers.lasts,
                 startedAt = stretch.first,
+                halvesPerMinute = numbers.halvesPerMinute,
             )
             return copy(walks = walks + walk)
         }
@@ -82,10 +111,13 @@ data class Ledger(val rules: Rules = Rules(), val walks: List<Walk> = emptyList(
         if (known.any { it.deleted != first.deleted }) return this
         val more = stretch.minutes - known.sumOf { it.walkedMinutes }
         if (more <= 0) return this
+        // The whole walk's total is rounded down, not each part that was added to it.
+        val rate = first.halvesPerMinute
+        val added = (first.walkedMinutes + more) * rate / 2 - first.walkedMinutes * rate / 2
         val grown = first.copy(
             walkedMinutes = stretch.minutes,
             endedAt = stretch.last,
-            earned = known.sumOf { it.earned } + more * (first.earned / first.walkedMinutes),
+            earned = known.sumOf { it.earned } + added,
             runsOutAt = stretch.last + Duration.between(first.endedAt, first.runsOutAt),
             used = known.sumOf { it.used },
             startedAt = minOf(first.startedAt!!, stretch.first),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,10 +36,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.dnbg.walktatorship.counting.COUPON_MINUTES
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Walk
+import app.dnbg.walktatorship.counting.giveUp
 import app.dnbg.walktatorship.counting.isGoingOn
+import app.dnbg.walktatorship.counting.level
+import app.dnbg.walktatorship.counting.levelNumbers
+import app.dnbg.walktatorship.counting.moveUp
+import app.dnbg.walktatorship.counting.numbersAt
+import app.dnbg.walktatorship.counting.seen
+import app.dnbg.walktatorship.counting.settle
+import app.dnbg.walktatorship.counting.takeOn
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
@@ -47,7 +59,9 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     var ledger by remember { mutableStateOf(store.load()) }
     var now by remember { mutableStateOf(clock()) }
     var inSettings by rememberSaveable { mutableStateOf(false) }
-    var changingNumbers by rememberSaveable { mutableStateOf(false) }
+    var inLevels by rememberSaveable { mutableStateOf(false) }
+    var movedUp by rememberSaveable { mutableStateOf<Int?>(null) }
+    var usingCoupon by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // Walks are noticed, and saved, while the app is open.
@@ -72,6 +86,8 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                 now = clock()
                 // Beside another app on a split screen, this one is open while minutes are used.
                 if (seconds++ % 10 == 0) countScreenTime(context, now)
+                // A challenge can end while the app is open.
+                if (ledger.settle(now) != ledger) store.update { it.settle(now) }
                 // The permissions can be given or taken in the phone's settings.
                 noticing = noticing(context)
                 countingScreenTime = maySeeUsage(context)
@@ -84,12 +100,33 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
     fun change(changed: (Ledger, Instant) -> Ledger) {
         now = clock()
         ledger = store.update { changed(it, now) }
-        changingNumbers = false
         deleting = null
+        usingCoupon = false
     }
 
-    if (inSettings) {
-        Settings(store, ledger.rules, ledger.balance(now), { changingNumbers = true }) { inSettings = false }
+    fun useCoupon() {
+        // First, so that the coupon doesn't pay for screen time from before it.
+        countScreenTime(context)
+        change { old, now -> old.useCoupon(now) }
+    }
+
+    // Kept here, as the list is not on the screen while another one is.
+    val list = rememberLazyListState()
+    val celebrating = movedUp
+    if (celebrating != null) {
+        MovedUp(celebrating, save = { movedUp = null }) {
+            useCoupon()
+            movedUp = null
+        }
+    } else if (inSettings) {
+        Settings(store, ledger.numbersAt(now), ledger.balance(now)) { inSettings = false }
+    } else if (inLevels) {
+        AllLevels(
+            ledger,
+            now,
+            takeOn = { challenge -> change { old, at -> old.takeOn(challenge, at) } },
+            giveUp = { change { old, at -> old.settle(at).giveUp(at) } },
+        ) { inLevels = false }
     } else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.End) {
             IconAction(R.drawable.ic_settings, stringResource(R.string.settings)) { inSettings = true }
@@ -97,6 +134,7 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         val newestFirst = ledger.shownWalks.sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
         LazyColumn(
             Modifier.fillMaxSize().testTag("home"),
+            state = list,
             contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 32.dp),
         ) {
             val card = Modifier.padding(bottom = 16.dp)
@@ -112,6 +150,22 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
                 item { Box(card) { NotBlockingCard() } }
             }
             item { Balance(ledger, now) }
+            ledger.attempts.lastOrNull()?.takeIf { it.result != null && !it.seen }?.let { attempt ->
+                item { Box(card) { OutcomeCard(attempt) { change { old, _ -> old.seen() } } } }
+            }
+            item {
+                Box(card) {
+                    LevelCard(ledger, now, seeAll = { inLevels = true }) {
+                        val before = ledger.level
+                        change { old, at -> old.moveUp(at, ZoneId.systemDefault()) }
+                        // Not when the goals turn out not to be reached after all.
+                        movedUp = ledger.level.takeIf { it > before }
+                    }
+                }
+            }
+            if (ledger.coupons > 0) {
+                item { Box(card) { CouponCard(ledger.coupons) { usingCoupon = true } } }
+            }
             item {
                 // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.
                 val minute = now.truncatedTo(ChronoUnit.MINUTES)
@@ -136,10 +190,14 @@ fun Home(store: LedgerStore, clock: () -> Instant = Instant::now) {
         }
     }
 
-    if (changingNumbers) {
-        NumbersDialog(ledger.rules, { changingNumbers = false }) { rules ->
-            change { old, _ -> old.copy(rules = rules) }
-        }
+    if (usingCoupon && ledger.coupons > 0) {
+        AskDialog(
+            title = stringResource(R.string.use_coupon_title),
+            text = stringResource(R.string.use_coupon_text, COUPON_MINUTES, lasting(ledger.levelNumbers.lasts)),
+            confirm = stringResource(R.string.use_coupon),
+            close = { usingCoupon = false },
+            act = ::useCoupon,
+        )
     }
     ledger.shownWalks.find { it.id == deleting }?.let { walk ->
         DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
@@ -200,10 +258,11 @@ private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> 
     ) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(
-                if (goingOn) {
-                    stringResource(R.string.walk_going_on, walk.walkedMinutes)
-                } else {
-                    stringResource(R.string.walk_title, walk.walkedMinutes, ended)
+                when {
+                    walk.source == Source.COUPON -> stringResource(R.string.coupon_used, ended)
+                    walk.source == Source.START -> stringResource(R.string.to_start_with, ended)
+                    goingOn -> stringResource(R.string.walk_going_on, walk.walkedMinutes)
+                    else -> stringResource(R.string.walk_title, walk.walkedMinutes, ended)
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -223,14 +282,17 @@ private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconAction(
-            R.drawable.ic_delete,
-            if (goingOn) {
-                stringResource(R.string.delete_walk_going_on, walk.walkedMinutes)
-            } else {
-                stringResource(R.string.delete_walk, walk.walkedMinutes, ended)
-            },
-            act = delete,
-        )
+        // Only a walk can have been wrongly noticed.
+        if (walk.source == Source.WALK) {
+            IconAction(
+                R.drawable.ic_delete,
+                if (goingOn) {
+                    stringResource(R.string.delete_walk_going_on, walk.walkedMinutes)
+                } else {
+                    stringResource(R.string.delete_walk, walk.walkedMinutes, ended)
+                },
+                act = delete,
+            )
+        }
     }
 }

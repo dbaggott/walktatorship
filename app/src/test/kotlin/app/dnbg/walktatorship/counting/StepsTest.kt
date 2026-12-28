@@ -41,11 +41,11 @@ class StepsTest {
         assertTrue(phone.ledger.walks.isEmpty())
         phone.walk(4)
         assertEquals(listOf(5), phone.walked)
-        assertEquals(10, phone.ledger.balance(at(4)))
+        assertEquals(20, phone.ledger.balance(at(4)))
         phone.walk(5)
         assertEquals(listOf(6), phone.walked)
         assertEquals(at(5), phone.ledger.walks.single().endedAt)
-        assertEquals(at(5) + Duration.ofHours(48), phone.ledger.walks.single().runsOutAt)
+        assertEquals(at(5) + Duration.ofDays(5), phone.ledger.walks.single().runsOutAt)
     }
 
     @Test
@@ -72,11 +72,11 @@ class StepsTest {
     @Test
     fun lateStepsCanJoinTwoWalks() {
         val phone = phone().walk(0..4).walk(10..14)
-        phone.ledger = phone.ledger.use(15, at(14))
+        phone.ledger = phone.ledger.use(30, at(14))
         // Readings older than the latest one only happen here, to fill the gap.
         phone.walk(7)
         assertEquals(listOf(11), phone.walked)
-        assertEquals(22 - 15, phone.ledger.balance(at(14)))
+        assertEquals(44 - 30, phone.ledger.balance(at(14)))
     }
 
     @Test
@@ -106,16 +106,6 @@ class StepsTest {
         val ledger = phone().walk(0..4).ledger.deleteWalk(1)
         assertEquals(1, ledger.forgetDeleted(at(4) + STEPS_KEPT).walks.size)
         assertEquals(0, ledger.forgetDeleted(at(5) + STEPS_KEPT).walks.size)
-    }
-
-    @Test
-    fun aWalkKeepsItsNumbersWhileItGoesOn() {
-        val phone = phone().walk(0..4)
-        phone.ledger = phone.ledger.copy(rules = Rules(5, 1))
-        phone.walk(5)
-        val walk = phone.ledger.walks.single()
-        assertEquals(12, walk.earned)
-        assertEquals(at(5) + Duration.ofHours(48), walk.runsOutAt)
     }
 
     @Test
