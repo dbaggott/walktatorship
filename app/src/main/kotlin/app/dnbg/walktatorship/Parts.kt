@@ -62,6 +62,16 @@ fun ConfirmButton(
     Button(act, modifier, enabled, colors = colors) { Text(text) }
 }
 
+/** The name of a screen, at the top of it. */
+@Composable
+fun Title(text: String) {
+    Text(
+        text,
+        Modifier.padding(start = 4.dp, top = 24.dp, bottom = 12.dp),
+        style = MaterialTheme.typography.headlineLarge,
+    )
+}
+
 /** A card that asks for something the app needs. */
 @Composable
 fun AskCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

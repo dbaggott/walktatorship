@@ -24,9 +24,10 @@ private fun startOf(minute: Long) = Instant.ofEpochSecond(minute * 60)
 
 /**
  * Walking minutes with no long pause between them: the [first] and the [last],
- * and how many there are, which leaves the pauses out.
+ * and how many there are, which leaves the pauses out. [steps] are all of those
+ * from the first minute to the last, the pauses' too.
  */
-data class Stretch(val first: Instant, val last: Instant, val minutes: Int)
+data class Stretch(val first: Instant, val last: Instant, val minutes: Int, val steps: Int? = null)
 
 /**
  * The steps of each recent minute, and the last reading of the step counter,
@@ -58,7 +59,11 @@ data class Steps(val byMinute: Map<Long, Int> = emptyMap(), val boot: Int? = nul
                 stretches += mutableListOf(minute)
             }
         }
-        return stretches.map { Stretch(startOf(it.first()), startOf(it.last()), it.size) }
+        return stretches.map { minutes ->
+            val span = minutes.first()..minutes.last()
+            val steps = byMinute.filterKeys { it in span }.values.sum()
+            Stretch(startOf(span.first), startOf(span.last), minutes.size, steps)
+        }
     }
 }
 

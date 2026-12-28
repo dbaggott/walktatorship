@@ -15,42 +15,30 @@ class TimelineTest {
     private fun Ledger.walk(minutes: Int, ago: Long = 0) = addWalk(minutes, now - hours(ago), now)
 
     @Test
-    fun aNewWalkIsAtTheRightAndReachesTheLineWhenItRunsOut() {
+    fun aNewWalkIsAtTheFarEndAndComesTowardNow() {
         val ledger = Ledger().walk(30)
         val new = timeline(ledger, now)
-        // The window is level 1's 5 days.
+        // Level 1's 5 days.
         assertEquals(hours(120), new.ahead)
-        val end = timeline(ledger, now + hours(48))
-        assertEquals(end.place(Duration.ZERO), end.place(end.bars.single().timeLeft))
-        assertEquals(hours(15), end.past)
+        assertEquals(0f, new.place(Duration.ZERO))
+        val later = timeline(ledger, now + hours(24))
+        assertEquals(hours(24), later.bars.single().timeLeft)
+        assertEquals(0.2f, later.place(later.bars.single().timeLeft))
     }
 
     @Test
-    fun whatIsFilledOnTheLiveBarsAddsUpToTheBalance() {
+    fun whatIsFilledOnTheBarsAddsUpToTheBalanceAndWhatRanOutIsGone() {
         val ledger = Ledger().walk(30, ago = 50).walk(20, ago = 45).walk(15).use(25, now)
         val shown = timeline(ledger, now)
-        assertEquals(ledger.balance(now), shown.bars.filter { it.state != BarState.RAN_OUT }.sumOf { it.unused })
-        assertEquals(listOf(BarState.RAN_OUT, BarState.SOON, BarState.LIVE), shown.bars.map { it.state })
-        assertEquals(60, shown.lost)
+        assertEquals(2, shown.bars.size)
+        assertEquals(ledger.balance(now), shown.bars.sumOf { it.unused })
     }
 
     @Test
-    fun aBarTurnsOrangeSixHoursBeforeItRunsOut() {
+    fun aBarIsGoneOnceItRunsOut() {
         val ledger = Ledger().walk(10)
-        fun state(later: Duration) = timeline(ledger, now + later).bars.single().state
-        assertEquals(BarState.LIVE, state(hours(42) - Duration.ofSeconds(1)))
-        assertEquals(BarState.SOON, state(hours(42)))
-        assertEquals(BarState.RAN_OUT, state(hours(48)))
-        // With all of it used, there is nothing to nudge about.
-        val used = timeline(ledger.use(20, now), now + hours(42))
-        assertEquals(BarState.LIVE, used.bars.single().state)
-    }
-
-    @Test
-    fun aWalkLongGoneIsNotShown() {
-        val ledger = Ledger().walk(10)
-        assertEquals(1, timeline(ledger, now + hours(63)).bars.size)
-        assertEquals(0, timeline(ledger, now + hours(64)).bars.size)
+        assertEquals(1, timeline(ledger, now + hours(48) - Duration.ofSeconds(1)).bars.size)
+        assertEquals(0, timeline(ledger, now + hours(48)).bars.size)
     }
 
     @Test

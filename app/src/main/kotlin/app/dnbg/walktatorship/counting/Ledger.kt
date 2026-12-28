@@ -18,7 +18,8 @@ enum class Source { WALK, COUPON, START }
  *
  * A walk that was noticed has the time it [startedAt]. One added by hand, before
  * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
- * while, unseen, so that the same steps don't bring it back.
+ * while, unseen, so that the same steps don't bring it back. [steps] are those
+ * from its start to its end, or null if they weren't kept.
  */
 data class Walk(
     val id: Long,
@@ -31,14 +32,12 @@ data class Walk(
     val deleted: Boolean = false,
     val halvesPerMinute: Int = 0,
     val source: Source = Source.WALK,
+    val steps: Int? = null,
 ) {
     fun hasRunOut(now: Instant) = now >= runsOutAt
 
     fun left(now: Instant) = if (deleted || hasRunOut(now)) 0 else earned - used
 }
-
-/** So many minutes run out at [at]. */
-data class Expiry(val minutes: Int, val at: Instant)
 
 /**
  * [levelsSince] has when each level that was reached began, level 1 first.
@@ -51,13 +50,6 @@ data class Ledger(
     val coupons: Int = 0,
 ) {
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
-
-    /** The minutes that run out first, or null if there are none. */
-    fun nextToRunOut(now: Instant): Expiry? {
-        val left = walks.filter { it.left(now) > 0 }
-        val at = left.minOfOrNull { it.runsOutAt } ?: return null
-        return Expiry(left.filter { it.runsOutAt == at }.sumOf { it.left(now) }, at)
-    }
 
     /**
      * Starts at level 1, with minutes and a coupon, so that apps aren't blocked
@@ -106,13 +98,21 @@ data class Ledger(
                 runsOutAt = stretch.last + numbers.lasts,
                 startedAt = stretch.first,
                 halvesPerMinute = numbers.halvesPerMinute,
+                steps = stretch.steps,
             )
             return copy(walks = walks + walk)
         }
         // A deleted walk and one that wasn't stay as they are.
         if (known.any { it.deleted != first.deleted }) return this
+        // The stretch's steps are the walk's while it still reaches back to the
+        // start of it: the earliest minutes are forgotten after a while.
+        val steps = stretch.steps?.takeIf { known.all { stretch.first <= it.startedAt!! } }
         val more = stretch.minutes - known.sumOf { it.walkedMinutes }
-        if (more <= 0) return this
+        if (more <= 0) {
+            // Steps can still come in for a minute that is already counted.
+            if (steps == null || known.size > 1 || steps == first.steps) return this
+            return copy(walks = walks.map { if (it.id == first.id) it.copy(steps = steps) else it })
+        }
         // The whole walk's total is rounded down, not each part that was added to it.
         val rate = first.halvesPerMinute
         val added = (first.walkedMinutes + more) * rate / 2 - first.walkedMinutes * rate / 2
@@ -123,6 +123,7 @@ data class Ledger(
             runsOutAt = stretch.last + Duration.between(first.endedAt, first.runsOutAt),
             used = known.sumOf { it.used },
             startedAt = minOf(first.startedAt!!, stretch.first),
+            steps = steps ?: first.steps.takeIf { known.size == 1 },
         )
         val joined = known.map { it.id }.toSet() - first.id
         return copy(walks = walks.filterNot { it.id in joined }.map { if (it.id == first.id) grown else it })

@@ -24,3 +24,13 @@ fun Ledger.addWalk(
     )
     return copy(walks = walks + walk)
 }
+
+/** So many minutes run out at [at]. */
+data class Expiry(val minutes: Int, val at: Instant)
+
+/** The minutes that run out first, or null if there are none. */
+fun Ledger.nextToRunOut(now: Instant): Expiry? {
+    val left = walks.filter { it.left(now) > 0 }
+    val at = left.minOfOrNull { it.runsOutAt } ?: return null
+    return Expiry(left.filter { it.runsOutAt == at }.sumOf { it.left(now) }, at)
+}

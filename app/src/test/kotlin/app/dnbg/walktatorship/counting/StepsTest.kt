@@ -49,6 +49,27 @@ class StepsTest {
     }
 
     @Test
+    fun aWalkKeepsAllItsStepsAlsoThoseOfPauses() {
+        val phone = phone().walk(0..4).walk(5, perMinute = 20)
+        // Not in the walk, as it doesn't go on to there yet.
+        assertEquals(500, phone.ledger.walks.single().steps)
+        phone.walk(6)
+        assertEquals(620, phone.ledger.walks.single().steps)
+        // More steps in a minute that is already counted.
+        phone.walk(6, perMinute = 30)
+        assertEquals(650, phone.ledger.walks.single().steps)
+        assertEquals(listOf(6), phone.walked)
+    }
+
+    @Test
+    fun aWalkWhoseFirstStepsAreForgottenKeepsNoneOrThoseItHad() {
+        val walk = phone().walk(0..9).ledger.walks.single()
+        val rest = Stretch(at(5), at(9), 5, steps = 500)
+        assertEquals(1000, Ledger(listOf(walk)).count(rest).walks.single().steps)
+        assertEquals(null, Ledger(listOf(walk.copy(steps = null))).count(rest).walks.single().steps)
+    }
+
+    @Test
     fun aWalkingMinuteHasAtLeastFiftySteps() {
         assertTrue(phone().walk(0..9, perMinute = 49).ledger.walks.isEmpty())
         assertEquals(listOf(5), phone().walk(0..4, perMinute = 50).walked)
@@ -66,7 +87,7 @@ class StepsTest {
         var steps = Steps().read(1, 0, at(0), at(0))
         // All of it arrives half an hour later, with the time of each reading.
         for (minute in 1..6) steps = steps.read(1, minute * 80L, at(minute), at(36))
-        assertEquals(listOf(Stretch(at(1), at(6), 6)), steps.stretches())
+        assertEquals(listOf(Stretch(at(1), at(6), 6, steps = 480)), steps.stretches())
     }
 
     @Test

@@ -32,6 +32,7 @@ import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -50,9 +51,10 @@ class MainActivityTest {
 
     private fun tap(id: Int) = compose.onNodeWithText(text(id)).performClick()
 
-    private fun openSettings() = compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
+    private fun open(tab: Tab) = compose.onNodeWithTag("tab ${tab.name}").performClick()
 
-    private fun scrollTo(tag: String) = compose.onNodeWithTag("home").performScrollToNode(hasTestTag(tag))
+    private fun scrollTo(tag: String, on: Tab = Tab.HOME) =
+        compose.onNodeWithTag(on.name.lowercase()).performScrollToNode(hasTestTag(tag))
 
     private fun confirm() = compose.onNodeWithTag("confirm").performClick()
 
@@ -73,16 +75,14 @@ class MainActivityTest {
     @Test
     fun opensAtLevelOneWithAnHourAndACoupon() {
         balanceIs(60)
-        scrollTo("level")
-        compose.onNodeWithText("Level 1").assertExists()
-        scrollTo("coupons")
         compose.onNodeWithText("1 coupon").assertExists()
+        scrollTo("goals")
+        compose.onNodeWithText("To reach level 2").assertExists()
     }
 
     @Test
-    fun aCouponCanBeUsed() {
-        scrollTo("coupons")
-        tap(R.string.use_coupon)
+    fun aCouponCanBeUsedAndThenItsButtonIsGone() {
+        compose.onNodeWithTag("coupons").performClick()
         confirm()
         balanceIs(90)
         compose.onNodeWithTag("coupons").assertDoesNotExist()
@@ -96,59 +96,122 @@ class MainActivityTest {
         }
         walk(20, daysAgo = 1)
         walk(20)
-        scrollTo("level")
-        compose.onNodeWithText("Move up to level 2").performClick()
+        scrollTo("goals")
+        compose.onNodeWithText("Move up to level 2").performScrollTo().performClick()
         compose.onNodeWithTag("movedUp").assertExists()
         compose.onNodeWithText(text(R.string.use_now)).performScrollTo().performClick()
 
         // 60 to start with, two walks of 80, and the coupon.
         balanceIs(250)
-        scrollTo("level")
-        compose.onNodeWithText("Level 2").assertExists()
+        scrollTo("goals")
+        compose.onNodeWithText("To reach level 3").assertExists()
         scrollTo("coupons")
         compose.onNodeWithText("1 coupon").assertExists()
     }
 
     @Test
-    fun theLevelLeadsToAllOfThemAndTheChallengesOpenAtTheTop() {
-        scrollTo("level")
-        compose.onNodeWithTag("level").performClick()
-        compose.onNodeWithText("Level 1 · you are here").assertExists()
+    fun theLevelsSayWhereYouAreWithIcons() {
+        open(Tab.LEVELS)
+        compose.onNodeWithContentDescription(text(R.string.level_current)).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.level_passed)).assertDoesNotExist()
         compose.onNodeWithTag("start HALF_PAY").assertDoesNotExist()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
+        LedgerStore(compose.activity).update { it.copy(levelsSince = List(2) { Instant.now() }) }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription(text(R.string.level_passed)).assertExists()
+        scrollTo("coupons", Tab.LEVELS)
+        compose.onNodeWithText(text(R.string.use_coupon)).performClick()
+        confirm()
+        compose.onNodeWithTag("coupons").assertDoesNotExist()
+    }
+
+    @Test
+    fun atTheTopAChallengeIsPickedOnHomeAndGivenUpOnTheLevels() {
         LedgerStore(compose.activity).update { it.copy(levelsSince = List(8) { Instant.now() }) }
         compose.waitForIdle()
-        scrollTo("level")
-        compose.onNodeWithTag("level").performClick()
-        compose.onNodeWithTag("start HALF_PAY").performClick()
+        scrollTo("pick")
+        compose.onNodeWithTag("start EVERY_DAY").performScrollTo().performClick()
         confirm()
 
-        assertEquals(Challenge.HALF_PAY, LedgerStore(compose.activity).load().goingOn?.challenge)
+        assertEquals(Challenge.EVERY_DAY, LedgerStore(compose.activity).load().goingOn?.challenge)
+        scrollTo("standing")
+        compose.onNodeWithContentDescription("Day 1, today").assertExists()
+        compose.onNodeWithContentDescription("Day 7, ahead").assertExists()
+        compose.onNodeWithText("Gives 3 coupons.").assertExists()
+        compose.onNodeWithText(text(R.string.give_up)).assertDoesNotExist()
+
+        open(Tab.LEVELS)
+        compose.onNodeWithTag("levels").performScrollToNode(hasText(text(R.string.give_up)))
         compose.onNodeWithText(text(R.string.give_up)).performClick()
         confirm()
         assertNull(LedgerStore(compose.activity).load().goingOn)
     }
 
     @Test
-    fun aNoticedWalkShowsUpAndCanBeUsedAndDeleted() {
+    fun aNoticedWalkShowsUpInTheWalksAndCanBeDeleted() {
         walk(30)
         balanceIs(180)
-        scrollTo("next")
-        // The walk, an hour ago, runs out before the minutes to start with.
-        compose.onNodeWithTag("next").assertTextContains("120 minutes run out next", substring = true)
 
-        LedgerStore(compose.activity).update { it.use(25, Instant.now()) }
-        compose.waitForIdle()
-        balanceIs(155)
+        open(Tab.WALKS)
+        compose.onNodeWithText("30 min", substring = true).assertExists()
+        compose.onNodeWithText("+120 min").assertExists()
+        // Not the coupon, or the minutes to start with.
+        compose.onNodeWithText("+60 min").assertDoesNotExist()
+        // Steps that weren't kept aren't shown, and not as none.
+        compose.onNodeWithText("step", substring = true).assertDoesNotExist()
 
         val delete = hasContentDescription("Delete the 30 min walk, ended", substring = true)
-        compose.onNodeWithTag("home").performScrollToNode(delete)
         compose.onNode(delete).performClick()
         confirm()
-        balanceIs(60)
         compose.onNode(delete).assertDoesNotExist()
+        open(Tab.HOME)
+        balanceIs(60)
         assertEquals(true, LedgerStore(compose.activity).load().walks.single { it.source == Source.WALK }.deleted)
+    }
+
+    @Test
+    fun aWalksStepsAreShown() {
+        val last = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES)
+        LedgerStore(compose.activity).update {
+            it.count(Stretch(last.minus(9, ChronoUnit.MINUTES), last, 10, steps = 1234))
+        }
+        open(Tab.WALKS)
+
+        compose.onNodeWithText("1,234 steps").assertExists()
+    }
+
+    @Test
+    fun timesAreShownAsTheSettingsSay() {
+        val noon = Instant.parse("2026-12-20T11:50:00Z")
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            android.provider.Settings.System.putString(
+                compose.activity.contentResolver,
+                android.provider.Settings.System.TIME_12_24,
+                "24",
+            )
+            // AM and PM also on a phone set to 24 hours, until the app is told otherwise.
+            assertEquals("11:50 AM – 12:10 PM", timeSpan(compose.activity, noon, noon.plusSeconds(1200)))
+            assertEquals("7:50 – 8:12 AM", timeSpan(compose.activity, noon.minusSeconds(14400), noon.minusSeconds(13080)))
+
+            open(Tab.SETTINGS)
+            tap(R.string.hours_24)
+
+            assertEquals("11:50 – 12:10", timeSpan(compose.activity, noon, noon.plusSeconds(1200)))
+            assertEquals("11:50", clockTime(compose.activity, noon))
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    @Test
+    fun backLeadsHome() {
+        open(Tab.WALKS)
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        balanceIs(60)
     }
 
     @Test
@@ -228,7 +291,7 @@ class MainActivityTest {
     fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
         install("some.game")
         // The minutes to start with are not more than an hour.
-        openSettings()
+        open(Tab.SETTINGS)
 
         scrollSettingsTo(hasTestTag("addLocked"))
         compose.onNodeWithText(text(R.string.add_app)).assertIsNotEnabled()
@@ -247,7 +310,7 @@ class MainActivityTest {
     @Test
     fun removingAnAppThatCouldNotBeAddedBackAsksFirst() {
         install("org.thoughtcrime.securesms")
-        openSettings()
+        open(Tab.SETTINGS)
         scrollSettingsTo(hasTestTag("remove org.thoughtcrime.securesms"))
         compose.onNodeWithTag("remove org.thoughtcrime.securesms").performClick()
         assertEquals(false, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
@@ -264,12 +327,13 @@ class MainActivityTest {
         }
         walk(10)
         val saved = LedgerStore(compose.activity).load()
-        openSettings()
+        open(Tab.SETTINGS)
 
         compose.activityRule.scenario.recreate()
 
         // It opens on the settings again.
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.onNodeWithTag("settings").assertExists()
+        open(Tab.HOME)
         balanceIs(70)
         assertEquals(saved, LedgerStore(compose.activity).load())
     }
