@@ -1,0 +1,1 @@
+{"name": "download size", "value": 25.8, "unit": "MB", "better": "lower", "noise": 0.1, "group": "Size", "probe": "download-size", "commit": "46e6334a21da230add745668c79749a374d0ca10", "machine": "cremini", "at": "2026-12-29T02:44:58Z"}
