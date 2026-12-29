@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,7 +66,10 @@ class ReportsTest {
     fun withoutWalksThereIsOnlyTheLine() {
         reports(ranked = listOf(10, 3))
 
-        compose.onNodeWithText("Your walks will show up here.").assertExists()
+        // Once the walks in the database have been read.
+        compose.waitUntil {
+            compose.onAllNodesWithText("Your walks will show up here.").fetchSemanticsNodes().isNotEmpty()
+        }
         gone("strip", "chart", "promotion 2")
     }
 

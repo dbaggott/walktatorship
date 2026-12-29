@@ -2,6 +2,8 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 // The counting rules. Nothing here knows about Android or the screen, and the
@@ -20,7 +22,8 @@ enum class Source { WALK, STAMP, START }
  * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
  * while, unseen, so that the same steps don't bring it back. [steps] are those
  * from its start to its end, or null if they weren't kept. [held] is how much
- * later it runs out for the times apps were blocked.
+ * later it runs out for the times apps were blocked. [zone] is the time zone it
+ * was walked in, or null if that wasn't kept.
  */
 data class Walk(
     val id: Long,
@@ -35,10 +38,14 @@ data class Walk(
     val source: Source = Source.WALK,
     val steps: Int? = null,
     val held: Duration = Duration.ZERO,
+    val zone: ZoneId? = null,
 ) {
     fun hasRunOut(now: Instant) = now >= runsOutAt
 
     fun left(now: Instant) = if (deleted || hasRunOut(now)) 0 else earned - used
+
+    /** The day it is shown on: the one it started on where it was walked, or else [elsewhere]. */
+    fun date(elsewhere: ZoneId): LocalDate = (startedAt ?: endedAt).atZone(zone ?: elsewhere).toLocalDate()
 }
 
 /**
@@ -46,10 +53,10 @@ data class Walk(
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
  * not granted. [sacrifice] is the latest time in which all screen time was given
- * up, and [pledge] the latest one made. [summaries] are what is kept of old walks.
- * [holds] are the times apps were blocked for another reason than running out.
- * With [restOn], a rest comes after [restAfter] minutes on apps, and [rest] is
- * the latest one.
+ * up, and [pledge] the latest one made. [holds] are the times apps were blocked
+ * for another reason than running out. With [restOn], a rest comes after
+ * [restAfter] minutes on apps, and [rest] is the latest one. [lastId] is the
+ * highest number a walk has had, so that none is used again once its walk is gone.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -58,12 +65,12 @@ data class Ledger(
     val stamps: List<Stamp> = emptyList(),
     val denied: Int? = null,
     val sacrifice: Sacrifice? = null,
-    val summaries: List<Summary> = emptyList(),
     val pledge: Pledge? = null,
     val holds: List<Hold> = emptyList(),
     val restOn: Boolean = false,
     val restAfter: Int = 30,
     val rest: Rest? = null,
+    val lastId: Long = 0,
 ) {
     /** The minutes there are, also while apps are blocked. See [usable]. */
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
@@ -94,11 +101,20 @@ data class Ledger(
     private fun give(minutes: Int, source: Source, now: Instant): Ledger {
         // On a whole minute, as walks are.
         val at = now.truncatedTo(ChronoUnit.MINUTES)
-        val given = Walk(nextId(), 0, at, minutes, at + permitNumbers.lasts, source = source)
-        return copy(walks = walks + given.heldBy(holds))
+        val given = Walk(highestId + 1, 0, at, minutes, at + permitNumbers.lasts, source = source)
+        return adding(given.heldBy(holds))
     }
 
-    private fun nextId() = (walks.maxOfOrNull { it.id } ?: 0) + 1
+    /** The highest number a walk has had. */
+    val highestId: Long get() = maxOf(lastId, walks.maxOfOrNull { it.id } ?: 0)
+
+    private fun adding(walk: Walk) = copy(walks = walks + walk, lastId = maxOf(highestId, walk.id))
+
+    /** The ledger with only the walks that [keep] says, whose numbers stay used. */
+    fun keeping(keep: (Walk) -> Boolean): Ledger {
+        val kept = walks.filter(keep)
+        return if (kept.size == walks.size) this else copy(walks = kept, lastId = highestId)
+    }
 
     /** The walks to show, which leaves out the deleted ones. */
     val shownWalks: List<Walk> get() = walks.filterNot { it.deleted }
@@ -114,7 +130,7 @@ data class Ledger(
             if (stretch.minutes < SHORTEST_WALK) return this
             val numbers = numbersAt(stretch.first)
             val walk = Walk(
-                id = nextId(),
+                id = highestId + 1,
                 walkedMinutes = stretch.minutes,
                 endedAt = stretch.last,
                 earned = numbers.earned(stretch.minutes),
@@ -122,8 +138,9 @@ data class Ledger(
                 startedAt = stretch.first,
                 halvesPerMinute = numbers.halvesPerMinute,
                 steps = stretch.steps,
+                zone = stretch.zone,
             )
-            return copy(walks = walks + walk.heldBy(holds))
+            return adding(walk.heldBy(holds))
         }
         // A deleted walk and one that wasn't stay as they are.
         if (known.any { it.deleted != first.deleted }) return this
@@ -150,26 +167,21 @@ data class Ledger(
             steps = steps ?: first.steps.takeIf { known.size == 1 },
         ).heldBy(holds)
         val joined = known.map { it.id }.toSet() - first.id
-        return copy(walks = walks.filterNot { it.id in joined }.map { if (it.id == first.id) grown else it })
+        val left = keeping { it.id !in joined }
+        return left.copy(walks = left.walks.map { if (it.id == first.id) grown else it })
     }
 
     /**
      * Takes a walk out, with what is left of it. Minutes already used from it
      * aren't taken from other walks instead.
      */
-    fun deleteWalk(id: Long): Ledger = copy(
-        walks = walks.mapNotNull {
-            when {
-                it.id != id -> it
-                it.startedAt == null -> null
-                else -> it.copy(deleted = true)
-            }
-        },
-    )
+    fun deleteWalk(id: Long): Ledger {
+        val left = keeping { it.id != id || it.startedAt != null }
+        return left.copy(walks = left.walks.map { if (it.id == id) it.copy(deleted = true) else it })
+    }
 
     /** Drops the deleted walks whose steps are no longer remembered. */
-    fun forgetDeleted(now: Instant): Ledger =
-        copy(walks = walks.filterNot { it.deleted && it.endedAt < now - STEPS_KEPT })
+    fun forgetDeleted(now: Instant): Ledger = keeping { !it.deleted || it.endedAt >= now - STEPS_KEPT }
 
     /**
      * Uses minutes as of [at], those that run out soonest first. Screen time may

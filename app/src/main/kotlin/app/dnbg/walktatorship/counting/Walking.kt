@@ -38,11 +38,14 @@ data class Walking(val minutes: Meter, val steps: Meter, val longest: Meter) {
     val allMet: Boolean get() = minutes.met && steps.met && longest.met
 }
 
-/** A walk belongs to the calendar day it started on. Days without one are left out. */
+/**
+ * A walk belongs to the calendar day it started on, where it was walked. Days
+ * without one are left out.
+ */
 fun Ledger.walking(now: Instant, zone: ZoneId): Walking {
     val today = now.atZone(zone).toLocalDate()
     val days = shownWalks.filter { it.source == Source.WALK }
-        .groupBy { (it.startedAt ?: it.endedAt).atZone(zone).toLocalDate() }
+        .groupBy { it.date(zone) }
     val todays = days[today].orEmpty()
     // Newest first.
     val before = days.filterKeys { it < today && it >= today.minusDays(FURTHEST_DAYS) }

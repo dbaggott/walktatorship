@@ -55,9 +55,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Walk
+import app.dnbg.walktatorship.counting.allWalks
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import app.dnbg.walktatorship.counting.applyForPermit
-import app.dnbg.walktatorship.counting.condense
 import app.dnbg.walktatorship.counting.giveUp
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.isGoingOn
@@ -78,7 +79,9 @@ import java.time.ZoneId
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** The screens that the bar at the bottom leads to. */
 enum class Tab(@param:StringRes val title: Int, @param:DrawableRes val icon: Int) {
@@ -124,6 +127,14 @@ fun App(
     val stepStore = remember { StepStore(context) }
     var steps by remember { mutableStateOf(stepStore.load()) }
 
+    // Read only for the reports, and kept while another screen is shown.
+    var older by remember { mutableStateOf<List<Walk>?>(null) }
+    // Read again once walks have been moved or deleted.
+    val here = ledger.walks.map { it.id }
+    LaunchedEffect(tab == Tab.WALKS, here) {
+        if (tab == Tab.WALKS) older = withContext(Dispatchers.IO) { store.olderWalks().orEmpty() }
+    }
+
     // Walks are noticed, and saved, while the app is open.
     DisposableEffect(store) {
         ledger = store.load()
@@ -147,8 +158,8 @@ fun App(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // Old walks are added up, also on a phone that notices none.
-            store.update { it.condense(clock(), ZoneId.systemDefault()) }
+            // Old walks are moved, also on a phone that notices none.
+            store.moveOldWalks(clock())
             var seconds = 0
             while (true) {
                 now = clock()
@@ -303,7 +314,7 @@ fun App(
                             pledge = { free, length -> pledging = free to length },
                         )
 
-                        Tab.WALKS -> Walks(ledger, steps, now) { deleting = it }
+                        Tab.WALKS -> Walks(ledger, older, steps, now) { deleting = it }
                         Tab.SETTINGS -> Settings(
                             store,
                             ledger.balance(now),
@@ -331,9 +342,14 @@ fun App(
             act = ::useStamp,
         )
     }
-    ledger.shownWalks.find { it.id == deleting }?.let { walk ->
+    deleting?.let { id -> ledger.allWalks(older.orEmpty()).find { it.id == id } }?.let { walk ->
         DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
-            change { old, _ -> old.deleteWalk(walk.id) }
+            store.deleteWalk(walk.id)?.let { left ->
+                ledger = left
+                // A moved walk isn't in the ledger, so nothing else says that it is gone.
+                older = older?.filterNot { it.id == walk.id }
+            }
+            deleting = null
         }
     }
     starting?.let { challenge ->
