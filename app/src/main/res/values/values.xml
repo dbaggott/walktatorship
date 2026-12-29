@@ -179,9 +179,6 @@
     <string name="meter_met">%1$s: %2$s. %3$s, met.</string>
     <string name="meter_beyond">%1$s: %2$s. %3$s, met and passed.</string>
     <string name="meter_no_goal">%1$s: %2$s. No goal yet, %3$d of %4$d days on record.</string>
-    <string name="key_today">Today</string>
-    <string name="key_goal">Goal</string>
-    <string name="key_past">A past day</string>
     <string name="walking_none">Nothing on record yet today. The Walktatorship is waiting.</string>
     <string name="walking_met">Enough minutes walked. The Walktatorship is pleased.</string>
     <string name="walking_beyond">Beyond the goal. This has been noted in your file.</string>

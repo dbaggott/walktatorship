@@ -63,7 +63,7 @@ class WalkTimelineTest {
         listOf(16, 8, 0).all { abs((pixel shr it and 0xff) - (barColor shr it and 0xff)) <= 8 }
 
     /** The column through the middle of a bar with [days] of the 5 left. */
-    private fun column(days: Int) = (WIDTH - 10) * days / 5 + 5
+    private fun column(days: Int) = (WIDTH - BAR) * days / 5 + BAR / 2
 
     private fun nothingIsBelowTheFloor(drawn: Bitmap) {
         for (x in 0 until drawn.width) {
@@ -81,8 +81,8 @@ class WalkTimelineTest {
     private fun theWalkStillShows(stamps: Int) {
         val drawn = walkAndStamps(stamps)
         nothingIsBelowTheFloor(drawn)
-        // 120 minutes of the walk beside 30 for each stamp, in about 100 dp.
-        val expected = 100 * 120 / maxOf(30 * stamps, 120)
+        // 120 minutes of the walk beside 30 for each stamp, in about 60 dp.
+        val expected = 60 * 120 / maxOf(30 * stamps, 120)
         val rows = drawn.barRows(column(3)).size
         assertTrue("the walk's bar is $rows high, not about $expected", rows >= expected * 3 / 4)
     }
@@ -105,7 +105,7 @@ class WalkTimelineTest {
         nothingIsBelowTheFloor(drawn)
         // No pile of stamps is higher than the walk, so it has the whole scale.
         val rows = drawn.barRows(column(3)).size
-        assertTrue("the walk's bar is $rows high", rows >= 75)
+        assertTrue("the walk's bar is $rows high", rows >= 45)
     }
 
     @Test
@@ -113,7 +113,7 @@ class WalkTimelineTest {
         val drawn = walkAndStamps(4)
         val rows = (0 until FLOOR).filter { drawn.getPixel(column(5), it) == markColor }
         assertTrue("no mark", rows.isNotEmpty())
-        assertTrue("marks from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 12)
+        assertTrue("marks from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 9)
     }
 
     @Test
@@ -132,13 +132,15 @@ class WalkTimelineTest {
         val drawn = draw(Timeline(Duration.ofHours(120), bars))
         nothingIsBelowTheFloor(drawn)
         bars.forEachIndexed { i, bar ->
-            val middle = ((WIDTH - 10) * bar.timeLeft.toHours() / 120).toInt() + 5
+            val middle = ((WIDTH - BAR) * bar.timeLeft.toHours() / 120).toInt() + BAR / 2
             assertTrue("bar $i is off the graph", drawn.barRows(middle).isNotEmpty())
         }
     }
 
     private companion object {
-        const val WIDTH = 310
-        const val FLOOR = 119
+        /** Half of the form on a phone 360 dp wide. */
+        const val WIDTH = 142
+        const val BAR = 5
+        const val FLOOR = 79
     }
 }

@@ -3,9 +3,8 @@ package app.dnbg.walktatorship
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Source
@@ -36,10 +36,10 @@ import java.time.Duration
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val BAR_WIDTH = 10.dp
+private val BAR_WIDTH = 5.dp
 
 /** The size of the star or stamp above a bar. */
-private val MARK = 12.dp
+private val MARK = 9.dp
 
 /**
  * The most marks that lift one bar. A pile has one star and one stamp, but bars
@@ -48,8 +48,11 @@ private val MARK = 12.dp
  */
 private const val MOST_MARKS = 2
 
-/** The most days under the timeline that are each numbered. */
-private const val MOST_DAYS_NAMED = 7
+/** The least room between the numbers of two days. */
+private val BETWEEN_DAYS = 6.dp
+
+/** The height of the bars and the marks on them. */
+private val HEIGHT = 80.dp
 
 /** The least height of the scale, so that one short walk doesn't fill the timeline. */
 private const val LEAST_SCALE = 60
@@ -69,8 +72,9 @@ fun WalkTimeline(timeline: Timeline) {
     ).joinToString(" ")
 
     Column(Modifier.fillMaxWidth().testTag("timeline").semantics { contentDescription = description }) {
-        Box(Modifier.fillMaxWidth().height(120.dp)) {
-            Canvas(Modifier.fillMaxSize()) {
+        // Higher if the words for an empty one need it.
+        Box(Modifier.fillMaxWidth().heightIn(min = HEIGHT)) {
+            Canvas(Modifier.matchParentSize()) {
                 val width = BAR_WIDTH.toPx()
                 val mark = MARK.toPx()
                 val markSpace = mark + 2.dp.toPx()
@@ -109,7 +113,7 @@ fun WalkTimeline(timeline: Timeline) {
                         drawRect(color, Offset(lefts[i], bottom - filled), Size(width, filled))
                     }
                     // The outline stays where minutes were used, hollow.
-                    val edge = 1.5.dp.toPx()
+                    val edge = 1.dp.toPx()
                     drawRoundRect(
                         color,
                         Offset(lefts[i] + edge / 2, bottom - height + edge / 2),
@@ -134,8 +138,9 @@ fun WalkTimeline(timeline: Timeline) {
             if (timeline.bars.isEmpty()) {
                 Text(
                     stringResource(R.string.timeline_empty),
-                    Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    Modifier.align(Alignment.Center),
+                    // Hyphenated, as larger text has words that are wider than half of the form.
+                    style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto),
                     color = words,
                     textAlign = TextAlign.Center,
                 )
@@ -145,19 +150,16 @@ fun WalkTimeline(timeline: Timeline) {
     }
 }
 
-/** "now", "1 day", "2", "3", "4 days", each under where a bar with that long left stands. */
+/**
+ * "now", "1 day", "2", "3", "4 days", each under where a bar with that long left stands. Where they
+ * would run into each other, only every second is there, or every third, and so on.
+ */
 @Composable
 private fun Days(timeline: Timeline) {
     val last = timeline.ahead.toDays().toInt()
     Layout(
         content = {
             for (day in 0..last) {
-                // After a long sacrifice there isn't room to number every day.
-                val named = last <= MOST_DAYS_NAMED || day == last || (day % 2 == 0 && day != last - 1)
-                if (!named) {
-                    Text("")
-                    continue
-                }
                 Text(
                     when (day) {
                         0 -> stringResource(R.string.now)
@@ -174,11 +176,18 @@ private fun Days(timeline: Timeline) {
         val placed = labels.map { it.measure(constraints.copy(minWidth = 0)) }
         val width = constraints.maxWidth
         val bar = BAR_WIDTH.toPx()
+        val lefts = placed.mapIndexed { day, label ->
+            val middle = bar / 2 + (width - bar) * timeline.place(Duration.ofDays(day.toLong()))
+            (middle - label.width / 2).roundToInt().coerceIn(0, maxOf(width - label.width, 0))
+        }
+        val gap = BETWEEN_DAYS.roundToPx()
+        fun clear(a: Int, b: Int) = lefts[a] + placed[a].width + gap <= lefts[b]
+        // The first and the last are always there, and of those between, the ones clear of the last.
+        val named = (1..maxOf(last, 1)).asSequence()
+            .map { step -> ((0 until last step step).filter { it == 0 || clear(it, last) } + last) }
+            .first { days -> days.size <= 2 || days.zipWithNext().all { (a, b) -> clear(a, b) } }
         layout(width, placed.maxOf { it.height }) {
-            placed.forEachIndexed { day, label ->
-                val middle = bar / 2 + (width - bar) * timeline.place(Duration.ofDays(day.toLong()))
-                label.place((middle - label.width / 2).roundToInt().coerceIn(0, width - label.width), 0)
-            }
+            named.forEach { placed[it].place(lefts[it], 0) }
         }
     }
 }

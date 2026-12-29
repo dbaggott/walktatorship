@@ -1,9 +1,7 @@
 package app.dnbg.walktatorship
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,8 +19,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -45,11 +40,13 @@ import java.util.Locale
 
 /** Today's walking on three meters, each with its goal and the past days that it is from. */
 @Composable
-fun WalkingCard(walking: Walking, modifier: Modifier = Modifier) {
-    Form(modifier.testTag("walking"), spacing = 12.dp) {
+fun TodaysWalking(walking: Walking) {
+    Column(Modifier.testTag("walking"), Arrangement.spacedBy(6.dp)) {
         FlowRow(
             Modifier.fillMaxWidth(),
             Arrangement.SpaceBetween,
+            // Room for the stamp, which is askew, when larger text puts it below.
+            Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -61,14 +58,13 @@ fun WalkingCard(walking: Walking, modifier: Modifier = Modifier) {
                 RubberStamp(
                     stringResource(R.string.exemplary),
                     MaterialTheme.colorScheme.primary,
-                    Modifier.padding(end = 4.dp),
+                    Modifier.padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
         }
         MeterView(R.string.meter_minutes, walking.minutes, "minutes")
         MeterView(R.string.meter_steps, walking.steps, "steps")
         MeterView(R.string.meter_longest, walking.longest, "longest")
-        Key(goals = listOf(walking.minutes, walking.steps, walking.longest).any { it.goal != null })
         Text(line(walking.minutes), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -120,7 +116,8 @@ private fun MeterView(name: Int, meter: Meter, tag: String) {
                     color = ink,
                     style = if (meter.met) small.copy(fontWeight = FontWeight.Bold) else small,
                 )
-                Text(number(meter.today), color = colors.primary, style = MaterialTheme.typography.headlineSmall)
+                val large = MaterialTheme.typography.headlineSmall.copy(lineHeight = 28.sp)
+                Text(number(meter.today), color = colors.primary, style = large)
             }
         }
         Bar(meter)
@@ -191,21 +188,3 @@ private fun DrawScope.arrow(ink: Color) {
 /** Faint, so that days on top of each other show as darker. */
 @Composable
 private fun pastColor() = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-
-/** What the colors stand for. A screen reader has no use for it. */
-@Composable
-private fun Key(goals: Boolean) {
-    FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(14.dp)) {
-        KeyEntry(R.string.key_today, MaterialTheme.colorScheme.primary, RectangleShape)
-        if (goals) KeyEntry(R.string.key_goal, goalColor(), RectangleShape)
-        KeyEntry(R.string.key_past, pastColor(), CircleShape)
-    }
-}
-
-@Composable
-private fun KeyEntry(name: Int, color: Color, shape: Shape) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.padding(end = 6.dp).size(12.dp).background(color, shape))
-        Quiet(stringResource(name))
-    }
-}
