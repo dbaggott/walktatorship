@@ -29,9 +29,11 @@
     <!-- Installs without one too, to say there that walks can't be noticed. -->
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
-    <!-- No backup, which would copy a person's walks and screen time to Google. -->
+    <!-- No backup and no transfer to a new phone, which would copy a person's walks
+         and screen time off this one. -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Walktatorship">
