@@ -234,15 +234,26 @@
     <string name="goal_range">Goal %1$s–%2$s</string>
     <string name="goal_met">Goal met</string>
     <string name="goal_beyond">Beyond goal</string>
-    <string name="days_of">%1$d of %2$d days</string>
+    <string name="calibrating">Calibrating</string>
     <string name="meter_not_met">%1$s: %2$s. %3$s, not met.</string>
     <string name="meter_met">%1$s: %2$s. %3$s, met.</string>
     <string name="meter_beyond">%1$s: %2$s. %3$s, met and passed.</string>
-    <string name="meter_no_goal">%1$s: %2$s. No goal yet, %3$d of %4$d days on record.</string>
+    <string name="meter_no_goal">%1$s: %2$s. Calibrating, no goal yet.</string>
     <string name="walking_none">Nothing on record yet today. The Walktatorship is waiting.</string>
     <string name="walking_met">Enough minutes walked. The Walktatorship is pleased.</string>
     <string name="walking_beyond">Beyond the goal. This has been noted in your file.</string>
-    <string name="goal_later">%1$d of %2$d days on record. Your goal will be set in due course.</string>
+    <plurals name="goals_later">
+        <item quantity="one">Your goals will be set after %d more day with a walk.</item>
+        <item quantity="other">Your goals will be set after %d more days with a walk.</item>
+    </plurals>
+    <plurals name="goals_later_steps_after">
+        <item quantity="one">Your goals will be set after %1$d more day with a walk, but the one for steps after %2$d.</item>
+        <item quantity="other">Your goals will be set after %1$d more days with a walk, but the one for steps after %2$d.</item>
+    </plurals>
+    <plurals name="steps_goal_later">
+        <item quantity="one">Your steps goal will be set after %d more day with a walk.</item>
+        <item quantity="other">Your steps goal will be set after %d more days with a walk.</item>
+    </plurals>
     <string name="report_minutes">Minutes</string>
     <string name="report_attendance">Attendance</string>
     <string name="report_hours">Hours</string>

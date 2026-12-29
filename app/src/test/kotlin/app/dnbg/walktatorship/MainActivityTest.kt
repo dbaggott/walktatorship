@@ -95,10 +95,10 @@ class MainActivityTest {
     private fun confirm() = compose.onNodeWithTag("confirm").performClick()
 
     /** Saves a walk of the hour before, as the app does when it notices one. */
-    private fun walk(minutes: Int, daysAgo: Long = 0) {
+    private fun walk(minutes: Int, daysAgo: Long = 0, steps: Int? = null) {
         val last = Instant.now().minus(daysAgo * 24 + 1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES)
         LedgerStore(compose.activity).update {
-            it.count(Stretch(last.minus(minutes - 1L, ChronoUnit.MINUTES), last, minutes))
+            it.count(Stretch(last.minus(minutes - 1L, ChronoUnit.MINUTES), last, minutes, steps))
         }
         compose.waitForIdle()
     }
@@ -337,12 +337,33 @@ class MainActivityTest {
 
     @Test
     fun homeSaysThatThereIsNoGoalYet() {
-        walk(10, daysAgo = 1)
+        walk(10, daysAgo = 1, steps = 1000)
         scrollTo("walking")
 
-        compose.onNodeWithText("1 of 7 days on record. Your goal will be set in due course.").assertExists()
-        compose.onNodeWithContentDescription("Minutes walked: 0. No goal yet, 1 of 7 days on record.").assertExists()
+        compose.onNodeWithText("Your goals will be set after 6 more days with a walk.").assertExists()
+        compose.onNodeWithContentDescription("Minutes walked: 0. Calibrating, no goal yet.").assertExists()
         compose.onNodeWithText("EXEMPLARY").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeSaysThatTheStepsGoalTakesLonger() {
+        walk(20, daysAgo = 1)
+        for (day in 2L..3) walk(20, daysAgo = day, steps = 2000)
+        scrollTo("walking")
+
+        compose.onNodeWithText("Your goals will be set after 4 more days with a walk, but the one for steps after 5.")
+            .assertExists()
+    }
+
+    @Test
+    fun homeSaysWhenOnlyTheStepsGoalIsStillToCome() {
+        walk(20, daysAgo = 1)
+        for (day in 2L..7) walk(20, daysAgo = day, steps = 2000)
+        scrollTo("walking")
+
+        compose.onNodeWithContentDescription("Steps on walks: 0. Calibrating, no goal yet.").assertExists()
+        compose.onNodeWithText("Your steps goal will be set after 1 more day with a walk.").assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
     }
 
     @Test

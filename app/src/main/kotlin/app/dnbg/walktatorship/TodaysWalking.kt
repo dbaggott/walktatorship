@@ -2,11 +2,13 @@ package app.dnbg.walktatorship
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -15,10 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -63,36 +67,65 @@ fun TodaysWalking(walking: Walking) {
         MeterView(R.string.meter_minutes, walking.minutes, "minutes")
         MeterView(R.string.meter_steps, walking.steps, "steps")
         MeterView(R.string.meter_longest, walking.longest, "longest")
-        Text(line(walking.minutes), style = MaterialTheme.typography.bodyMedium)
+        // Without a goal for the minutes there is none for the others either.
+        if (walking.minutes.goal == null) {
+            Text(goalsLater(walking), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text(line(walking.minutes), style = MaterialTheme.typography.bodyMedium)
+            if (walking.steps.goal == null) {
+                val days = daysToGo(walking.steps)
+                Text(
+                    pluralStringResource(R.plurals.steps_goal_later, days, days),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
-/** What is said below the meters, which goes by the minutes walked. */
+/** How many more days with a walk it takes for a meter without a goal to get one. */
+private fun daysToGo(meter: Meter) = FEWEST_DAYS - meter.past.size
+
+/** When the goals come, and when that of the steps does if it takes longer. */
 @Composable
-private fun line(minutes: Meter): String {
-    val goal = minutes.goal
-    return when {
-        goal == null -> stringResource(R.string.goal_later, minutes.past.size, FEWEST_DAYS)
-        minutes.beyond -> stringResource(R.string.walking_beyond)
-        minutes.met -> stringResource(R.string.walking_met)
-        minutes.today == 0 -> stringResource(R.string.walking_none)
-        else -> (goal.from - minutes.today).let { pluralStringResource(R.plurals.walking_to_go, it, it) }
+private fun goalsLater(walking: Walking): String {
+    val days = daysToGo(walking.minutes)
+    val steps = daysToGo(walking.steps)
+    return if (steps > days) {
+        pluralStringResource(R.plurals.goals_later_steps_after, days, days, steps)
+    } else {
+        pluralStringResource(R.plurals.goals_later, days, days)
     }
 }
 
-/** The name, today's number and how it stands, above the bar and the dots. A screen reader says it in one. */
+/** What is said below the meters once there are goals, which goes by the minutes walked. */
+@Composable
+private fun line(minutes: Meter): String = when {
+    minutes.beyond -> stringResource(R.string.walking_beyond)
+    minutes.met -> stringResource(R.string.walking_met)
+    minutes.today == 0 -> stringResource(R.string.walking_none)
+    else -> (checkNotNull(minutes.goal).from - minutes.today).let {
+        pluralStringResource(R.plurals.walking_to_go, it, it)
+    }
+}
+
+/**
+ * The name, today's number and how it stands, above the bar and the dots. Without
+ * a goal, the number and the bar are grey, and the bar says that it is
+ * calibrating. A screen reader says it in one.
+ */
 @Composable
 private fun MeterView(name: Int, meter: Meter, tag: String) {
     val title = stringResource(name)
     val range = meter.goal?.let { stringResource(R.string.goal_range, number(it.from), number(it.to)) }
     val status = when {
-        range == null -> stringResource(R.string.days_of, meter.past.size, FEWEST_DAYS)
+        range == null -> null
         meter.beyond -> stringResource(R.string.goal_beyond)
         meter.met -> stringResource(R.string.goal_met)
         else -> range
     }
     val spoken = when {
-        range == null -> stringResource(R.string.meter_no_goal, title, number(meter.today), meter.past.size, FEWEST_DAYS)
+        range == null -> stringResource(R.string.meter_no_goal, title, number(meter.today))
         meter.beyond -> stringResource(R.string.meter_beyond, title, number(meter.today), range)
         meter.met -> stringResource(R.string.meter_met, title, number(meter.today), range)
         else -> stringResource(R.string.meter_not_met, title, number(meter.today), range)
@@ -105,18 +138,21 @@ private fun MeterView(name: Int, meter: Meter, tag: String) {
                 if (meter.met) {
                     Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(bottom = 5.dp).size(13.dp), ink)
                 }
-                val small = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp)
-                Text(
-                    status,
-                    Modifier.padding(start = 2.dp, end = 5.dp, bottom = 4.dp),
-                    color = ink,
-                    style = if (meter.met) small.copy(fontWeight = FontWeight.Bold) else small,
-                )
+                if (status != null) {
+                    val small = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp)
+                    Text(
+                        status,
+                        Modifier.padding(start = 2.dp, end = 5.dp, bottom = 4.dp),
+                        color = ink,
+                        style = if (meter.met) small.copy(fontWeight = FontWeight.Bold) else small,
+                    )
+                }
                 val large = MaterialTheme.typography.headlineSmall.copy(lineHeight = 28.sp)
-                Text(number(meter.today), color = colors.primary, style = large)
+                val number = if (status == null) colors.onSurfaceVariant.copy(alpha = 0.8f) else colors.primary
+                Text(number(meter.today), color = number, style = large)
             }
         }
-        Bar(meter)
+        if (meter.goal == null) CalibratingBar(meter) else Bar(meter)
         Dots(meter)
     }
 }
@@ -138,6 +174,35 @@ private fun Ends(start: @Composable () -> Unit, end: @Composable () -> Unit) {
             first.place(0, if (oneLine) height - first.height else 0)
             last.place(width - last.width, height - last.height)
         }
+    }
+}
+
+/**
+ * Grey, with today filling it from the left to its full height, and the word on
+ * both. It takes the room of [Bar], and more if larger text needs it.
+ */
+@Composable
+private fun CalibratingBar(meter: Meter) {
+    val colors = MaterialTheme.colorScheme
+    val track = colors.onSurfaceVariant.copy(alpha = 0.15f).compositeOver(colors.surfaceContainerLow)
+    val fill = colors.onSurfaceVariant.copy(alpha = 0.35f).compositeOver(colors.surfaceContainerLow)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 3.dp, bottom = 1.dp)
+            .heightIn(min = 24.dp)
+            .drawBehind {
+                drawRect(track)
+                drawRect(fill, size = size.copy(width = meter.today / meter.scale * size.width))
+            },
+        Alignment.CenterStart,
+    ) {
+        Text(
+            stringResource(R.string.calibrating),
+            Modifier.padding(horizontal = 8.dp),
+            color = colors.onSurface,
+            style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp),
+        )
     }
 }
 
