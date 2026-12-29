@@ -14,4 +14,4 @@
 {"of": "request", "name": "check", "sum": 15.0718, "n": 17}
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 14.45, "n": 3}
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 1.2495, "n": 3}
-{"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 9.6667, "n": 9}
+{"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 11.7, "n": 10}
