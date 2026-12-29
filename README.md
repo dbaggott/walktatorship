@@ -63,7 +63,7 @@ At the bottom of the Rations tab, screen time can be given up for the good of th
 
 ## Privacy
 
-What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. Settings has a paper on privacy.
+What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. It isn't backed up, and Android's transfer to a new phone leaves its data behind, so a new phone starts without your walks, minutes and settings. Settings has a paper on privacy.
 
 ## Installing it
 
