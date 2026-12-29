@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, which open Ranks at that rank, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, which open Ranks at that rank, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -17,6 +17,25 @@ Minutes go down by themselves while the phone is used, those that run out soones
 Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
 To see which app is on the screen, the app needs Android's usage access. It reads what Android has noted, so use counts also while the app is closed. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
+
+## Reports
+
+A strip of small pictures, each a tiny version of its chart, switches between six reports. With fewer than 7 days with a walk on record, the pictures are made-up samples, and that of Ranks is until the first promotion. The charts only ever show what is real.
+
+| Report | Shows | Line above the chart |
+| --- | --- | --- |
+| Minutes | minutes walked by day (last 14), week (last 12) or month (last 6), with the pin of each promotion over its bar | the average |
+| Attendance | a calendar of the last 26 weeks, in five shades: 0, 1–14, 15–29, 30–44 and 45 or more minutes | how many days had a walk |
+| Hours | a row for each weekday, with the walks of the last 4 weeks at their time of day, from 5 AM to 11 PM or further | the share of walks that started before noon |
+| Steps | steps on walks, for the last 12 weeks | the best week |
+| Longest | the longest walk of each of the last 12 weeks | the longest of them |
+| Ranks | how many days each rank has been held | how many promotions |
+
+The tab opens on the report last looked at. Tapping a bar, dot, square, weekday or rank narrows the list below to it, and tapping it again shows everything. With Ranks, the list has only the promotions.
+
+Minutes are those walked, not earned. Weeks go from Monday to Sunday, a walk belongs to the day it started, and deleted walks, rations and the starting minutes don't count. Minutes are shown by day while the first walk is less than 2 weeks old, and then by week, until another choice is made. The average leaves out the day, week or month that is going on, and any before the first walk. Walks whose steps weren't kept are left out of Steps, and those without a start time out of Hours. No report shows minutes used or run out.
+
+To add a report, make a `Report` and put it in `REPORTS`.
 
 ## Today's walking
 

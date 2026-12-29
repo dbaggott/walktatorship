@@ -80,6 +80,8 @@ class MainActivityTest {
     private fun scrollTo(tag: String, on: Tab = Tab.HOME) =
         compose.onNodeWithTag(on.name.lowercase()).performScrollToNode(hasTestTag(tag))
 
+    private fun scrollToRow(row: SemanticsMatcher) = compose.onNodeWithTag("walks").performScrollToNode(row)
+
     private fun confirm() = compose.onNodeWithTag("confirm").performClick()
 
     /** Saves a walk of the hour before, as the app does when it notices one. */
@@ -417,7 +419,8 @@ class MainActivityTest {
         balanceIs(180)
 
         open(Tab.WALKS)
-        compose.onNodeWithText("30 min", substring = true).assertExists()
+        scrollToRow(hasText("+120 min"))
+        compose.onNodeWithText("· 30 min", substring = true).assertExists()
         compose.onNodeWithText("+120 min").assertExists()
         // Not the minutes to start with.
         compose.onNodeWithText("+60 min").assertDoesNotExist()
@@ -433,9 +436,9 @@ class MainActivityTest {
         assertEquals(true, LedgerStore(compose.activity).load().walks.single { it.source == Source.WALK }.deleted)
     }
 
-    // Tall enough for all of its rows, as only those in sight are there to be found.
+    // Tall enough for the chart and all of the rows, as only those in sight are there to be found.
     @Test
-    @Config(qualifiers = "h900dp")
+    @Config(qualifiers = "h2000dp")
     fun theReportsDateEachPromotionAmongTheWalks() {
         val now = Instant.now()
         val granted = listOf(400L, 300, 2).map { now.minus(it, ChronoUnit.DAYS) }
@@ -464,6 +467,7 @@ class MainActivityTest {
         }
         open(Tab.WALKS)
 
+        scrollToRow(hasText("1,234 steps"))
         compose.onNodeWithText("1,234 steps").assertExists()
     }
 
@@ -484,6 +488,7 @@ class MainActivityTest {
         change { it.copy(summaries = listOf(Summary(LocalDate.parse("2025-06-01"), false, 1, 10, 20, null))) }
         open(Tab.WALKS)
 
+        scrollTo("summary 2025-05-26", Tab.WALKS)
         compose.onNodeWithTag("summary 2025-05-26").assertExists()
     }
 
@@ -494,6 +499,7 @@ class MainActivityTest {
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
 
+        scrollToRow(hasText("1 walk · 30 min"))
         compose.onNodeWithText("Week of", substring = true).assertExists()
         compose.onNodeWithText("1 walk · 30 min").assertExists()
         assertEquals(1, ledger().summaries.size)
