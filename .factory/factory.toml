@@ -50,6 +50,10 @@ pi     = "latest"
 run = "git push *"
 why = "Don't push. Commit your work, and a script checks it and lands it after you."
 
+[[deny]]
+edit = ".github/workflows/*"
+why = "GitHub refuses the factory's pushes that change workflows, so a person updates them. Leave them as they are, and say what should change."
+
 # The agents. All of them are off, and the factory does nothing until you turn one on: take the "# " away from each line of its block, from
 # `[agents.NAME]` down to the empty line. Put them back to turn it off again. `.factory/factory agents` lists what is on and what is off.
 # What each is told is in agents/NAME/prompt.md, after which comes agents/_shared. A script beside it called `before` says whether there is
@@ -144,7 +148,6 @@ tool    = "claude"
 deny    = [
   { edit = ".factory/*", why = "That is the factory, not the product. If something in it is wrong, say so instead." },
   { edit = "mise.toml", why = "A person updates the JDK and the Android SDK: CI's JDK has to change with it, and the SDK's licenses are accepted by hand. Leave them as they are." },
-  { edit = ".github/workflows/*", why = "A person updates the workflows, because GitHub can refuse a push that changes them. Leave them as they are." },
 ]
 changes = '(?!\.factory/|\.github/workflows/|mise\.toml$)'
 
@@ -160,7 +163,7 @@ about   = "Clears up after fast work"
 when    = "1w"
 tool    = "claude"
 deny    = [{ edit = ".factory/*", why = "That is the factory, not the product. If something in it is wrong, say so instead." }]
-changes = '(?!\.factory/)'
+changes = '(?!\.factory/|\.github/workflows/)'
 
 # [agents.keep-it-on-brand]  # finds the project's style guide or writes one first, and holds the product to it afterwards
 # about   = "Finds or writes the brand and style guide, and files an issue for where the product left it"
