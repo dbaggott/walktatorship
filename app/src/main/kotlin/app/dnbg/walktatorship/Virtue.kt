@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.DONATION_VIRTUE
@@ -22,19 +21,23 @@ import app.dnbg.walktatorship.counting.Virtue
 import java.time.Instant
 import java.time.ZoneId
 
-// What is said of virtue: among the ranks, and on the receipt for a donation.
+// What is said of virtue: when asked among the ranks, and on the receipt for a donation.
 
-/** How much virtue there is, what earned it and what earns more, on the form of the rank held. */
+/** How much virtue there is, what earned it, when the laurel grows and what earns more. */
 @Composable
-fun VirtueRecord(virtue: Virtue, now: Instant) {
-    Column(Modifier.fillMaxWidth().testTag("virtue"), Arrangement.spacedBy(4.dp)) {
-        DoubleRule(Modifier.padding(vertical = 6.dp))
-        Text(
-            stringResource(R.string.virtue_total, virtue.total),
-            Modifier.semantics { heading() },
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge,
-        )
+fun VirtueDialog(virtue: Virtue, now: Instant, close: () -> Unit) {
+    PaperDialog(
+        stringResource(R.string.virtue_total, virtue.total),
+        close,
+        buttons = { ConfirmButton(stringResource(R.string.ok), Modifier.testTag("understood"), act = close) },
+    ) {
+        VirtueRecord(virtue, now)
+    }
+}
+
+@Composable
+private fun VirtueRecord(virtue: Virtue, now: Instant) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
         Earned(stringResource(R.string.virtue_from_rations, virtue.donated), virtue.fromRations)
         Earned(stringResource(R.string.virtue_from_days, virtue.daysMet), virtue.daysMet)
         Earned(stringResource(R.string.virtue_from_pledges), virtue.fromPledges)

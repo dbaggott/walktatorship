@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the minutes remaining, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the minutes remaining, the timeline, today's walking and the application for the next rank; Ranks, with the pins of the ranks passed in a row, where a tap on one gives its name and what is said of it, then the current rank with its virtue as a number, and the ranks to come; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -114,7 +114,7 @@ From the warning until the rest is over, rations aren't accepted for minutes (th
 
 ## Virtue
 
-Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks also says how much there is, what earned it and what earns more.
+Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks shows how much there is as a number, and a tap on it says what earned it, when the laurel grows next and what earns more.
 
 | Deed | Virtue |
 | --- | --- |

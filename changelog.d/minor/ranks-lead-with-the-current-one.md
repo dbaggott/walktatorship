@@ -1,0 +1,1 @@
+- Ranks now starts with the badges of the ranks you have passed, in one row (tap one for its name and motto), then your current rank with your virtue as a large number. Tap the number to read what earned it and how to earn more.

@@ -201,6 +201,8 @@ class MainActivityTest {
         open(Tab.HOME)
         balanceIs(60)
         open(Tab.PERMITS)
+        compose.onNodeWithText("Rations donated: 1").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Virtue: 3").performClick()
         compose.onNodeWithText("Virtue: 3").assertExists()
         compose.onNodeWithText("Rations donated: 1").assertExists()
     }
@@ -213,6 +215,39 @@ class MainActivityTest {
         compose.onNodeWithContentDescription("Laurel of virtue: grown 5 of 18 steps.").performClick()
 
         isOn(Tab.PERMITS)
+    }
+
+    @Test
+    fun theVirtueNumberIsAButtonThatOpensItsExplanation() {
+        open(Tab.PERMITS)
+        val number = compose.onNodeWithTag("virtue")
+        number.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        number.assert(SemanticsMatcher("opens it") { it.config[SemanticsActions.OnClick].label == "open its explanation" })
+        compose.onNodeWithText(text(R.string.virtue_earns)).assertDoesNotExist()
+
+        number.performClick()
+        compose.onNodeWithText(text(R.string.virtue_earns)).assertExists()
+        compose.onNodeWithTag("understood").performClick()
+
+        compose.onNodeWithText(text(R.string.virtue_earns)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPassedRankIsABadgeThatGivesItsNameAndMottoOnATap() {
+        open(Tab.PERMITS)
+        compose.onNodeWithTag("past").assertDoesNotExist()
+        holding(3)
+        compose.onNodeWithTag("past 3").assertDoesNotExist()
+        compose.onNodeWithText("Resident").assertDoesNotExist()
+        val badge = compose.onNodeWithContentDescription("Resident")
+        badge.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "held"))
+
+        badge.performClick()
+
+        compose.onNodeWithText("Resident").assertExists()
+        compose.onNodeWithText(text(R.string.rank_resident_line)).assertExists()
+        compose.onNodeWithTag("understood").performClick()
+        compose.onNodeWithText("Resident").assertDoesNotExist()
     }
 
     @Test
@@ -256,8 +291,9 @@ class MainActivityTest {
         rank.performClick()
 
         isOn(Tab.PERMITS)
-        val top = { tag: String -> compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y }
-        assertEquals(top("permits"), top("permit 5"), 1f)
+        // From the top, with the badges of the ranks passed over the one held.
+        compose.onNodeWithTag("past").assertIsDisplayed()
+        compose.onNodeWithTag("permit 5").assertIsDisplayed()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         isOn(Tab.HOME)
@@ -376,7 +412,7 @@ class MainActivityTest {
         assertEquals(2, ledger().denied)
         compose.activityRule.scenario.recreate()
         open(Tab.PERMITS)
-        // Below the rank held, with its record of virtue.
+        // Below the rank held.
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
         compose.onNodeWithText("DENIED").assertExists()
     }

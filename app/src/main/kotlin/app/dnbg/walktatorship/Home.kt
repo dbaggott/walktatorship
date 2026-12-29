@@ -191,7 +191,7 @@ private fun Standing(rank: Rank, laurel: Int, open: () -> Unit, minutes: @Compos
 }
 
 /** Moves this [by] so much into the margin at its left, which leaves what is beside it more room. */
-private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
     val placed = measurable.measure(constraints)
     layout(placed.width - by.roundToPx(), placed.height) { placed.place(-by.roundToPx(), 0) }
 }
