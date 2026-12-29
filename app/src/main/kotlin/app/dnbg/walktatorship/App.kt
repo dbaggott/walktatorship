@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
@@ -164,6 +165,8 @@ fun App(
 
     // Keeps where each screen is scrolled to while another one is shown.
     val screens = rememberSaveableStateHolder()
+    // Kept here, so that a tap on the rank on Home can move the ranks to it.
+    val ranks = rememberLazyListState()
 
     // A tap on a notification leaves whatever was open for the home screen.
     LaunchedEffect(notified) {
@@ -274,12 +277,17 @@ fun App(
                             seen = { change { old, _ -> old.seen() } },
                             apply = { if (verdict == null) applying = it },
                             start = { starting = it },
+                            openRank = {
+                                // The first rank is in sight below the name of the screen, which is item 0.
+                                ranks.requestScrollToItem(if (ledger.permit == 1) 0 else ledger.permit)
+                                tab = Tab.PERMITS
+                            },
                             application = Modifier.onGloballyPositioned {
                                 application = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
                             },
                         )
 
-                        Tab.PERMITS -> AllPermits(ledger)
+                        Tab.PERMITS -> AllPermits(ledger, ranks)
                         Tab.STAMPS -> StampsScreen(
                             ledger,
                             now,

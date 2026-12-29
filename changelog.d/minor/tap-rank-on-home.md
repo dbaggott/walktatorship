@@ -1,0 +1,1 @@
+- On Home, tapping your badge and rank opens Ranks at your rank. A small “›” after the name shows that it can be tapped.
