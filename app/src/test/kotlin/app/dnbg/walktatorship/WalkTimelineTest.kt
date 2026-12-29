@@ -81,8 +81,8 @@ class WalkTimelineTest {
     private fun theWalkStillShows(stamps: Int) {
         val drawn = walkAndStamps(stamps)
         nothingIsBelowTheFloor(drawn)
-        // 120 minutes of the walk beside 30 for each stamp, in about 60 dp.
-        val expected = 60 * 120 / maxOf(30 * stamps, 120)
+        // 120 minutes of the walk beside 30 for each stamp, in about 44 dp.
+        val expected = 44 * 120 / maxOf(30 * stamps, 120)
         val rows = drawn.barRows(column(3)).size
         assertTrue("the walk's bar is $rows high, not about $expected", rows >= expected * 3 / 4)
     }
@@ -105,7 +105,7 @@ class WalkTimelineTest {
         nothingIsBelowTheFloor(drawn)
         // No pile of stamps is higher than the walk, so it has the whole scale.
         val rows = drawn.barRows(column(3)).size
-        assertTrue("the walk's bar is $rows high", rows >= 45)
+        assertTrue("the walk's bar is $rows high", rows >= 33)
     }
 
     @Test
@@ -138,9 +138,9 @@ class WalkTimelineTest {
     }
 
     private companion object {
-        /** Half of the form on a phone 360 dp wide. */
-        const val WIDTH = 142
+        /** The width of the form on a phone 360 dp wide. */
+        const val WIDTH = 292
         const val BAR = 5
-        const val FLOOR = 79
+        const val FLOOR = 63
     }
 }

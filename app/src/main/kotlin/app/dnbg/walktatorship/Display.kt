@@ -52,7 +52,7 @@ private const val MOST_MARKS = 2
 private val BETWEEN_DAYS = 6.dp
 
 /** The height of the bars and the marks on them. */
-private val HEIGHT = 80.dp
+private val HEIGHT = 64.dp
 
 /** The least height of the scale, so that one short walk doesn't fill the timeline. */
 private const val LEAST_SCALE = 60

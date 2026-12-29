@@ -386,7 +386,7 @@ fun App(
         }
     }
     pledging?.takeIf { enforced }?.let { (free, length) ->
-        PledgeDialog(free, length, now, { pledging = null }) { pledge(free, length) }
+        PledgeDialog(ledger, free, length, now, { pledging = null }) { pledge(free, length) }
     }
     if (givingUp && ledger.goingOn != null) {
         AskDialog(

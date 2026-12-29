@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the minutes remaining, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -98,6 +98,8 @@ A pledge of more than 24 hours gives black rations at its end, at any rank: one 
 
 It gives none if blocking or counting was switched off while it went on.
 
+A shorter pledge gives no ration, but can earn [virtue](#virtue). Before it is made, the card and the question say how much, as far as that week's most allows.
+
 ## Blocked while there are minutes
 
 A pledge of the whole hour, a pledge's limit for an hour and a compulsory rest block apps in one way. No minutes are used meanwhile and none run out: they run out that much later, also those earned by walking then. Home shows the minutes as always, faded under a red "Blocked" stamp with when apps open again, and a tap on it says why. The screen over a blocked app counts down to the same time. With several reasons, each is named, and the time is when apps really open. With no minutes left, Home has no stamp.
@@ -122,7 +124,7 @@ Virtue is what was given up, beside the rank, which is how hard the walking was.
 
 A ration is donated on the Rations tab, after a question, as it can't be taken back. It gives no screen time, so it can also be done during a pledge or a rest. A day counts once, as soon as walking meets the third goal. Hours given up are counted as for a pledge's rations, and a pledge that gives none because blocking or counting was switched off gives no virtue either. Pledges give at most 2 virtue in a week, Monday to Sunday, by when they end.
 
-Virtue buys nothing and is never lost: deleting a walk doesn't take it away, or let the same day count twice. Everyone starts with none. The laurel grows a step for every 7, 18 steps in all, each a pair of leaves from the bottom up: six pairs grow, then each gets gold veins, and then each turns brass.
+Virtue buys nothing and is never lost: deleting a walk doesn't take it away, or let the same day count twice. Everyone starts with none. The laurel grows in 18 steps, each a pair of leaves from the bottom up: six pairs grow, then each gets gold veins, and then each turns brass. The first step comes with the first virtue, the second at 14, and each later one 7 further on, up to the last at 126. Pairs still to grow show as a faint outline.
 
 ## What is kept
 
