@@ -1,0 +1,2 @@
+- Settings has a Privacy button, which opens a paper on how the Walktatorship treats privacy.
+- Setting up a new phone no longer copies your walks, minutes or settings to it.

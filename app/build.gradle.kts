@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -51,6 +53,23 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
+
+// The manifests of the built apps, with what libraries add to them, for the test
+// of the promise that the app can't use the internet.
+val builtManifests = objects.fileCollection()
+
+androidComponents {
+    onVariants { builtManifests.from(it.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
+}
+
+tasks.withType<Test>().configureEach {
+    // A local, as the configuration cache can't keep a reference to the script.
+    val manifests = builtManifests
+    inputs.files(manifests).withPropertyName("builtManifests").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-DbuiltManifests=${manifests.asPath}") },
+    )
 }
 
 dependencies {
