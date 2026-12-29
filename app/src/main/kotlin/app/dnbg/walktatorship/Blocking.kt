@@ -1,12 +1,15 @@
 package app.dnbg.walktatorship
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.material3.MaterialTheme
@@ -16,14 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import app.dnbg.walktatorship.counting.COUNT_APART
+import app.dnbg.walktatorship.counting.untilNextLook
+import java.time.Duration
 import java.time.Instant
 
 /** The phone notes which app is in front a moment after it says that a window changed. */
 private const val NOTED_AFTER = 300L
-private const val EVERY = 1000L
-
-/** Screen time is counted on every so many of the looks, as each count is saved. */
-private const val COUNT_EVERY = 5
 
 /** Whether walks can be noticed, and so whether there is a way to earn minutes. */
 private fun canEarn(context: Context) = stepCounter(context) != null && mayReadSteps(context)
@@ -41,27 +43,69 @@ fun blockingIsOn(context: Context): Boolean {
  * Blocks the apps that use minutes while there are none. It is an accessibility
  * service for what only that may do: bring up a screen over another app. It
  * can't read what is on the screen.
+ *
+ * To spare the battery, it looks when a window comes up or something is saved,
+ * and otherwise only as often as the minutes left call for. While the screen is
+ * off it sets no times to look.
  */
 class BlockService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
-    private var looks = 0
+    private val stops = mutableListOf<() -> Unit>()
 
-    private val regularly = object : Runnable {
-        override fun run() {
-            if (getSystemService(PowerManager::class.java).isInteractive) {
-                if (looks++ % COUNT_EVERY == 0) countScreenTime(this@BlockService)
-                block()
+    /** When screen time was last counted here, on the clock that starts with the phone. */
+    private var counted: Long? = null
+
+    /** Which apps use minutes, until that can have changed. */
+    private var lookedUp: ((String) -> Boolean)? = null
+    private var lookedUpWith: Pair<String?, String?>? = null
+
+    private val regularly = Runnable { look() }
+
+    private val soon = Runnable {
+        // Other apps to call or text with are picked in a window, which then closes.
+        if (lookedUp != null && callsAndTextsWith(this) != lookedUpWith) lookedUp = null
+        block()
+    }
+
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                handler.removeCallbacks(regularly)
+            } else {
+                // The screen came on, or the phone's clock was set: count at once.
+                counted = null
+                lookNow()
             }
-            handler.postDelayed(this, EVERY)
         }
     }
 
-    private val soon = Runnable { block() }
-
-    override fun onServiceConnected() {
-        handler.removeCallbacks(regularly)
-        handler.post(regularly)
+    private val installed = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = forgetApps()
     }
+
+    override fun onCreate() {
+        super.onCreate()
+        registerReceiver(
+            screen,
+            IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_TIME_CHANGED)
+            },
+        )
+        registerReceiver(
+            installed,
+            IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addDataScheme("package")
+            },
+        )
+        stops += LedgerStore(this).watch(::lookNow)
+        stops += FreeAppsStore(this).watch(::forgetApps)
+    }
+
+    public override fun onServiceConnected() = lookNow()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         handler.removeCallbacks(soon)
@@ -71,16 +115,56 @@ class BlockService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        stops.forEach { it() }
+        unregisterReceiver(screen)
+        unregisterReceiver(installed)
         handler.removeCallbacks(regularly)
         handler.removeCallbacks(soon)
         super.onDestroy()
+    }
+
+    /** Looks as soon as whatever is being done now, such as saving, is done. */
+    private fun lookNow() {
+        handler.removeCallbacks(regularly)
+        handler.post(regularly)
+    }
+
+    private fun forgetApps() {
+        lookedUp = null
+        lookNow()
+    }
+
+    private fun uses(): (String) -> Boolean = lookedUp ?: usesMinutes(this).also {
+        lookedUp = it
+        lookedUpWith = callsAndTextsWith(this)
+    }
+
+    /** Counts, warns and blocks as is due, and sets when to do so again. */
+    private fun look() {
+        if (!getSystemService(PowerManager::class.java).isInteractive) return
+        val now = Instant.now()
+        val clock = SystemClock.uptimeMillis()
+        var last = counted
+        if (last == null || clock - last >= COUNT_APART.toMillis()) {
+            countScreenTime(this, now, ::uses)
+            last = clock
+            counted = clock
+        } else {
+            warnWhenLow(this, now)
+        }
+        block()
+        val wait = LedgerStore(this).load()
+            .untilNextLook(now, Duration.ofMillis(clock - last), SETTLE) { ScreenStore(this).load() }
+        handler.removeCallbacks(regularly)
+        // A millisecond more, so as not to come just before what is waited for.
+        handler.postDelayed(regularly, wait.toMillis() + 1)
     }
 
     private fun block() {
         val now = Instant.now()
         // Without a way to earn minutes, the phone would stay blocked for good.
         if (!canEarn(this) || LedgerStore(this).load().balance(now) > 0) return
-        val apps = appsUsingMinutes(this, now)
+        val apps = appsUsingMinutes(this, now, ::uses)
         val app = apps.firstOrNull() ?: return
         // A screen over one half of a split screen would leave the other in use.
         if (apps.size > 1) performGlobalAction(GLOBAL_ACTION_HOME)

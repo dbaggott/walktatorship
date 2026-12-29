@@ -6,11 +6,15 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
+import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
@@ -19,6 +23,7 @@ import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +125,67 @@ class BlockingTest {
         LedgerStore(app).update { it.sacrificeFor(Duration.ofHours(1), Instant.now()) }
         opened("com.google.android.youtube")
         assertEquals("com.google.android.youtube", blocked())
+    }
+
+    private val main get() = shadowOf(Looper.getMainLooper())
+
+    /** The service as the phone starts it, once it has had its first look. */
+    private fun connected() {
+        Robolectric.buildService(BlockService::class.java).create().get().onServiceConnected()
+        main.idle()
+    }
+
+    private fun cameUp(): String? {
+        main.idle()
+        return shadowOf(app).nextStartedActivity?.getStringExtra(BlockedActivity.APP)
+    }
+
+    private fun screen(on: Boolean) {
+        shadowOf(app.getSystemService(PowerManager::class.java)).turnScreenOn(on)
+        app.sendBroadcast(Intent(if (on) Intent.ACTION_SCREEN_ON else Intent.ACTION_SCREEN_OFF))
+        main.idle()
+    }
+
+    @Test
+    fun aSacrificeBlocksAtOnce() {
+        walked(10)
+        opened("com.google.android.youtube")
+        connected()
+        assertNull(cameUp())
+        LedgerStore(app).update { it.sacrificeFor(Duration.ofHours(1), Instant.now()) }
+        assertEquals("com.google.android.youtube", cameUp())
+    }
+
+    @Test
+    fun aChangeToTheFreeAppsCountsAtOnce() {
+        opened("com.google.android.youtube")
+        FreeAppsStore(app).save(FreeChoices().add("com.google.android.youtube"))
+        connected()
+        assertNull(cameUp())
+        FreeAppsStore(app).save(FreeChoices())
+        assertEquals("com.google.android.youtube", cameUp())
+    }
+
+    @Test
+    fun withNoMinutesItLooksEverySecondButNotWhileTheScreenIsOff() {
+        opened("com.google.android.youtube")
+        connected()
+        assertEquals("com.google.android.youtube", cameUp())
+        main.idleFor(Duration.ofMillis(1100))
+        assertEquals("com.google.android.youtube", cameUp())
+
+        screen(on = false)
+        assertEquals(Duration.ZERO, main.nextScheduledTaskTime)
+        screen(on = true)
+        assertEquals("com.google.android.youtube", cameUp())
+    }
+
+    @Test
+    fun withPlentyOfMinutesItWaits() {
+        walked(60)
+        connected()
+        val wait = main.nextScheduledTaskTime.toMillis() - SystemClock.uptimeMillis()
+        assertTrue("$wait", wait in 29_000..30_001)
     }
 
     private fun warnings() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications

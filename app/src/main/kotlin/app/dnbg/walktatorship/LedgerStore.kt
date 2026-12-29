@@ -27,8 +27,16 @@ class LedgerStore(context: Context) {
         return if (saved.permitsSince.isNotEmpty()) saved else saved.start(Instant.now()).also(::save)
     }
 
+    /** What is saved, which is only read through again once it has changed. */
     private fun read(): Ledger {
-        val json = JSONObject(preferences.getString(KEY, null) ?: return Ledger())
+        val text = preferences.getString(KEY, null) ?: return Ledger()
+        // Android hands out the very same text until another is saved.
+        lastRead?.let { (read, ledger) -> if (read === text) return ledger }
+        return parse(text).also { lastRead = text to it }
+    }
+
+    private fun parse(text: String): Ledger {
+        val json = JSONObject(text)
         // What was saved before there were permits has neither these nor stamps. The
         // permits were saved as levels, and the stamps before them as a number of coupons.
         val levels = json.optJSONArray("levels") ?: JSONArray()
@@ -160,5 +168,8 @@ class LedgerStore(context: Context) {
 
     private companion object {
         const val KEY = "ledger"
+
+        @Volatile
+        var lastRead: Pair<String, Ledger>? = null
     }
 }
