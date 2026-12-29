@@ -1,0 +1,3 @@
+The app should now use less battery while blocking is on. It checks when another window comes up, about every 30 seconds while you have minutes to spare, every second with 2 minutes or fewer left, and makes no regular checks while the screen is off. Blocking, warnings and screen time counting should behave as before.
+
+I took "nearly out" to mean 2 minutes or fewer, and a lit lock screen counts as the screen being on. The automated tests and code checks pass, but I haven't tried it on a phone or measured the battery, so I can't say how much it saves.
