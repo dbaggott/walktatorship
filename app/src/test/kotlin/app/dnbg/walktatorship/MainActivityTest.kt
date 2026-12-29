@@ -67,6 +67,7 @@ import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -917,6 +918,28 @@ class MainActivityTest {
         compose.onNodeWithTag("add").performClick()
 
         compose.onNodeWithTag("addLocked").assertTextContains("during a pledge", substring = true)
+    }
+
+    @Test
+    fun aPledgeSaysWhatItDoesWithTheChosenMinutes() {
+        canBlock()
+        toPledge()
+        fun asks(does: String) =
+            compose.onNodeWithTag("asks").assertTextEquals("${said(R.string.pledge_asks)} $does")
+        asks(said(R.string.pledge_asks_hour, 20, 40))
+        press("less free")
+        asks(said(R.string.pledge_asks_hour, 15, 45))
+        press("more free", PLEDGE_FREE.lastIndex - 1)
+        asks(said(R.string.pledge_asks_whole))
+    }
+
+    @Test
+    fun theCommonwealthIsAboveTheChallenges() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToNode(hasText(text(R.string.challenges)))
+        val pledge = compose.onNodeWithTag("pledge").fetchSemanticsNode().boundsInRoot
+        val challenges = compose.onNodeWithText(text(R.string.challenges)).fetchSemanticsNode().boundsInRoot
+        assertTrue(pledge.bottom <= challenges.top)
     }
 
     @Test
