@@ -4,7 +4,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-// Screen time given up by choice. Like the rest of the counting, nothing here
+// Screen time given up altogether: what a pledge of the whole hour does, and
+// what was made as a sacrifice before there were pledges. Like the rest of the counting, nothing here
 // knows about Android, and the time is always passed in.
 
 /**
@@ -12,11 +13,6 @@ import java.time.temporal.ChronoUnit
  * none run out: those there are wait for [until].
  */
 data class Sacrifice(val from: Instant, val until: Instant)
-
-/** How long can be given up, from the shortest. */
-val SACRIFICES: List<Duration> = listOf(15L, 30L).map(Duration::ofMinutes) +
-    listOf(1L, 2L, 3L, 4L, 6L, 8L, 12L).map(Duration::ofHours) +
-    listOf(1L, 2L, 3L, 7L).map(Duration::ofDays)
 
 /** The sacrifice that is going on at [now], if one is. */
 fun Ledger.sacrificing(now: Instant): Sacrifice? = sacrifice?.takeIf { now < it.until }

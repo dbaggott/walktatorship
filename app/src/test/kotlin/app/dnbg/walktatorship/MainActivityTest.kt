@@ -40,7 +40,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
-import app.dnbg.walktatorship.counting.SACRIFICES
+import app.dnbg.walktatorship.counting.PLEDGE_FREE
+import app.dnbg.walktatorship.counting.PLEDGE_LENGTHS
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
@@ -49,6 +50,7 @@ import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
+import app.dnbg.walktatorship.counting.makePledge
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Duration
@@ -742,61 +744,108 @@ class MainActivityTest {
         compose.mainClock.advanceTimeBy(1500)
     }
 
-    private fun toSacrifice() {
+    private fun toPledge() {
         open(Tab.STAMPS)
-        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("sacrifice"))
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("pledge"))
     }
 
-    @Test
-    fun aSacrificeIsOnlyTakenWhenAppsCanBeBlocked() {
-        toSacrifice()
+    private fun press(tag: String, times: Int = 1) =
+        repeat(times) { compose.onNodeWithTag(tag).performScrollTo().performClick() }
 
-        compose.onNodeWithText(text(R.string.sacrifice_unenforced)).assertExists()
+    @Test
+    fun aPledgeIsOnlyTakenWhenAppsCanBeBlocked() {
+        toPledge()
+
+        compose.onNodeWithText(text(R.string.pledge_unenforced)).assertExists()
         compose.onNodeWithTag("give").assertDoesNotExist()
     }
 
     @Test
-    fun aSacrificeTakesTheMinutesAndTheRationsForAWhile() {
+    fun aPledgeSetsALimitForEachHour() {
         canBlock()
-        toSacrifice()
-        compose.onNodeWithTag("length").assertTextEquals("1 hour")
-        compose.onNodeWithTag("more").performScrollTo().performClick()
-        compose.onNodeWithTag("length").assertTextEquals("2 hours")
-        compose.onNodeWithTag("ends").assertTextContains("until", substring = true)
-        compose.onNodeWithText("Sacrifice 2 hours").assertExists()
+        toPledge()
+        compose.onNodeWithTag("free").assertTextEquals("20 min")
+        compose.onNodeWithTag("length").assertTextEquals("24 hours")
+        compose.onNodeWithTag("gives").assertTextEquals(text(R.string.pledge_no_rations))
+        press("more length")
+        compose.onNodeWithTag("length").assertTextEquals("2 days")
+        compose.onNodeWithTag("length words").assertTextContains("until", substring = true)
+        compose.onNodeWithTag("gives").assertTextEquals("Gives 1 ration at the end")
 
-        compose.onNodeWithTag("give").performScrollTo().performClick()
-        compose.onNodeWithText("Sacrifice 2 hours?").assertExists()
+        compose.onNodeWithText("Pledge 20 minutes an hour for 2 days").performScrollTo().performClick()
+        compose.onNodeWithText("Pledge 20 minutes an hour for 2 days?").assertExists()
         confirm()
 
-        assertEquals(0, ledger().balance(Instant.now()))
-        compose.onNodeWithTag("left").assertTextContains("h", substring = true)
-        compose.onNodeWithTag("ends").assertTextContains("left, until", substring = true)
-        compose.onNodeWithText("Your 60 minutes are kept for afterwards.").assertExists()
-        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
-        compose.onNodeWithTag("use").assertIsNotEnabled()
+        compose.onNodeWithTag("left").assertTextEquals("40 min")
+        compose.onNodeWithTag("ends").assertTextContains("may still be used before", substring = true)
+        compose.onNodeWithTag("standing words").assertTextEquals("2 d 0 h left. 1 ration at the end.")
+        // The minutes are there to use.
         open(Tab.HOME)
-        balanceIs(0)
-        compose.onNodeWithTag("sacrificed").assertExists()
+        balanceIs(60)
+        compose.onNodeWithTag("pledged").assertTextContains("40 min may still be used", substring = true)
         assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
     }
 
     @Test
-    fun theDialStopsAtTheShortestAndTheLongestLength() {
+    fun onceTheHoursLimitIsUsedRationsWait() {
         canBlock()
-        toSacrifice()
-        repeat(2) { compose.onNodeWithTag("less").performScrollTo().performClick() }
-        compose.onNodeWithTag("length").assertTextEquals("15 minutes")
-        compose.onNodeWithTag("less").assertIsNotEnabled()
+        change { it.makePledge(45, Duration.ofDays(2), Instant.now()) }
+        change { it.use(15, Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
 
-        repeat(SACRIFICES.lastIndex) { compose.onNodeWithTag("more").performScrollTo().performClick() }
+        toPledge()
+        compose.onNodeWithText(text(R.string.pledge_hour_used)).assertExists()
+        compose.onNodeWithTag("ends").assertTextContains("until apps open", substring = true)
+        compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
+        compose.onNodeWithTag("use").assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.no_stamps_in_pledge)).assertExists()
+    }
+
+    @Test
+    fun aPledgeSaysThatBlockingWasSwitchedOffInIt() {
+        // Nothing is turned on, as after turning blocking off.
+        change { it.makePledge(20, Duration.ofDays(2), Instant.now()) }
+        countScreenTime(compose.activity)
+        compose.mainClock.advanceTimeBy(1500)
+
+        toPledge()
+        compose.onNodeWithTag("standing words").assertTextContains(text(R.string.pledge_broken), substring = true)
+    }
+
+    @Test
+    fun noAppIsExemptedDuringAPledge() {
+        canBlock()
+        change { it.makePledge(10, Duration.ofDays(1), Instant.now()) }
+        change { it.copy(walks = it.walks.map { walk -> walk.copy(earned = 600) }) }
+        open(Tab.SETTINGS)
+        compose.onNodeWithTag("settings").performScrollToNode(hasTestTag("add"))
+        compose.onNodeWithTag("add").performClick()
+
+        compose.onNodeWithTag("addLocked").assertTextContains("during a pledge", substring = true)
+    }
+
+    @Test
+    fun theDialsStopAtTheirEnds() {
+        canBlock()
+        toPledge()
+        press("less free", 2)
+        compose.onNodeWithTag("free").assertTextEquals("10 min")
+        compose.onNodeWithTag("less free").assertIsNotEnabled()
+        press("more free", PLEDGE_FREE.lastIndex)
+        compose.onNodeWithTag("free").assertTextEquals("60 min")
+        compose.onNodeWithTag("more free").assertIsNotEnabled()
+
+        press("less length", 7)
+        compose.onNodeWithTag("length").assertTextEquals("1 hour")
+        compose.onNodeWithTag("less length").assertIsNotEnabled()
+        press("more length", PLEDGE_LENGTHS.lastIndex)
         compose.onNodeWithTag("length").assertTextEquals("7 days")
-        compose.onNodeWithTag("more").assertIsNotEnabled()
+        compose.onNodeWithTag("more length").assertIsNotEnabled()
     }
 
     @Test
     fun theTimeLeftOfASacrificeIsSaidInTheLargestUnits() {
-        toSacrifice()
+        toPledge()
         val left = mapOf(
             Duration.ofDays(7) to "7 d 0 h",
             Duration.ofDays(1) to "1 d 0 h",
@@ -810,7 +859,7 @@ class MainActivityTest {
                 it.copy(sacrifice = Sacrifice(now, now.plus(length).minusSeconds(30)))
             }
             compose.mainClock.advanceTimeBy(1500)
-            compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("sacrifice"))
+            compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("pledge"))
             compose.onNodeWithTag("left").assertTextEquals(words)
         }
     }

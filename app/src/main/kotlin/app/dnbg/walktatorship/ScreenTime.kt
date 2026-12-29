@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.Happened
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.ScreenEvent
+import app.dnbg.walktatorship.counting.usable
 import java.time.Duration
 import java.time.Instant
 
@@ -45,6 +46,8 @@ fun countScreenTime(
     now: Instant = Instant.now(),
     uses: () -> (String) -> Boolean = { usesMinutes(context) },
 ) {
+    // A pledge gives nothing if apps couldn't be blocked at some time in it.
+    checkPledge(context, now)
     count(context, now, uses)
     warnWhenLow(context, now)
 }
@@ -82,7 +85,7 @@ private fun count(context: Context, now: Instant, uses: () -> (String) -> Boolea
         read.minutesUsedAt.fold(old) { ledger, at -> ledger.use(1, at) }
     }
     // At zero, not even a part of a minute is left to pay for later.
-    store.save(if (ledger.balance(upTo) == 0) read.screen.copy(unbilled = Duration.ZERO) else read.screen)
+    store.save(if (ledger.usable(upTo) == 0) read.screen.copy(unbilled = Duration.ZERO) else read.screen)
 }
 
 private fun events(context: Context, from: Instant, to: Instant): List<ScreenEvent> {

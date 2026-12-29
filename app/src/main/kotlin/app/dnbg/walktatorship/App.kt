@@ -61,10 +61,11 @@ import app.dnbg.walktatorship.counting.condense
 import app.dnbg.walktatorship.counting.giveUp
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.isGoingOn
+import app.dnbg.walktatorship.counting.makePledge
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.permitNumbers
+import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.progress
-import app.dnbg.walktatorship.counting.sacrificeFor
 import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.seen
 import app.dnbg.walktatorship.counting.settle
@@ -113,8 +114,8 @@ fun App(
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     var starting by rememberSaveable { mutableStateOf<Challenge?>(null) }
     var givingUp by rememberSaveable { mutableStateOf(false) }
-    // How long is about to be given up.
-    var sacrificing by rememberSaveable { mutableStateOf<Duration?>(null) }
+    // The minutes of every hour, and for how long, that are about to be pledged.
+    var pledging by rememberSaveable { mutableStateOf<Pair<Int, Duration>?>(null) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
     var torn by remember { mutableStateOf<Torn?>(null) }
 
@@ -180,7 +181,7 @@ fun App(
             deleting = null
             starting = null
             givingUp = false
-            sacrificing = null
+            pledging = null
             wentHome()
         }
     }
@@ -202,17 +203,17 @@ fun App(
         usingStamp = false
         starting = null
         givingUp = false
-        sacrificing = null
+        pledging = null
     }
 
     // Without all of these, nothing would be blocked.
     val enforced = blocking && countingScreenTime &&
         (noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF)
 
-    fun sacrifice(length: Duration) {
+    fun pledge(free: Int, length: Duration) {
         // First, so that screen time from before it is paid for.
         countScreenTime(context)
-        change { old, at -> old.sacrificeFor(length, at) }
+        change { old, at -> old.makePledge(free, length, at) }
         // Takes back a warning that the minutes are running out.
         countScreenTime(context)
     }
@@ -297,11 +298,16 @@ fun App(
                             start = { starting = it },
                             giveUp = { givingUp = true },
                             enforced = enforced,
-                            sacrifice = { sacrificing = it },
+                            pledge = { free, length -> pledging = free to length },
                         )
 
                         Tab.WALKS -> Walks(ledger, steps, now) { deleting = it }
-                        Tab.SETTINGS -> Settings(store, ledger.balance(now), ledger.sacrificing(now)?.until)
+                        Tab.SETTINGS -> Settings(
+                            store,
+                            ledger.balance(now),
+                            pledgedUntil = ledger.pledging(now)?.until,
+                            sacrificedUntil = ledger.sacrificing(now)?.until,
+                        )
                     }
                 }
             }
@@ -331,8 +337,8 @@ fun App(
             change { old, at -> old.takeOn(challenge, at) }
         }
     }
-    sacrificing?.takeIf { enforced }?.let { length ->
-        SacrificeDialog(length, now, { sacrificing = null }) { sacrifice(length) }
+    pledging?.takeIf { enforced }?.let { (free, length) ->
+        PledgeDialog(free, length, now, { pledging = null }) { pledge(free, length) }
     }
     if (givingUp && ledger.goingOn != null) {
         AskDialog(

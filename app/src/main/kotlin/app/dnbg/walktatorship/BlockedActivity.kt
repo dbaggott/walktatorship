@@ -35,7 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
+import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.sacrificing
+import app.dnbg.walktatorship.counting.shutUntil
+import app.dnbg.walktatorship.counting.usable
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -106,7 +109,7 @@ private fun Blocked(
         val stop = store.watch { ledger = store.load() }
         onDispose { stop() }
     }
-    // A sacrifice ends with nothing saved to say so.
+    // A sacrifice, a pledge and its hours end with nothing saved to say so.
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -116,8 +119,14 @@ private fun Blocked(
     }
     // A ledger saved after the last tick is read as of when it was saved.
     val at = remember(ledger, now) { Instant.now() }
-    val left = ledger.balance(at)
-    val sacrifice = ledger.sacrificing(at)
+    val left = ledger.usable(at)
+    val pledge = ledger.pledging(at)
+    val shutUntil = ledger.shutUntil(at)
+    // A sacrifice made before there were pledges.
+    val sacrifice = ledger.sacrificing(at)?.takeIf { pledge == null }
+    // With no minutes to use anyway, the hour's limit isn't what is in the way.
+    val limited = shutUntil?.takeIf { ledger.balance(at) > 0 }
+    val whole = pledge?.takeIf { it.whole }
     // Back would only return to the blocked app.
     BackHandler(left == 0, goHome)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -146,16 +155,30 @@ private fun Blocked(
                     MainButton(stringResource(R.string.done), button, act = done)
                 } else {
                     Text(
-                        stringResource(if (sacrifice == null) R.string.not_in_order else R.string.sacrifice_noted),
+                        stringResource(
+                            when {
+                                sacrifice != null -> R.string.sacrifice_noted
+                                whole != null -> R.string.pledge_noted
+                                limited != null -> R.string.pledge_hour_used
+                                else -> R.string.not_in_order
+                            },
+                        ),
                         button,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center,
                     )
                     DoubleRule()
-                    val until = sacrifice?.let { dayAndTime(LocalContext.current, it.until, at) }
+                    val context = LocalContext.current
+                    val until = sacrifice?.let { dayAndTime(context, it.until, at) }
+                    val pledged = whole?.let { dayAndTime(context, it.until, at) }
+                    val opens = limited?.let { clockTime(context, it) }
                     Text(
                         when {
+                            pledged != null && app != null -> stringResource(R.string.named_pledged, app, pledged)
+                            pledged != null -> stringResource(R.string.app_pledged, pledged)
+                            opens != null && app != null -> stringResource(R.string.named_limited, app, opens)
+                            opens != null -> stringResource(R.string.app_limited, opens)
                             until != null && app != null -> stringResource(R.string.named_sacrificed, app, until)
                             until != null -> stringResource(R.string.app_sacrificed, until)
                             app != null -> stringResource(R.string.named_blocked, app)
@@ -163,9 +186,10 @@ private fun Blocked(
                         },
                         style = MaterialTheme.typography.bodyLarge.typed(),
                     )
-                    if (sacrifice == null) Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
+                    val given = sacrifice != null || whole != null
+                    if (!given && limited == null) Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
                     MainButton(stringResource(R.string.go_home), button, act = goHome)
-                    if (ledger.stamps.isNotEmpty() && sacrifice == null) {
+                    if (ledger.stamps.isNotEmpty() && !given && shutUntil == null) {
                         SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
                         Text(
                             pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),

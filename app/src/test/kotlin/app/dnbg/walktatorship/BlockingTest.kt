@@ -18,6 +18,7 @@ import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
+import app.dnbg.walktatorship.counting.makePledge
 import app.dnbg.walktatorship.counting.sacrificeFor
 import java.time.Duration
 import java.time.Instant
@@ -124,6 +125,18 @@ class BlockingTest {
         walked(10)
         LedgerStore(app).update { it.sacrificeFor(Duration.ofHours(1), Instant.now()) }
         opened("com.google.android.youtube")
+        assertEquals("com.google.android.youtube", blocked())
+    }
+
+    @Test
+    fun aPledgeBlocksOnceTheHoursLimitIsUsed() {
+        walked(10)
+        LedgerStore(app).update { it.makePledge(45, Duration.ofDays(1), Instant.now()) }
+        LedgerStore(app).update { it.use(14, Instant.now()) }
+        opened("com.google.android.youtube")
+        assertNull(blocked())
+
+        LedgerStore(app).update { it.use(1, Instant.now()) }
         assertEquals("com.google.android.youtube", blocked())
     }
 

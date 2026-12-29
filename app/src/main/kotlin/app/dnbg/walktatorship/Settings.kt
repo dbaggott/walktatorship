@@ -42,11 +42,12 @@ import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
 import app.dnbg.walktatorship.counting.mayAddFreeApps
+import app.dnbg.walktatorship.counting.pledging
 import java.time.Instant
 
 /** How times are written, light or dark, the apps that use no minutes, privacy, and the app's version. */
 @Composable
-fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
+fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrificedUntil: Instant?) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -60,7 +61,7 @@ fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
         val uses = usesMinutes(context)
         apps.filterNot { always(it.id) }.partition { uses(it.id) }
     }
-    val mayAdd = mayAddFreeApps(balance)
+    val mayAdd = pledgedUntil == null && mayAddFreeApps(balance)
     // Whether to say why an app can't be added, which pressing the button asks.
     var refused by remember { mutableStateOf(false) }
     LaunchedEffect(mayAdd) { if (mayAdd) refused = false }
@@ -75,7 +76,9 @@ fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
     fun add(app: String) {
         countScreenTime(context)
         // The minutes may have gone down since the list came up.
-        if (mayAddFreeApps(store.load().balance(Instant.now()))) change { it.add(app) }
+        val ledger = store.load()
+        val now = Instant.now()
+        if (ledger.pledging(now) == null && mayAddFreeApps(ledger.balance(now))) change { it.add(app) }
         adding = false
     }
 
@@ -154,7 +157,7 @@ fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
             }
         }
     }
-    if (refused && !mayAdd) ExemptionDenied(balance, sacrificedUntil) { refused = false }
+    if (refused && !mayAdd) ExemptionDenied(balance, pledgedUntil, sacrificedUntil) { refused = false }
     free.find { it.id == removing }?.let { app ->
         AskDialog(
             title = stringResource(R.string.remove_title, app.name),
@@ -212,13 +215,16 @@ private fun Version() {
 
 /** Why an app can't be added now. */
 @Composable
-private fun ExemptionDenied(balance: Int, sacrificedUntil: Instant?, close: () -> Unit) {
+private fun ExemptionDenied(balance: Int, pledgedUntil: Instant?, sacrificedUntil: Instant?, close: () -> Unit) {
     PaperDialog(
         stringResource(R.string.exemption_title),
         close,
         buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
     ) {
-        if (sacrificedUntil == null) {
+        if (pledgedUntil != null) {
+            val until = dayAndTime(LocalContext.current, pledgedUntil, Instant.now())
+            Text(stringResource(R.string.exemption_pledge, until), Modifier.testTag("addLocked"))
+        } else if (sacrificedUntil == null) {
             Text(stringResource(R.string.exemption_text, MINUTES_TO_ADD_APPS, balance), Modifier.testTag("addLocked"))
             Text(stringResource(R.string.exemption_walk))
         } else {

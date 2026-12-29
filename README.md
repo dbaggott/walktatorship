@@ -12,7 +12,7 @@ Walks are noticed by the phone's step counter, also while the app is closed, and
 
 A walk also shows in Reports while it is still shorter than 5 minutes, and is gone from there if it stops before then. Walks over six months old are added up by calendar week, Monday to Sunday, and those over 36 months old by month: how many walks, minutes walked, steps and minutes earned. The single walks are then no longer kept.
 
-Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, Signal, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
+Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, Signal, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. A [pledge](#pledges) can also block them for the rest of an hour. That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
 
 Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
@@ -64,7 +64,7 @@ Everyone starts as a Subject with 60 minutes, which last 5 days, and 1 ration, a
 
 ## Rations and challenges
 
-A ration, a stamp on a sheet, gives 30 minutes of screen time, in the app or on the screen that blocks an app. Rations never run out. Once used, the minutes last as long as the rank's do. Green rations are issued for ranks, and black ones for challenges.
+A ration, a stamp on a sheet, gives 30 minutes of screen time, in the app or on the screen that blocks an app. Rations never run out. Once used, the minutes last as long as the rank's do. Green rations are issued for ranks, and black ones for challenges and pledges.
 
 A Hero of the People has challenges. One goes on at a time, it can be given up, and each can be done again. While it goes on, its numbers replace the rank's for walks that start in that time.
 
@@ -76,9 +76,25 @@ A Hero of the People has challenges. One goes on at a time, it can be given up, 
 
 A day of a challenge is 24 hours from when it was started. Only walks that start during a challenge count for it, and of one that goes on past the end, only the minutes before it. The rations come at the end. One that fails or is given up gives nothing and costs nothing more; Every day ends as soon as a day is missed.
 
-## Sacrifices
+## Pledges
 
-At the bottom of the Rations tab, screen time can be given up for the good of the common wealth, for 15 minutes to 7 days. Until then it is as with no minutes: the apps that use them are blocked, rations can't be used and no app can be added to App Exemptions. The minutes there are stay: none are used, and they run out that much later, also those earned by walking meanwhile. A sacrifice can't be ended early, and is only taken while apps can be blocked.
+At the bottom of the Rations tab, part of every hour can be pledged for the good of the common wealth: 10, 15, 20, 30, 45 or 60 minutes free of every hour, for 1 to 24 hours, or 2, 3 or 7 days. One goes on at a time, it can't be taken back, and it is only taken while apps can be blocked. No app can be added to App Exemptions meanwhile.
+
+It is a limit for each hour, counted from when the pledge is made. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
+
+With all 60 pledged it is as with no minutes until the end: the apps that use them are blocked and rations can't be used. The minutes there are stay: none are used, and they run out that much later, also those earned by walking meanwhile.
+
+A pledge of more than 24 hours gives black rations at its end, at any rank: one for each full 24 hours given up in all, and at least one.
+
+| Free each hour | 2 days | 3 days | 7 days |
+| --- | --- | --- | --- |
+| 10 or 15 min | 1 | 1 | 1 |
+| 20 min | 1 | 1 | 2 |
+| 30 min | 1 | 1 | 3 |
+| 45 min | 1 | 2 | 5 |
+| 60 min | 2 | 3 | 7 |
+
+It gives none if blocking or counting was switched off while it went on.
 
 ## Privacy
 

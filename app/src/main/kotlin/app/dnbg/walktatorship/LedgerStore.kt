@@ -5,17 +5,18 @@ import android.content.SharedPreferences
 import app.dnbg.walktatorship.counting.Attempt
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.Pledge
 import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** Keeps the ledger on the phone. */
 class LedgerStore(context: Context) {
@@ -96,7 +97,18 @@ class LedgerStore(context: Context) {
                     )
                 }
             },
-            sacrifice =json.optJSONObject("sacrifice")?.run {
+            pledge = json.optJSONObject("pledge")?.run {
+                Pledge(
+                    Instant.ofEpochMilli(getLong("from")),
+                    Instant.ofEpochMilli(getLong("until")),
+                    getInt("free"),
+                    getLong("hour"),
+                    getInt("used"),
+                    getBoolean("broken"),
+                    getBoolean("settled"),
+                )
+            },
+            sacrifice = json.optJSONObject("sacrifice")?.run {
                 Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
             },
         )
@@ -148,6 +160,19 @@ class LedgerStore(context: Context) {
                     JSONObject().put("from", it.from.toEpochMilli()).put("until", it.until.toEpochMilli())
                 },
             )
+        ledger.pledge?.let {
+            json.put(
+                "pledge",
+                JSONObject()
+                    .put("from", it.from.toEpochMilli())
+                    .put("until", it.until.toEpochMilli())
+                    .put("free", it.free)
+                    .put("hour", it.hour)
+                    .put("used", it.used)
+                    .put("broken", it.broken)
+                    .put("settled", it.settled),
+            )
+        }
         // Written before returning, so that closing the app right after loses nothing.
         preferences.edit().putString(KEY, json.toString()).commit()
     }
