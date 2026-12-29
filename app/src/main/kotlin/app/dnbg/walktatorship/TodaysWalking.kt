@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.FEWEST_DAYS
 import app.dnbg.walktatorship.counting.Meter
 import app.dnbg.walktatorship.counting.Walking
-import java.text.NumberFormat
-import java.util.Locale
 
 /** Today's walking on three meters, each with its goal and the past days that it is from. */
 @Composable
@@ -81,8 +79,6 @@ private fun line(minutes: Meter): String {
         else -> (goal.from - minutes.today).let { pluralStringResource(R.plurals.walking_to_go, it, it) }
     }
 }
-
-private fun number(value: Int): String = NumberFormat.getIntegerInstance(Locale.US).format(value)
 
 /** The name, today's number and how it stands, above the bar and the dots. A screen reader says it in one. */
 @Composable
