@@ -1,5 +1,5 @@
 {"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 388.64, "n": 15}
-{"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 10.3834, "n": 11}
+{"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 11.8001, "n": 12}
 {"of": "agent", "name": "minutes", "agent": "build-feature", "sum": 56.4667, "n": 8}
 {"of": "agent", "name": "cost", "agent": "build-feature", "sum": 7.8076, "n": 8}
 {"of": "agent", "name": "minutes", "agent": "review-changes", "sum": 20.2, "n": 10}
