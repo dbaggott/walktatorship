@@ -124,6 +124,14 @@ fun alwaysFree(context: Context): (String) -> Boolean {
     return { it in free }
 }
 
+/**
+ * The apps the phone calls and texts with. A person can pick others, which
+ * changes what [usesMinutes] says with nothing installed or saved.
+ */
+fun callsAndTextsWith(context: Context): Pair<String?, String?> =
+    context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage to
+        Telephony.Sms.getDefaultSmsPackage(context)
+
 /** Says of an app whether it uses minutes. */
 fun usesMinutes(context: Context): (String) -> Boolean {
     val packages = context.packageManager

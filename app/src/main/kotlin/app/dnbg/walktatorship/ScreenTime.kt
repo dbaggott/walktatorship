@@ -23,7 +23,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** The phone may note things a moment late, so the last of them are left for next time. */
-private val SETTLE: Duration = Duration.ofSeconds(2)
+val SETTLE: Duration = Duration.ofSeconds(2)
 
 /** About as far back as the phone remembers what was on the screen. */
 private val FURTHEST_BACK: Duration = Duration.ofDays(7)
@@ -37,10 +37,15 @@ fun maySeeUsage(context: Context): Boolean =
 
 /**
  * Uses minutes for the screen time since the last count. The phone notes what is
- * on the screen also while this app is closed. Only for the main thread.
+ * on the screen also while this app is closed. [uses] looks up which apps use
+ * minutes. Only for the main thread.
  */
-fun countScreenTime(context: Context, now: Instant = Instant.now()) {
-    count(context, now)
+fun countScreenTime(
+    context: Context,
+    now: Instant = Instant.now(),
+    uses: () -> (String) -> Boolean = { usesMinutes(context) },
+) {
+    count(context, now, uses)
     warnWhenLow(context, now)
 }
 
@@ -48,16 +53,20 @@ fun countScreenTime(context: Context, now: Instant = Instant.now()) {
  * The apps in front at [now] that use minutes, which are none while the screen
  * is off or locked. Reads on from the last count, without counting.
  */
-fun appsUsingMinutes(context: Context, now: Instant = Instant.now()): Set<String> {
+fun appsUsingMinutes(
+    context: Context,
+    now: Instant = Instant.now(),
+    uses: () -> (String) -> Boolean = { usesMinutes(context) },
+): Set<String> {
     if (!maySeeUsage(context)) return emptySet()
     val saved = ScreenStore(context).load() ?: return emptySet()
     if (saved.until >= now) return emptySet()
-    val uses = usesMinutes(context)
-    val screen = saved.read(events(context, saved.until, now), now, uses).screen
-    return if (screen.on && !screen.locked) screen.open.values.filter(uses).toSet() else emptySet()
+    val used = uses()
+    val screen = saved.read(events(context, saved.until, now), now, used).screen
+    return if (screen.on && !screen.locked) screen.open.values.filter(used).toSet() else emptySet()
 }
 
-private fun count(context: Context, now: Instant) {
+private fun count(context: Context, now: Instant, uses: () -> (String) -> Boolean) {
     val store = ScreenStore(context)
     // Screen time from before the permission, or while it was taken back, isn't counted.
     if (!maySeeUsage(context)) return store.clear()
@@ -68,7 +77,7 @@ private fun count(context: Context, now: Instant) {
     if (saved.until >= upTo) return
     val from = if (saved.until < upTo - FURTHEST_BACK) Screen(upTo - FURTHEST_BACK) else saved
 
-    val read = from.read(events(context, from.until, upTo), upTo, usesMinutes(context))
+    val read = from.read(events(context, from.until, upTo), upTo, uses())
     val ledger = LedgerStore(context).update { old ->
         read.minutesUsedAt.fold(old) { ledger, at -> ledger.use(1, at) }
     }
