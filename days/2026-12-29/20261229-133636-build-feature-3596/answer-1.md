@@ -1,0 +1,3 @@
+Ranks now starts with a row of checked badges for the ranks you've passed (tap one for its name and motto). Below it is your current rank, with your virtue as a large number and "virtue ›" under it; tapping that opens everything that used to be written about virtue. The pictures `ranks-tab.png` and `virtue-number-tapped.png` in `.git/show` show both.
+
+I kept the "Granted" stamp and the words "current rank", moved to the bottom of your current rank's card. With very large text, the rank's name moves below the badge and number so that nothing overlaps.
