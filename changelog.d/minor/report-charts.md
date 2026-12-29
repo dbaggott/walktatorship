@@ -1,1 +1,0 @@
-- Reports has six charts of your walking (minutes, attendance, hours, steps, longest walk and time in each rank), switched with a strip of small pictures. Tap a bar, dot, square, weekday or rank to list only its walks or promotions.

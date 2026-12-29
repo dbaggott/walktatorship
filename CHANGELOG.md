@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.15.0 — 2026-12-29
+
+- Reports has six charts of your walking (minutes, attendance, hours, steps, longest walk and time in each rank), switched with a strip of small pictures. Tap a bar, dot, square, weekday or rank to list only its walks or promotions.
+
 ## 1.14.0 — 2026-12-29
 
 - On Home, tapping your badge and rank opens Ranks at your rank. A small “›” after the name shows that it can be tapped.
