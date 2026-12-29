@@ -10,7 +10,9 @@ The app is made to look like official papers issued by the Walktatorship. It has
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
-A walk also shows in Reports while it is still shorter than 5 minutes, and is gone from there if it stops before then. Walks over six months old are added up by calendar week, Monday to Sunday, and those over 36 months old by month: how many walks, minutes walked, steps and minutes earned. The single walks are then no longer kept.
+A walk also shows in Reports while it is still shorter than 5 minutes, and is gone from there if it stops before then. In the list, walks over six months old are shown added up by calendar week, Monday to Sunday, and those over 36 months old by month: how many walks, minutes walked, steps and minutes earned.
+
+[How long things are kept](#what-is-kept) doesn't depend on how they are shown.
 
 Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, Signal, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. A [pledge](#pledges) can also block them for the rest of an hour. That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
 
@@ -33,13 +35,13 @@ A strip of small pictures, each a tiny version of its chart, switches between si
 
 The tab opens on the report last looked at. Tapping a bar, dot, square, weekday or rank narrows the list below to it, and tapping it again shows everything. With Ranks, the list has only the promotions.
 
-Minutes are those walked, not earned. Weeks go from Monday to Sunday, a walk belongs to the day it started, and deleted walks, rations and the starting minutes don't count. Minutes are shown by day while the first walk is less than 2 weeks old, and then by week, until another choice is made. The average leaves out the day, week or month that is going on, and any before the first walk. Walks whose steps weren't kept are left out of Steps, and those without a start time out of Hours. No report shows minutes used or run out.
+Minutes are those walked, not earned. Weeks go from Monday to Sunday, a walk belongs to the day it started where it was walked, and deleted walks, rations and the starting minutes don't count. Minutes are shown by day while the first walk is less than 2 weeks old, and then by week, until another choice is made. The average leaves out the day, week or month that is going on, and any before the first walk. Walks whose steps weren't kept are left out of Steps, and those without a start time out of Hours. No report shows minutes used or run out.
 
 To add a report, make a `Report` and put it in `REPORTS`.
 
 ## Today's walking
 
-Home has three meters for the calendar day: minutes walked, steps on walks, and the longest walk. A walk belongs to the day it started, and deleted ones don't count. Each meter has its own goal, from the days with a walk among the 28 before today: it starts at the middle one (the median) and ends where the best quarter begins (the 75th percentile), and is at least a tenth of its start wide. With fewer than 7 such days, the latest 7 of the last 90 count, and with fewer than 7 in those there is no goal yet. A day with a walk whose steps weren't kept is left out for the steps. The goals earn nothing.
+Home has three meters for the calendar day: minutes walked, steps on walks, and the longest walk. A walk belongs to the day it started where it was walked, and deleted ones don't count. Each meter has its own goal, from the days with a walk among the 28 before today: it starts at the middle one (the median) and ends where the best quarter begins (the 75th percentile), and is at least a tenth of its start wide. With fewer than 7 such days, the latest 7 of the last 90 count, and with fewer than 7 in those there is no goal yet. A day with a walk whose steps weren't kept is left out for the steps. The goals earn nothing.
 
 ## Ranks
 
@@ -95,6 +97,14 @@ A pledge of more than 24 hours gives black rations at its end, at any rank: one 
 | 60 min | 2 | 3 | 7 |
 
 It gives none if blocking or counting was switched off while it went on.
+
+## What is kept
+
+Every walk is kept for good, until it is deleted. It keeps the time zone it was walked in, so that after travel Reports and Home still show it on the day and at the time it was there. A walk from before time zones were kept goes by the phone's. What counts toward a rank or a challenge goes by the phone's time zone.
+
+The total steps of each calendar day are kept for good too, also those not on a walk, though nothing shows them yet. A day goes by the phone's time zone when the steps were taken. A day without any steps noted is unknown, not 0.
+
+Walks of the last 100 days or so, and any with minutes left, are saved where the app reads them as it opens. Older ones, and the days' steps, are in a database on the phone (Android's SQLite), where Reports reads the walks.
 
 ## Privacy
 

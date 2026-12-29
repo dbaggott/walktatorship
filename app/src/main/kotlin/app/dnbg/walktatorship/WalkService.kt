@@ -17,7 +17,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
-import app.dnbg.walktatorship.counting.condense
 import app.dnbg.walktatorship.counting.isGoingOn
 import app.dnbg.walktatorship.counting.settle
 import java.time.Instant
@@ -45,8 +44,21 @@ class WalkService : Service(), SensorEventListener {
             countScreenTime(context)
             // Challenges end while the app is closed.
             val now = Instant.now()
-            LedgerStore(context).update { it.settle(now).condense(now, ZoneId.systemDefault()) }
+            val ledger = LedgerStore(context)
+            ledger.update { it.settle(now) }
+            ledger.moveOldWalks(now)
             showState()
+        }
+    }
+
+    // So that steps reported late still go by the zone they were taken in.
+    private val newZone = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val zone = intent.getStringExtra(Intent.EXTRA_TIMEZONE)?.let(::zoneCalled) ?: return
+            val store = StepStore(context)
+            // Before the first reading there is nothing to note it with.
+            val steps = store.load().takeIf { it.boot != null } ?: return
+            store.save(steps.inZone(Instant.now(), zone), zone = zone)
         }
     }
 
@@ -57,6 +69,7 @@ class WalkService : Service(), SensorEventListener {
             NotificationChannel(CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW),
         )
         registerReceiver(everyMinute, IntentFilter(Intent.ACTION_TIME_TICK))
+        registerReceiver(newZone, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -83,6 +96,7 @@ class WalkService : Service(), SensorEventListener {
     override fun onDestroy() {
         sensors.unregisterListener(this)
         unregisterReceiver(everyMinute)
+        unregisterReceiver(newZone)
         super.onDestroy()
     }
 
@@ -95,8 +109,17 @@ class WalkService : Service(), SensorEventListener {
         val ago = (SystemClock.elapsedRealtimeNanos() - event.timestamp).coerceAtLeast(0)
         val boot = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0)
         val store = StepStore(this)
-        val steps = store.load().read(boot, event.values[0].toLong(), now.minusNanos(ago), now)
-        store.save(steps)
+        val zone = ZoneId.systemDefault()
+        val steps = store.load(now, zone).read(
+            boot,
+            event.values[0].toLong(),
+            at = now.minusNanos(ago),
+            now = now,
+            zone = zone,
+            bootedAt = now.minusMillis(SystemClock.elapsedRealtime()),
+            stepsOn = store::stepsOn,
+        )
+        store.save(steps, now, zone)
         // First, so that no walk pays for screen time from before it.
         countScreenTime(this, now)
         LedgerStore(this).update { ledger ->

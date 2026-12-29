@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
@@ -47,7 +48,7 @@ import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
 import app.dnbg.walktatorship.counting.Stretch
-import app.dnbg.walktatorship.counting.Summary
+import app.dnbg.walktatorship.counting.weekOf
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.makePledge
@@ -56,6 +57,7 @@ import app.dnbg.walktatorship.counting.takeOn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -447,9 +449,10 @@ class MainActivityTest {
         val walked = now.minus(1, ChronoUnit.DAYS)
         val month = LocalDate.now().minusDays(350).withDayOfMonth(1)
         val walk = Walk(1, 20, walked, 60, walked.plus(5, ChronoUnit.DAYS), startedAt = walked.minus(19, ChronoUnit.MINUTES))
-        change {
-            it.copy(walks = listOf(walk), permitsSince = granted, summaries = listOf(Summary(month, true, 2, 40, 160, null)))
-        }
+        // Walked over six months ago, so shown added up.
+        val before = month.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val old = Walk(2, 20, before, 60, before.plus(5, ChronoUnit.DAYS), startedAt = before.minus(19, ChronoUnit.MINUTES))
+        change { it.copy(walks = listOf(old, walk), permitsSince = granted) }
         open(Tab.WALKS)
 
         compose.onNodeWithTag("promotion 3").assertTextContains("Promoted to Citizen")
@@ -457,7 +460,7 @@ class MainActivityTest {
         // Where everyone starts is no promotion.
         compose.onNodeWithTag("promotion 1").assertDoesNotExist()
 
-        val order = listOf("walk 1", "promotion 3", "promotion 2", "summary $month")
+        val order = listOf("walk 1", "promotion 3", "promotion 2", "summary ${weekOf(month)}")
         assertEquals(order, order.sortedBy { compose.onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y })
     }
 
@@ -487,7 +490,8 @@ class MainActivityTest {
     @Test
     fun aWeekWithWalksOnlyAfterTheMonthTurnedIsNamedAfterItsMonday() {
         // Sunday 1 June 2025, of the week that started on Monday 26 May.
-        change { it.copy(summaries = listOf(Summary(LocalDate.parse("2025-06-01"), false, 1, 10, 20, null))) }
+        val last = LocalDate.parse("2025-06-01").atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        change { it.copy(walks = listOf(Walk(1, 10, last, 20, last, startedAt = last))) }
         open(Tab.WALKS)
 
         scrollTo("summary 2025-05-26", Tab.WALKS)
@@ -497,15 +501,17 @@ class MainActivityTest {
     @Test
     fun oldWalksAreShownAddedUpAndStayAfterTheAppIsOpenedAgain() {
         walk(30, daysAgo = 400)
-        open(Tab.WALKS)
+        // Moved to the database as the app comes to the front.
         compose.activityRule.scenario.recreate()
-        compose.waitForIdle()
+        open(Tab.WALKS)
+        // Read without holding up the screen.
+        compose.waitUntil { compose.onAllNodesWithTag("strip").fetchSemanticsNodes().isNotEmpty() }
 
         scrollToRow(hasText("1 walk · 30 min"))
         compose.onNodeWithText("Week of", substring = true).assertExists()
         compose.onNodeWithText("1 walk · 30 min").assertExists()
-        assertEquals(1, ledger().summaries.size)
         assertEquals(0, ledger().walks.count { it.source == Source.WALK })
+        assertEquals(30, LedgerStore(compose.activity).olderWalks()?.single()?.walkedMinutes)
     }
 
     @Test

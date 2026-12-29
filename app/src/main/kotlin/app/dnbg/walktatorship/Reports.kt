@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Outing
 import app.dnbg.walktatorship.counting.Period
 import app.dnbg.walktatorship.counting.Record
-import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.periodAtFirst
 import java.text.NumberFormat
 import java.util.Locale
@@ -71,7 +70,7 @@ abstract class Report(val key: String, @param:StringRes val name: Int, @param:St
     open val promotionsOnly: Boolean get() = false
 
     /** Whether there is enough to draw its small picture from. Until then it is drawn from made-up walks. */
-    open fun ready(record: Record): Boolean = record.older.isNotEmpty() || record.days >= DAYS_FOR_PICTURES
+    open fun ready(record: Record): Boolean = record.days >= DAYS_FOR_PICTURES
 
     /** A tiny version of the chart. */
     abstract fun DrawScope.picture(record: Record, period: Period, ink: Color)
@@ -111,22 +110,16 @@ class Headline(val figure: String, val words: String, val detail: String = "")
 
 /**
  * What the list is narrowed to: these walks and the promotions to these ranks.
- * [name] says which part of the chart it is, and [older] are totals in it that
- * have no walks to list.
+ * [name] says which part of the chart it is.
  */
-class Pick(
-    val name: String,
-    val walks: List<Outing>,
-    val promotions: List<Int> = emptyList(),
-    private val older: List<Summary> = emptyList(),
-) {
-    val minutes: Int get() = walks.sumOf { it.minutes } + older.sumOf { it.walkedMinutes }
-    val count: Int get() = walks.size + older.sumOf { it.walks }
+class Pick(val name: String, val walks: List<Outing>, val promotions: List<Int> = emptyList()) {
+    val minutes: Int get() = walks.sumOf { it.minutes }
+    val count: Int get() = walks.size
 
     /** Those that were kept, or null if there are walks and none were. */
     val steps: Int?
         get() {
-            val known = walks.mapNotNull { it.steps } + older.mapNotNull { it.steps }
+            val known = walks.mapNotNull { it.steps }
             return if (known.isEmpty() && count > 0) null else known.sum()
         }
 }

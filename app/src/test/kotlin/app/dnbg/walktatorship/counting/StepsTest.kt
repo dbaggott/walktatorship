@@ -2,6 +2,7 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,10 +85,10 @@ class StepsTest {
 
     @Test
     fun stepsReportedLateCountForTheMinutesTheyWereWalkedIn() {
-        var steps = Steps().read(1, 0, at(0), at(0))
+        var steps = Steps().read(1, 0, at(0), at(0), ZoneOffset.UTC)
         // All of it arrives half an hour later, with the time of each reading.
-        for (minute in 1..6) steps = steps.read(1, minute * 80L, at(minute), at(36))
-        assertEquals(listOf(Stretch(at(1), at(6), 6, steps = 480)), steps.stretches())
+        for (minute in 1..6) steps = steps.read(1, minute * 80L, at(minute), at(36), ZoneOffset.UTC)
+        assertEquals(listOf(Stretch(at(1), at(6), 6, steps = 480, zone = ZoneOffset.UTC)), steps.stretches())
     }
 
     @Test

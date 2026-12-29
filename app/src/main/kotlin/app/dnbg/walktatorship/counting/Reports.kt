@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 /**
  * A walk as the reports see it: [minutes] walked, on the calendar day it started.
  * [from] and [to] are the times on the clock it started and ended, which only a
- * noticed walk has.
+ * noticed walk has. The day and the times are those where it was walked.
  */
 data class Outing(
     val id: Long,
@@ -24,26 +24,25 @@ data class Outing(
     val steps: Int? = null,
     val from: LocalDateTime? = null,
     val to: LocalDateTime? = null,
+    val earned: Int = 0,
 )
 
 /**
- * All there is to report, as of [today]: the walks that are kept one by one,
- * the totals of [older] ones, and when each rank that is held was granted,
- * the first rank first.
+ * All there is to report, as of [today]: every walk, and when each rank that is
+ * held was granted, the first rank first.
  */
 data class Record(
     val today: LocalDate,
     val zone: ZoneId,
     val outings: List<Outing>,
-    val older: List<Summary> = emptyList(),
     val ranked: List<Instant> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = outings.isEmpty() && older.isEmpty()
+    val isEmpty: Boolean get() = outings.isEmpty()
 
     /** The day of the first walk on record. */
-    val first: LocalDate? = (outings.map { it.date } + older.map { it.from }).minOrNull()
+    val first: LocalDate? = outings.minOfOrNull { it.date }
 
-    val days: Int get() = outings.map { it.date }.distinct().size
+    val days: Int by lazy { outings.map { it.date }.distinct().size }
 
     val promotions: Int get() = (ranked.size - 1).coerceAtLeast(0)
 
@@ -57,24 +56,33 @@ data class Record(
         ranked.indices.drop(1).filter { dateOf(ranked[it]) in start..end }.map { it + 1 }
 }
 
-/** Deleted walks, rations and the minutes everyone starts with are left out. */
-fun Ledger.record(now: Instant, zone: ZoneId): Record = Record(
+/**
+ * Every walk to report: the ledger's, and the [older] ones that were moved out
+ * of it. Deleted walks, rations and the minutes everyone starts with are left out.
+ */
+fun Ledger.allWalks(older: List<Walk>): List<Walk> {
+    // One that is in both, as after a move that stopped halfway, counts once.
+    val here = walks.map { it.id }.toSet()
+    return shownWalks.filter { it.source == Source.WALK } + older.filter { it.id !in here }
+}
+
+fun Ledger.record(now: Instant, zone: ZoneId, older: List<Walk> = emptyList()): Record = Record(
     today = now.atZone(zone).toLocalDate(),
     zone = zone,
-    outings = shownWalks.filter { it.source == Source.WALK }.map { walk ->
-        val at = walk.startedAt ?: walk.endedAt
+    outings = allWalks(older).map { walk ->
+        val there = walk.zone ?: zone
         Outing(
             id = walk.id,
-            at = at,
-            date = at.atZone(zone).toLocalDate(),
+            at = walk.startedAt ?: walk.endedAt,
+            date = walk.date(zone),
             minutes = walk.walkedMinutes,
             steps = walk.steps,
-            from = walk.startedAt?.atZone(zone)?.toLocalDateTime(),
+            from = walk.startedAt?.atZone(there)?.toLocalDateTime(),
             // Its last minute is walked too.
-            to = walk.startedAt?.let { walk.endedAt.plus(1, ChronoUnit.MINUTES).atZone(zone).toLocalDateTime() },
+            to = walk.startedAt?.let { walk.endedAt.plus(1, ChronoUnit.MINUTES).atZone(there).toLocalDateTime() },
+            earned = walk.earned,
         )
     },
-    older = summaries,
     ranked = permitsSince,
 )
 

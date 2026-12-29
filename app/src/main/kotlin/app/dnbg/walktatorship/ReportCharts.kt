@@ -72,6 +72,7 @@ import app.dnbg.walktatorship.counting.tenures
 import app.dnbg.walktatorship.counting.timed
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as NameStyle
 import java.util.Locale
@@ -265,9 +266,9 @@ internal object MinutesReport : Report("minutes", R.string.report_minutes, R.str
         val record = shown.record
         val average = record.average(shown.period)
         if (average == null) {
-            val walks = record.outings.size + record.older.sumOf { it.walks }
-            val minutes = record.outings.sumOf { it.minutes } + record.older.sumOf { it.walkedMinutes }
-            val steps = record.outings.mapNotNull { it.steps } + record.older.mapNotNull { it.steps }
+            val walks = record.outings.size
+            val minutes = record.outings.sumOf { it.minutes }
+            val steps = record.outings.mapNotNull { it.steps }
             return Headline(
                 stringResource(R.string.minutes_short, number(minutes)),
                 stringResource(R.string.on_record),
@@ -551,7 +552,8 @@ internal object HoursReport : Report("hours", R.string.report_hours, R.string.re
                 stringResource(
                     R.string.spoken_starts,
                     day.called(),
-                    walks.joinToString(", ") { clockTime(context, it.at) },
+                    // The times on the clock where they were walked.
+                    walks.joinToString(", ") { clockTime(context, it.from!!.toInstant(ZoneOffset.UTC), ZoneOffset.UTC) },
                 )
             }
             val selected = shown.picked == day.value.toLong()
@@ -768,15 +770,11 @@ internal object RanksReport : Report("ranks", R.string.ranks, R.string.time_in_e
         val record = shown.record
         val tenure = record.tenures().find { it.rank.toLong() == key } ?: return null
         fun held(walk: Outing) = walk.at >= tenure.since && (tenure.until == null || walk.at < tenure.until)
-        val from = record.dateOf(tenure.since)
-        val to = tenure.until?.let(record::dateOf)
         return Pick(
             stringResource(R.string.as_rank, stringResource(rank(tenure.rank).title)),
             record.outings.filter(::held),
             // Everyone starts in the first rank, so it is no promotion.
             listOfNotNull(tenure.rank.takeIf { it > 1 }),
-            // The first rank also has the totals dated before it, as a week's can be by its Monday.
-            record.older.filter { (tenure.rank == 1 || it.from >= from) && (to == null || it.from < to) },
         )
     }
 }
