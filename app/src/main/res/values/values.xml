@@ -59,7 +59,7 @@
     <string name="notifications_off_title">Notifications are off</string>
     <string name="notifications_off">Without them, you won\'t see the notification that says the app is watching for walks. Walks are still noticed. You also won\'t be warned before your minutes run out.</string>
     <string name="not_counting">Screen time isn\'t being counted</string>
-    <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, phone calls and, unless you change it in the settings, maps, music, Signal, texting and the camera. What it sees stays on this phone.</string>
+    <string name="why_usage">For your minutes to go down as you use your phone, the app needs to see which app is on the screen, which Android calls usage access. All apps use minutes except this one, phone calls and, unless you change it in the settings, maps, music, meeting and work chat apps, Signal, WhatsApp, texting and the camera. What it sees stays on this phone.</string>
     <string name="how_usage">In the settings, find this app and allow usage access. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
     <string name="not_blocking">Apps aren\'t blocked</string>
     <string name="why_blocking">To block apps when you have no minutes left, this app has to be turned on as an accessibility service. It can\'t read what is on your screen. With no minutes, blocking starts at once, also for the phone\'s settings.</string>

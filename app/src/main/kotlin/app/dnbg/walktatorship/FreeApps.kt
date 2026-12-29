@@ -64,8 +64,25 @@ private val FREE_FROM_START = setOf(
     "com.soundcloud.android",
     "com.pandora.android",
     "com.sec.android.app.music",
-    // Signal.
+    // Signal and WhatsApp. Other personal messengers aren't here.
     "org.thoughtcrime.securesms",
+    "com.whatsapp",
+    "com.whatsapp.w4b",
+    // Meetings and work chat, so that work can always get through. Email isn't here.
+    "us.zoom.videomeetings",
+    "com.google.android.apps.tachyon",
+    "com.google.android.apps.dynamite",
+    "com.Slack",
+    "com.microsoft.teams",
+    "com.cisco.wx2.android",
+    "com.logmein.gotoconnect",
+    "com.glip.mobile",
+    "com.zoho.meeting",
+    "com.zoho.chat",
+    "org.jitsi.meet",
+    "com.mattermost.rn",
+    "chat.rocket.android",
+    "com.zulipmobile",
     // Texting.
     "com.google.android.apps.messaging",
     "com.samsung.android.messaging",
