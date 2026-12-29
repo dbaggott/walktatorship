@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.setRest
 import app.dnbg.walktatorship.counting.startRest
 import java.time.Instant
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,11 +34,16 @@ class BlockedActivityTest {
 
     @Test
     fun theWarningClosesByItself() {
-        warnedSince(28).use { screen ->
+        // All 30 seconds are ahead, however slowly the screen comes up.
+        warnedSince(0).use { screen ->
             compose.onNodeWithText("Rest is coming").assertExists()
             compose.onNodeWithTag("countdown").assertExists()
             lateinit var activity: BlockedActivity
             screen.onActivity { activity = it }
+            // Now that it is up, leave the warning 2 seconds to run.
+            LedgerStore(app).update { it.copy(rest = it.rest?.copy(from = Instant.now().minusSeconds(28))) }
+            compose.waitForIdle()
+            assertFalse(activity.isFinishing)
 
             Thread.sleep(2500)
             compose.mainClock.advanceTimeBy(1000)
