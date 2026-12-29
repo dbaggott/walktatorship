@@ -1,0 +1,3 @@
+The Privacy paper and the compulsory rest explanation in Settings now have your new words, and how the rest works is unchanged. There are pictures of both in `.git/show`; the grey note under the rest's time appears only because the pictured setup lacked what a rest needs.
+
+The new explanation no longer says that only apps that use minutes count towards a rest, so someone might expect time on an exempt app to count too; I kept your wording exactly.
