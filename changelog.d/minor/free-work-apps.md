@@ -1,1 +1,0 @@
-- Meeting and work chat apps, such as Zoom, Google Meet, Slack and Teams, and WhatsApp now use no minutes. You can take any of them off under App Exemptions, and one you had already taken off stays off.
