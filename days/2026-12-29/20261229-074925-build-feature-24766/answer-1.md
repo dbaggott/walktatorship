@@ -1,0 +1,3 @@
+Meeting and work chat apps on your list, plus WhatsApp and WhatsApp Business, now use no minutes from the start, including on phones that already have the app. Any of them can be removed under App Exemptions, and one that someone had already removed stays off; Telegram, Messenger, Discord and email still use minutes.
+
+The text asking for usage access and the README now mention "meeting and work chat apps" and WhatsApp. The pictures in `.git/show` show that text and a sample of the exemptions list with a few of the new apps installed; the "Walks can't be noticed" card there appears only because the picture wasn't taken on a real phone.
