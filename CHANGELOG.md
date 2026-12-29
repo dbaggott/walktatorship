@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.14.0 — 2026-12-29
+
+- On Home, tapping your badge and rank opens Ranks at your rank. A small “›” after the name shows that it can be tapped.
+
 ## 1.13.0 — 2026-12-29
 
 - Home shows the screen time allowance and today's walking in one box, which fits on the screen without scrolling.
