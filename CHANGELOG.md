@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.23.2 — 2026-12-29
+
+- On Home, the rank and minutes stand a little further from the badge, which has about as much room on both sides.
+
 ## 1.23.1 — 2026-12-29
 
 - The Commonwealth, on the Rations tab, now says what a pledge does, counts the minutes "without apps" rather than "free", and is above Challenges.
