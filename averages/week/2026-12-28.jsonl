@@ -15,9 +15,9 @@
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 18.6834, "n": 6}
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 1.9786, "n": 6}
 {"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 16.2167, "n": 17}
-{"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 1301.93, "n": 50}
+{"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 1328.22, "n": 51}
 {"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 47.4834, "n": 36}
-{"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 130.3, "n": 3}
+{"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 160.0, "n": 4}
 {"of": "agent", "name": "minutes", "agent": "update-dependencies", "sum": 10.7667, "n": 1}
 {"of": "agent", "name": "cost", "agent": "update-dependencies", "sum": 0.3416, "n": 1}
 {"of": "agent", "name": "minutes", "agent": "tidy-up", "sum": 2.7, "n": 1}
