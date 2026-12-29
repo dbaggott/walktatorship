@@ -155,10 +155,17 @@
     <string name="ok">OK</string>
     <string name="common_wealth">The common wealth</string>
     <string name="sacrifice_asks">Sacrifice screen time for the good of the common wealth. It will be as if you had no minutes. Yours are kept for afterwards.</string>
+    <string name="sacrifice_dial_asks">Give up screen time for the good of the common wealth.</string>
     <string name="sacrifice_unenforced">Sacrifices are accepted once walks are noticed, screen time is counted and apps are blocked. Home says what is missing.</string>
     <string name="less">Less time</string>
     <string name="more">More time</string>
     <string name="sacrifice">Sacrifice</string>
+    <string name="sacrifice_length">Sacrifice %1$s</string>
+    <string name="until_day_time">until %1$s, %2$s</string>
+    <string name="left_until_day_time">left, until %1$s, %2$s</string>
+    <string name="left_days">%1$d d %2$d h</string>
+    <string name="left_hours">%1$d h %2$d min</string>
+    <string name="left_minutes">%1$d min</string>
     <string name="sacrifice_title">Sacrifice %1$s?</string>
     <string name="sacrifice_text">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them. Your minutes are kept, and none run out meanwhile.\n\nA sacrifice can\'t be taken back.</string>
     <string name="sacrifice_noted">Your sacrifice is noted</string>
@@ -252,6 +259,10 @@
     <plurals name="kept_for_you">
         <item quantity="one">%d minute is kept for you.</item>
         <item quantity="other">%d minutes are kept for you.</item>
+    </plurals>
+    <plurals name="kept_for_afterwards">
+        <item quantity="one">Your %d minute is kept for afterwards.</item>
+        <item quantity="other">Your %d minutes are kept for afterwards.</item>
     </plurals>
     <plurals name="lasting_minutes">
         <item quantity="one">%d minute</item>

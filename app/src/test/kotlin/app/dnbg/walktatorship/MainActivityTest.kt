@@ -40,6 +40,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
+import app.dnbg.walktatorship.counting.SACRIFICES
+import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
@@ -49,6 +51,7 @@ import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -759,18 +762,56 @@ class MainActivityTest {
         compose.onNodeWithTag("length").assertTextEquals("1 hour")
         compose.onNodeWithTag("more").performScrollTo().performClick()
         compose.onNodeWithTag("length").assertTextEquals("2 hours")
+        compose.onNodeWithTag("ends").assertTextContains("until", substring = true)
+        compose.onNodeWithText("Sacrifice 2 hours").assertExists()
 
         compose.onNodeWithTag("give").performScrollTo().performClick()
         compose.onNodeWithText("Sacrifice 2 hours?").assertExists()
         confirm()
 
         assertEquals(0, ledger().balance(Instant.now()))
-        compose.onNodeWithText("60 minutes are kept for you.", substring = true).assertExists()
+        compose.onNodeWithTag("left").assertTextContains("h", substring = true)
+        compose.onNodeWithTag("ends").assertTextContains("left, until", substring = true)
+        compose.onNodeWithText("Your 60 minutes are kept for afterwards.").assertExists()
         compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
         compose.onNodeWithTag("use").assertIsNotEnabled()
         open(Tab.HOME)
         balanceIs(0)
         compose.onNodeWithTag("sacrificed").assertExists()
         assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
+    }
+
+    @Test
+    fun theDialStopsAtTheShortestAndTheLongestLength() {
+        canBlock()
+        toSacrifice()
+        repeat(2) { compose.onNodeWithTag("less").performScrollTo().performClick() }
+        compose.onNodeWithTag("length").assertTextEquals("15 minutes")
+        compose.onNodeWithTag("less").assertIsNotEnabled()
+
+        repeat(SACRIFICES.lastIndex) { compose.onNodeWithTag("more").performScrollTo().performClick() }
+        compose.onNodeWithTag("length").assertTextEquals("7 days")
+        compose.onNodeWithTag("more").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theTimeLeftOfASacrificeIsSaidInTheLargestUnits() {
+        toSacrifice()
+        val left = mapOf(
+            Duration.ofDays(7) to "7 d 0 h",
+            Duration.ofDays(1) to "1 d 0 h",
+            Duration.ofMinutes(84) to "1 h 24 min",
+            Duration.ofMinutes(24) to "24 min",
+        )
+        for ((length, words) in left) {
+            change {
+                val now = Instant.now()
+                // Half a minute into its first minute, which counts whole.
+                it.copy(sacrifice = Sacrifice(now, now.plus(length).minusSeconds(30)))
+            }
+            compose.mainClock.advanceTimeBy(1500)
+            compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("sacrifice"))
+            compose.onNodeWithTag("left").assertTextEquals(words)
+        }
     }
 }
