@@ -9,5 +9,5 @@ mise exec -- ./gradlew -q testDebugUnitTest
 exec 3>&1
 TIMEFORMAT=%1R
 # --rerun: Gradle would otherwise not run again what it ran before.
-took=$({ time mise exec -- ./gradlew -q testDebugUnitTest --rerun >&3 2>&3; } 2>&1)
+took=$({ time mise exec -- ./gradlew -q testDebugUnitTest --rerun >&3 2>&3; } 2>&1) || exit 1
 printf '{"name": "unit tests", "value": %s, "unit": "s", "better": "lower", "noise": 3, "group": "Tests"}\n' "$took"
