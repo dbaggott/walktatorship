@@ -1,0 +1,3 @@
+Your compulsory rest and "Blocked" stamp are now combined with the new virtue laurel: Home shows both, and the automatic checks pass, though it still hasn't been tried on a real phone. I assumed you can still donate a ration during a rest, as during a pledge, since it gives no screen time.
+
+The picture `home-blocked-with-laurel.png` in `.git/show` (made-up data) shows the combined Home; with a three-digit balance the stamp crosses a corner of the last digit, but the number still reads.

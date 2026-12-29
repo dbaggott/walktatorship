@@ -12,6 +12,6 @@
 {"of": "request", "name": "ai", "sum": 59.3133, "n": 12}
 {"of": "request", "name": "programs", "sum": 67.9532, "n": 12}
 {"of": "request", "name": "check", "sum": 7.0734, "n": 12}
-{"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 10.6, "n": 2}
-{"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 0.6715, "n": 2}
+{"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 14.45, "n": 3}
+{"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 1.2495, "n": 3}
 {"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 4.4, "n": 6}
