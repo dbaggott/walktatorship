@@ -1,2 +1,0 @@
-- Compulsory rest: switch it on under Public health in Settings, and after 30 minutes on apps without a break (or the time you set) you get a 30 second warning, 3 minutes to finish up, and a 5 minute rest.
-- While apps are blocked and you have minutes, Home now shows them under a "Blocked" stamp with when apps open again. None of them are used or run out meanwhile, also at a pledge's limit for an hour.

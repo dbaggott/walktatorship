@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.22.0 — 2026-12-29
+
+- Compulsory rest: switch it on under Public health in Settings, and after 30 minutes on apps without a break (or the time you set) you get a 30 second warning, 3 minutes to finish up, and a 5 minute rest.
+- While apps are blocked and you have minutes, Home now shows them under a "Blocked" stamp with when apps open again. None of them are used or run out meanwhile, also at a pledge's limit for an hour.
+
 ## 1.21.0 — 2026-12-29
 
 - Virtue: a laurel now grows around your rank's pin on Home. Donated rations, days with all three goals met and kept pledges of up to 24 hours earn it, and Ranks says how much you have. All eight pins are redrawn.
