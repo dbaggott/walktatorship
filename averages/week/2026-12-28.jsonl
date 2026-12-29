@@ -16,4 +16,4 @@
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 1.9786, "n": 6}
 {"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 16.2167, "n": 17}
 {"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 1223.06, "n": 47}
-{"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 39.4834, "n": 33}
+{"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 40.1001, "n": 34}
