@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.FreeChoices
@@ -43,7 +44,7 @@ import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
 import app.dnbg.walktatorship.counting.mayAddFreeApps
 import java.time.Instant
 
-/** How times are written, light or dark, the apps that use no minutes, and the app's version. */
+/** How times are written, light or dark, the apps that use no minutes, privacy, and the app's version. */
 @Composable
 fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
     val context = LocalContext.current
@@ -131,6 +132,7 @@ fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
                 }
             }
         }
+        item { Privacy() }
         item { Version() }
     }
 
@@ -164,6 +166,39 @@ fun Settings(store: LedgerStore, balance: Int, sacrificedUntil: Instant?) {
             change { it.remove(app.id) }
             removing = null
         }
+    }
+}
+
+/** The button for the paper that says how the Walktatorship treats privacy. */
+@Composable
+private fun Privacy() {
+    var reading by rememberSaveable { mutableStateOf(false) }
+    SecondButton(stringResource(R.string.privacy), Modifier.fillMaxWidth().padding(top = 24.dp).testTag("privacy")) {
+        reading = true
+    }
+    if (reading) PrivacyPaper { reading = false }
+}
+
+/** How the Walktatorship treats privacy. */
+@Composable
+private fun PrivacyPaper(close: () -> Unit) {
+    PaperDialog(
+        stringResource(R.string.privacy),
+        close,
+        buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
+    ) {
+        Text(stringResource(R.string.privacy_vigilant))
+        Text(stringResource(R.string.privacy_recorded))
+        Text(stringResource(R.string.privacy_network))
+        Text(stringResource(R.string.privacy_health))
+        // The punchline, apart from the rest.
+        DoubleRule(Modifier.padding(top = 12.dp))
+        Text(
+            stringResource(R.string.privacy_secret),
+            Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            fontStyle = FontStyle.Italic,
+        )
     }
 }
 

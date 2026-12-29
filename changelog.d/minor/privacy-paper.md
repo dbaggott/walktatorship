@@ -1,0 +1,1 @@
+- Settings has a Privacy button, which opens a paper on how the Walktatorship treats privacy.

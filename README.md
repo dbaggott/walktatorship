@@ -61,6 +61,10 @@ A day of a challenge is 24 hours from when it was started. Only walks that start
 
 At the bottom of the Rations tab, screen time can be given up for the good of the common wealth, for 15 minutes to 7 days. Until then it is as with no minutes: the apps that use them are blocked, rations can't be used and no app can be added to App Exemptions. The minutes there are stay: none are used, and they run out that much later, also those earned by walking meanwhile. A sacrifice can't be ended early, and is only taken while apps can be blocked.
 
+## Privacy
+
+What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. Settings has a paper on privacy.
+
 ## Installing it
 
 [Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:
