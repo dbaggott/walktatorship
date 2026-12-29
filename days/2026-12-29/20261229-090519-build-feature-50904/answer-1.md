@@ -1,0 +1,3 @@
+Home now has a much bigger badge with faint outlines for the leaves still to earn, your rank and "minutes remaining" beside it and the timeline below; the first leaves come at 1 virtue, and a short pledge says what virtue it gives before you make it. I put the "Blocked" stamp over the faded timeline just under the minutes, so the words stay readable; with very large text, parts move below one another instead of squeezing.
+
+I checked this on a simulated 360 dp phone rather than a real one, and the pictures in `.git/show` (`home-badge.png`, `pledge-card-virtue.png`) use made-up data.
