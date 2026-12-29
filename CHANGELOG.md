@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.20.0 — 2026-12-29
+
+- Every walk is now kept for good, and Reports and Home show it on the day and at the time it was where you walked it, also after travel. The steps of each day are saved too, for later reports.
+
 ## 1.19.0 — 2026-12-29
 
 - Meeting and work chat apps, such as Zoom, Google Meet, Slack and Teams, and WhatsApp now use no minutes. You can take any of them off under App Exemptions, and one you had already taken off stays off.
