@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
 import app.dnbg.walktatorship.counting.isGoingOn
+import app.dnbg.walktatorship.counting.noteGoals
 import app.dnbg.walktatorship.counting.settle
 import java.time.Instant
 import java.time.ZoneId
@@ -123,7 +124,9 @@ class WalkService : Service(), SensorEventListener {
         // First, so that no walk pays for screen time from before it.
         countScreenTime(this, now)
         LedgerStore(this).update { ledger ->
-            steps.stretches().fold(ledger.forgetDeleted(now)) { counted, stretch -> counted.count(stretch) }.settle(now)
+            steps.stretches().fold(ledger.forgetDeleted(now)) { counted, stretch -> counted.count(stretch) }
+                .noteGoals(ledger, zone)
+                .settle(now)
         }
         showState()
     }

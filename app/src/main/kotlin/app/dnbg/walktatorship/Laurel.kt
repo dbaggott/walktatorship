@@ -1,0 +1,126 @@
+package app.dnbg.walktatorship
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import app.dnbg.walktatorship.counting.LAUREL_STEPS
+
+// The laurel of virtue around the pin of the rank held. It is drawn in the units
+// of the pins, which are 48 wide, from the middle of the pin.
+
+private const val PIN_UNITS = 48f
+private const val WIDE = 74f
+private const val HIGH = 68f
+
+/** The leaves of the left side, from the bottom up: from the stalk to the tip. The right side mirrors them. */
+private val LEAVES = listOf(
+    Offset(-0.4f, 29f) to Offset(-18f, 31.2f),
+    Offset(-12.6f, 26.2f) to Offset(-29.8f, 20f),
+    Offset(-22f, 18.4f) to Offset(-35.8f, 6f),
+    Offset(-27.8f, 7.2f) to Offset(-35.3f, -9.2f),
+    Offset(-28.4f, -5.6f) to Offset(-27.8f, -23f),
+    Offset(-23.6f, -16.6f) to Offset(-15.2f, -32.4f),
+)
+
+/** The colors of the leaves, and of their edges while green and once brass. */
+private class Leafage(val green: Color, val edge: Color, val brassEdge: Color)
+
+private val GOLD = Color(0xFFF0C94F)
+private val BRASS = Color(0xFFEFC958)
+private val BRASS_VEIN = Color(0xFF8D6D25)
+
+private val BY_DAY = Leafage(Color(0xFF33704A), Color(0xFF17402A), Color(0xFF23563A))
+private val BY_NIGHT = Leafage(Color(0xFF326F49), Color(0xFF9DC7A4), Color(0xFF4F9A6B))
+
+/** How wide the room of a laurel is around a pin of [pin]. */
+fun laurelWidth(pin: Dp): Dp = pin * (WIDE / PIN_UNITS)
+
+/**
+ * The pin of [rank] with a laurel that has grown [step] of its steps. It takes
+ * the room of the full one, so that nothing moves as it grows.
+ */
+@Composable
+fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
+    val said = if (step == 0) {
+        stringResource(R.string.laurel_none)
+    } else {
+        stringResource(R.string.laurel_grown, step, LAUREL_STEPS)
+    }
+    val colors = if (isSystemInDarkTheme()) BY_NIGHT else BY_DAY
+    Box(
+        modifier.size(laurelWidth(pin), pin * (HIGH / PIN_UNITS)).testTag("laurel")
+            .semantics { contentDescription = said },
+        Alignment.Center,
+    ) {
+        Canvas(Modifier.matchParentSize()) { laurel(step, colors) }
+        Pin(rank, Modifier.size(pin))
+    }
+}
+
+/** A pair of leaves grows with each of the first steps, then gets its veins, and then turns brass. */
+private fun DrawScope.laurel(step: Int, colors: Leafage) {
+    val unit = size.width / WIDE
+    val middle = center
+    scale(unit, unit, middle) {
+        LEAVES.take(step).forEachIndexed { pair, (stalk, tip) ->
+            val veined = step > LEAVES.size + pair
+            val brass = step > 2 * LEAVES.size + pair
+            for (side in listOf(1f, -1f)) {
+                leaf(
+                    middle + Offset(stalk.x * side, stalk.y),
+                    middle + Offset(tip.x * side, tip.y),
+                    fill = if (brass) BRASS else colors.green,
+                    edge = if (brass) colors.brassEdge else colors.edge,
+                    border = if (brass) 1.7f else 0.7f,
+                    vein = when {
+                        brass -> BRASS_VEIN
+                        veined -> GOLD
+                        else -> null
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color, edge: Color, border: Float, vein: Color?) {
+    val along = tip - stalk
+    val across = Offset(-along.y, along.x) / along.getDistance()
+    // How far out the curves are pulled. A leaf is three quarters of this to each side.
+    val bulge = across * 4.9f
+    val first = stalk + along * 0.22f
+    val second = tip - along * 0.28f
+    val outline = Path().apply {
+        moveTo(stalk.x, stalk.y)
+        (first + bulge).let { a -> (second + bulge).let { b -> cubicTo(a.x, a.y, b.x, b.y, tip.x, tip.y) } }
+        (second - bulge).let { a -> (first - bulge).let { b -> cubicTo(a.x, a.y, b.x, b.y, stalk.x, stalk.y) } }
+        close()
+    }
+    drawPath(outline, fill)
+    drawPath(outline, edge, style = Stroke(border, join = StrokeJoin.Round))
+    if (vein == null) return
+    drawLine(vein, stalk + along * 0.08f, stalk + along * 0.9f, 1.1f, StrokeCap.Round)
+    for (part in listOf(0.3f, 0.54f)) {
+        val from = stalk + along * part
+        for (side in listOf(1f, -1f)) {
+            drawLine(vein, from, from + along * 0.15f + across * (2.3f * side), 0.8f, StrokeCap.Round)
+        }
+    }
+}

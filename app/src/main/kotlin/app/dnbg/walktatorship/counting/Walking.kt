@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-// Today's walking beside that of past days. It earns nothing and changes nothing.
+// Today's walking beside that of past days. It changes nothing, and a day with all goals met earns virtue.
 
 /** A goal is worked out from the walking days among this many before today. */
 const val GOAL_DAYS = 28L
@@ -42,8 +42,10 @@ data class Walking(val minutes: Meter, val steps: Meter, val longest: Meter) {
  * A walk belongs to the calendar day it started on, where it was walked. Days
  * without one are left out.
  */
-fun Ledger.walking(now: Instant, zone: ZoneId): Walking {
-    val today = now.atZone(zone).toLocalDate()
+fun Ledger.walking(now: Instant, zone: ZoneId): Walking = walkingOn(now.atZone(zone).toLocalDate(), zone)
+
+/** The walking of the day [today], beside that of the days before it. */
+fun Ledger.walkingOn(today: LocalDate, zone: ZoneId): Walking {
     val days = shownWalks.filter { it.source == Source.WALK }
         .groupBy { it.date(zone) }
     val todays = days[today].orEmpty()

@@ -207,7 +207,7 @@ private fun Blocked(
                         Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
                         MainButton(stringResource(R.string.go_home), button, act = goHome)
                         if (ledger.stamps.isNotEmpty() && shut == null && ledger.resting(at) == null) {
-                            SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
+                            SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, act = useStamp)
                             Text(
                                 pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),
                                 button,

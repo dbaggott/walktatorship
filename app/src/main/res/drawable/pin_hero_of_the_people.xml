@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A star on red, in a burst of brass. -->
+<!-- Gold with a beaded rim, and a star on red. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
@@ -7,23 +7,30 @@
     android:viewportHeight="48">
     <path
         android:strokeColor="#8A6A22"
-        android:strokeWidth="1"
+        android:strokeWidth="1.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#D9B45B"
-        android:pathData="M24.00,0.50L27.32,7.33L32.99,2.29L33.44,9.87L40.62,7.38L38.13,14.56L45.71,15.01L40.67,20.68L47.50,24.00L40.67,27.32L45.71,32.99L38.13,33.44L40.62,40.62L33.44,38.13L32.99,45.71L27.32,40.67L24.00,47.50L20.68,40.67L15.01,45.71L14.56,38.13L7.38,40.62L9.87,33.44L2.29,32.99L7.33,27.32L0.50,24.00L7.33,20.68L2.29,15.01L9.87,14.56L7.38,7.38L14.56,9.87L15.01,2.29L20.68,7.33z" />
+        android:fillColor="#EFC958"
+        android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#FFF3C4"
+        android:pathData="M22.95,4.30a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM29.04,5.26a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM34.53,8.06a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM38.89,12.42a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM41.69,17.91a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM42.65,24.00a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM41.69,30.09a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM38.89,35.58a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM34.53,39.94a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM29.04,42.74a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM22.95,43.70a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM16.86,42.74a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM11.37,39.94a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM7.01,35.58a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM4.21,30.09a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM3.25,24.00a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM4.21,17.91a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM7.01,12.42a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM11.37,8.06a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM16.86,5.26a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0z" />
     <path
         android:strokeColor="#8A6A22"
         android:strokeWidth="1"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#A8271C"
-        android:pathData="M9.00,24.00a15,15 0,1 0,30 0a15,15 0,1 0,-30 0z" />
+        android:pathData="M7.00,24.00a17,17 0,1 0,34 0a17,17 0,1 0,-34 0z" />
     <path
         android:strokeColor="#8A6A22"
         android:strokeWidth="0.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#F7EFD6"
-        android:pathData="M24.00,12.30L26.94,20.75L35.89,20.94L28.76,26.35L31.35,34.91L24.00,29.80L16.65,34.91L19.24,26.35L12.11,20.94L21.06,20.75z" />
+        android:pathData="M24.00,9.00L27.82,19.54L39.03,19.92L30.18,26.81L33.29,37.58L24.00,31.30L14.71,37.58L17.82,26.81L8.97,19.92L20.18,19.54z" />
 </vector>

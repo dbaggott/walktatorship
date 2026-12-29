@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.21.0 — 2026-12-29
+
+- Virtue: a laurel now grows around your rank's pin on Home. Donated rations, days with all three goals met and kept pledges of up to 24 hours earn it, and Ranks says how much you have. All eight pins are redrawn.
+
 ## 1.20.0 — 2026-12-29
 
 - Every walk is now kept for good, and Reports and Home show it on the day and at the time it was where you walked it, also after travel. The steps of each day are saved too, for later reports.

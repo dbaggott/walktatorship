@@ -55,8 +55,9 @@ data class Walk(
  * not granted. [sacrifice] is the latest time in which all screen time was given
  * up, and [pledge] the latest one made. [holds] are the times apps were blocked
  * for another reason than running out. With [restOn], a rest comes after
- * [restAfter] minutes on apps, and [rest] is the latest one. [lastId] is the
- * highest number a walk has had, so that none is used again once its walk is gone.
+ * [restAfter] minutes on apps, and [rest] is the latest one. [virtue] is what has
+ * been given up for good. [lastId] is the highest number a walk has had, so that
+ * none is used again once its walk is gone.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -71,6 +72,7 @@ data class Ledger(
     val restAfter: Int = 30,
     val rest: Rest? = null,
     val lastId: Long = 0,
+    val virtue: Virtue = Virtue(),
 ) {
     /** The minutes there are, also while apps are blocked. See [usable]. */
     fun balance(now: Instant): Int = walks.sumOf { it.left(now) }

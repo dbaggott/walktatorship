@@ -2,6 +2,7 @@ package app.dnbg.walktatorship.counting
 
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 // Screen time pledged: so many minutes of every hour stay free. Like the rest of
 // the counting, nothing here knows about Android, and the time is always passed in.
@@ -15,7 +16,7 @@ private val DAY: Duration = Duration.ofDays(1)
  * in the whole hours counted [from] when it was made, [until] it ends. Of the
  * [hour] that was used in last, counted from 0, so many minutes are [used].
  * [broken] once blocking or counting was switched off, after which it gives no
- * rations. [settled] once it has ended and given what it gives.
+ * rations and no virtue. [settled] once it has ended and given what it gives.
  */
 data class Pledge(
     val from: Instant,
@@ -31,6 +32,9 @@ data class Pledge(
 
     /** How many minutes may be used in each hour. */
     val limit: Int get() = HOUR_MINUTES - free
+
+    /** The virtue it earns at its end, unless it is [broken] or the week has had its most. */
+    val virtue: Int get() = pledgeVirtue(free, Duration.between(from, until))
 
     /** The rations it gives at its end, unless it is [broken]. */
     val rations: Int get() = pledgeRations(free, Duration.between(from, until))
@@ -108,9 +112,13 @@ fun Ledger.breakPledge(now: Instant): Ledger {
     return copy(pledge = going.copy(broken = true))
 }
 
-/** Gives the rations of a pledge that has ended, once. */
-fun Ledger.settlePledge(now: Instant): Ledger {
+/** Gives the rations and the virtue of a pledge that has ended, once. */
+fun Ledger.settlePledge(now: Instant, zone: ZoneId = ZoneId.systemDefault()): Ledger {
     val ended = pledge?.takeIf { now >= it.until && !it.settled } ?: return this
     val given = if (ended.broken) 0 else ended.rations
-    return copy(pledge = ended.copy(settled = true), stamps = stamps + List(given) { Stamp.CHALLENGE })
+    return copy(
+        pledge = ended.copy(settled = true),
+        stamps = stamps + List(given) { Stamp.CHALLENGE },
+        virtue = if (ended.broken) virtue else virtue.keptPledge(ended.virtue, ended.until, zone),
+    )
 }

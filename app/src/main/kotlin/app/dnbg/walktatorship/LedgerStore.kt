@@ -12,6 +12,7 @@ import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stamp
+import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.walksToMove
 import app.dnbg.walktatorship.counting.withoutOld
@@ -19,6 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 
 /** Keeps the ledger on the phone, and moves its old walks to the [Archive]. */
 class LedgerStore(context: Context) {
@@ -92,6 +94,17 @@ class LedgerStore(context: Context) {
                 ?.let { stamps -> List(stamps.length()) { Stamp.valueOf(stamps.getString(it)) } }
                 ?: List(json.optInt("coupons")) { Stamp.PERMIT },
             denied = if (json.has("denied")) json.getInt("denied") else null,
+            virtue = json.optJSONObject("virtue")?.run {
+                val days = getJSONArray("recentDays")
+                Virtue(
+                    getInt("donated"),
+                    getInt("daysMet"),
+                    List(days.length()) { LocalDate.parse(days.getString(it)) }.toSet(),
+                    getInt("fromPledges"),
+                    if (has("pledgeWeek")) LocalDate.parse(getString("pledgeWeek")) else null,
+                    getInt("inPledgeWeek"),
+                )
+            } ?: Virtue(),
             pledge = json.optJSONObject("pledge")?.run {
                 Pledge(
                     Instant.ofEpochMilli(getLong("from")),
@@ -192,6 +205,18 @@ class LedgerStore(context: Context) {
                     .put("used", it.used)
                     .put("broken", it.broken)
                     .put("settled", it.settled),
+            )
+        }
+        ledger.virtue.let {
+            json.put(
+                "virtue",
+                JSONObject()
+                    .put("donated", it.donated)
+                    .put("daysMet", it.daysMet)
+                    .put("recentDays", JSONArray(it.recentDays.map(LocalDate::toString)))
+                    .put("fromPledges", it.fromPledges)
+                    .putOpt("pledgeWeek", it.pledgeWeek?.toString())
+                    .put("inPledgeWeek", it.inPledgeWeek),
             )
         }
         // Written before returning, so that closing the app right after loses nothing.

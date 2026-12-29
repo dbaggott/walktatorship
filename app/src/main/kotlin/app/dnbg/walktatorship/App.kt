@@ -54,6 +54,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.dnbg.walktatorship.counting.Challenge
+import app.dnbg.walktatorship.counting.DONATION_VIRTUE
+import app.dnbg.walktatorship.counting.donateStamp
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.allWalks
@@ -116,6 +118,8 @@ fun App(
     var tab by rememberSaveable { mutableStateOf(if (notified) Tab.HOME else lastTab(context)) }
     var applying by rememberSaveable { mutableStateOf<Int?>(null) }
     var usingStamp by rememberSaveable { mutableStateOf(false) }
+    var donating by rememberSaveable { mutableStateOf(false) }
+    var donated by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     var starting by rememberSaveable { mutableStateOf<Challenge?>(null) }
     var givingUp by rememberSaveable { mutableStateOf(false) }
@@ -191,6 +195,8 @@ fun App(
             torn = null
             applying = null
             usingStamp = false
+            donating = false
+            donated = false
             deleting = null
             starting = null
             givingUp = false
@@ -214,6 +220,7 @@ fun App(
         deleting = null
         applying = null
         usingStamp = false
+        donating = false
         starting = null
         givingUp = false
         pledging = null
@@ -239,6 +246,15 @@ fun App(
         change { old, now -> old.useStamp(now) }
         play(context, Sound.TEAR)
         if (moves) torn = Torn(stamp, place)
+    }
+
+    fun donate() {
+        val place = ledger.stamps.lastIndex
+        val stamp = ledger.stamps.lastOrNull() ?: return
+        change { old, _ -> old.donateStamp() }
+        play(context, Sound.TEAR)
+        if (moves) torn = Torn(stamp, place)
+        donated = true
     }
 
     fun attest(permit: Int) {
@@ -301,13 +317,14 @@ fun App(
                             },
                         )
 
-                        Tab.PERMITS -> AllPermits(ledger, ranks)
+                        Tab.PERMITS -> AllPermits(ledger, now, ranks)
                         Tab.STAMPS -> StampsScreen(
                             ledger,
                             now,
                             torn,
                             tornOff = { torn = null },
                             useStamp = { usingStamp = true },
+                            donate = { donating = true },
                             start = { starting = it },
                             giveUp = { givingUp = true },
                             enforced = enforced,
@@ -342,6 +359,17 @@ fun App(
             act = ::useStamp,
         )
     }
+    if (donating && ledger.stamps.isNotEmpty()) {
+        AskDialog(
+            title = stringResource(R.string.donate_title),
+            text = stringResource(R.string.donate_text, DONATION_VIRTUE),
+            confirm = stringResource(R.string.donate),
+            close = { donating = false },
+            destructive = true,
+            act = ::donate,
+        )
+    }
+    if (donated) DonationReceipt { donated = false }
     deleting?.let { id -> ledger.allWalks(older.orEmpty()).find { it.id == id } }?.let { walk ->
         DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
             store.deleteWalk(walk.id)?.let { left ->
