@@ -204,6 +204,33 @@ class MainActivityTest {
     }
 
     @Test
+    fun homeSaysThatThereIsNoGoalYet() {
+        walk(10, daysAgo = 1)
+        scrollTo("walking")
+
+        compose.onNodeWithText("1 of 7 days on record. Your goal will be set in due course.").assertExists()
+        compose.onNodeWithContentDescription("Minutes walked: 0. No goal yet, 1 of 7 days on record.").assertExists()
+        compose.onNodeWithText("EXEMPLARY").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeSetsTodaysWalkingBesideItsGoals() {
+        for (day in 1L..7) walk(20, daysAgo = day)
+        scrollTo("walking")
+        compose.onNodeWithContentDescription("Longest walk: 0. Goal 20–22, not met.").assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
+
+        change {
+            val last = Instant.now().truncatedTo(ChronoUnit.MINUTES)
+            it.count(Stretch(last, last, 30))
+        }
+        scrollTo("walking")
+
+        compose.onNodeWithContentDescription("Minutes walked: 30. Goal 20–22, met and passed.").assertExists()
+        compose.onNodeWithText("Beyond the goal. This has been noted in your file.").assertExists()
+    }
+
+    @Test
     fun aStampCanBeUsedOnceAsked() {
         open(Tab.STAMPS)
         compose.onNodeWithTag("use").performClick()

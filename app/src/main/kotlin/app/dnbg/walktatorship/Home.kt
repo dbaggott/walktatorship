@@ -26,10 +26,12 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.sacrificing
+import app.dnbg.walktatorship.counting.walking
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** The minutes there are, when they run out, and the application for the next rank. */
+/** The minutes there are, when they run out, today's walking, and the application for the next rank. */
 @Composable
 fun Home(
     ledger: Ledger,
@@ -79,6 +81,11 @@ fun Home(
         }
         ledger.attempts.lastOrNull()?.takeIf { it.result != null && !it.seen }?.let { attempt ->
             item { Box(card) { OutcomeCard(attempt, seen) } }
+        }
+        item {
+            val zone = ZoneId.systemDefault()
+            val today = now.atZone(zone).toLocalDate()
+            WalkingCard(remember(ledger, today, zone) { ledger.walking(now, zone) }, card)
         }
         item { NextUp(ledger, now, verdict, moves, apply, start, application) }
     }

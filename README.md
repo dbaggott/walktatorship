@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, the timeline and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -17,6 +17,10 @@ Minutes go down by themselves while the phone is used, those that run out soones
 Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
 To see which app is on the screen, the app needs Android's usage access. It reads what Android has noted, so use counts also while the app is closed. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
+
+## Today's walking
+
+Home has three meters for the calendar day: minutes walked, steps on walks, and the longest walk. A walk belongs to the day it started, and deleted ones don't count. Each meter has its own goal, from the days with a walk among the 28 before today: it starts at the middle one (the median) and ends where the best quarter begins (the 75th percentile), and is at least a tenth of its start wide. With fewer than 7 such days, the latest 7 of the last 90 count, and with fewer than 7 in those there is no goal yet. A day with a walk whose steps weren't kept is left out for the steps. The goals earn nothing.
 
 ## Ranks
 
