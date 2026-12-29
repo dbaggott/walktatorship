@@ -1,0 +1,3 @@
+Home now has a "Today's walking" card between your allowance and the rank application or challenges, with the three meters, their goals and past days, and the "Exemplary" stamp when all three are met. The three pictures, made with sample data, show a part-way day, all goals met in the dark theme, and your first days before there's a goal.
+
+I assumed that when your past days are nearly identical, the goal itself should stretch by at least a tenth (30 every day gives "Goal 30–33"), and that a meter still waiting for its goal should say "3 of 7 days" beside its number.
