@@ -72,12 +72,7 @@ class StepStore(context: Context) {
     fun days(): Map<LocalDate, Int> = archive.days() + load().byDay
 
     /** Calls [changed] whenever the steps are saved, until the returned function is called. */
-    fun watch(changed: () -> Unit): () -> Unit {
-        // Android holds listeners weakly; the returned function keeps this one.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changed() }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
+    fun watch(changed: () -> Unit): () -> Unit = preferences.watch(changed)
 
     private companion object {
         const val KEY = "steps"
