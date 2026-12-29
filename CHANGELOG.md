@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.23.1 — 2026-12-29
+
+- The Commonwealth, on the Rations tab, now says what a pledge does, counts the minutes "without apps" rather than "free", and is above Challenges.
+
 ## 1.23.0 — 2026-12-29
 
 - The badge on Home is bigger, with your rank and the minutes remaining beside it and the timeline below. The "Screen time allowance" title is gone.

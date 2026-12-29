@@ -135,6 +135,8 @@ fun StampsScreen(
                 )
             }
         }
+        item { Heading(stringResource(R.string.common_wealth)) }
+        item { PledgeCard(ledger, now, enforced, pledge) }
         item { Heading(stringResource(R.string.challenges)) }
         if (!ledger.challengesAreOpen) {
             item {
@@ -149,8 +151,6 @@ fun StampsScreen(
                 ChallengeCard(ledger, challenge, now, { start(challenge) }, giveUp)
             }
         }
-        item { Heading(stringResource(R.string.common_wealth), top = 12.dp) }
-        item { PledgeCard(ledger, now, enforced, pledge) }
     }
 }
 
