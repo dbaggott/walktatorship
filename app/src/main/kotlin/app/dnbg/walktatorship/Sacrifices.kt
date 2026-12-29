@@ -40,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Ledger
@@ -164,6 +165,9 @@ private fun Dial(chosen: Int, ends: String, latest: String, less: () -> Unit, mo
         val endsBelow = widest(latest.split(' '), typed) > between ||
             measurer.measure(latest, typed, constraints = Constraints(maxWidth = between)).lineCount > 2
 
+        // Shrunk as it is drawn: with large text, a small sp is enlarged more than a large one.
+        fun shrunk(size: TextUnit) = with(density) { (size.toPx() * scale).toSp() }
+
         @Composable
         fun Ends() = Text(ends, Modifier.fillMaxWidth().testTag("ends"), style = typed, textAlign = TextAlign.Center)
 
@@ -177,7 +181,7 @@ private fun Dial(chosen: Int, ends: String, latest: String, less: () -> Unit, mo
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
                         softWrap = false,
-                        style = large.copy(fontSize = large.fontSize * scale, lineHeight = large.lineHeight * scale),
+                        style = large.copy(fontSize = shrunk(large.fontSize), lineHeight = shrunk(large.lineHeight)),
                     )
                     if (!endsBelow) Ends()
                 }
