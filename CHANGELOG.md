@@ -5,6 +5,11 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.12.0 — 2026-12-29
+
+- Settings has a Privacy button, which opens a paper on how the Walktatorship treats privacy.
+- Setting up a new phone no longer copies your walks, minutes or settings to it.
+
 ## 1.11.0 — 2026-12-29
 
 - Home shows today's walking: minutes walked, steps on walks and longest walk, each with a goal worked out from your own past days.

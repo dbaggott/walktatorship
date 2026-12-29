@@ -577,6 +577,20 @@ class MainActivityTest {
     }
 
     @Test
+    fun theSettingsHaveAPaperOnPrivacy() {
+        open(Tab.SETTINGS)
+        scrollSettingsTo(hasTestTag("privacy"))
+        compose.onNodeWithTag("privacy").performClick()
+        compose.onNodeWithText(text(R.string.privacy_secret)).assertExists()
+
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText(text(R.string.privacy_secret)).assertExists()
+
+        tap(R.string.understood)
+        compose.onNodeWithText(text(R.string.privacy_secret)).assertDoesNotExist()
+    }
+
+    @Test
     fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
         install("some.game")
         // The minutes to start with are not more than an hour.
