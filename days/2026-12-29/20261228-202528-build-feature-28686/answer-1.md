@@ -1,0 +1,3 @@
+Tapping your badge and rank on Home now opens Ranks with your rank at the top, so the "Ranks" heading is scrolled out of view (except for Subject), and the last ranks sit a bit lower because the list ends there. Home matches your picture, "Distinguished Strider" fits on one line at normal text size (very large text puts it on two, with the "›" still beside it), and Back returns to Home.
+
+I checked this with automated tests and simulated screens, not on a real phone or with a real screen reader; the pictures in `.git/show` show the longest name on Home and where the tap lands for a Model Citizen.
