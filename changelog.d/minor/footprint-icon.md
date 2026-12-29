@@ -1,0 +1,1 @@
+- The app has a new icon: a brass footprint with a star, on green sunrays.
