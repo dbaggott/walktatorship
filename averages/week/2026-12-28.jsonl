@@ -2,14 +2,14 @@
 {"of": "agent", "name": "cost", "agent": "build-feature", "sum": 37.2847, "n": 33}
 {"of": "agent", "name": "minutes", "agent": "review-changes", "sum": 85.3333, "n": 47}
 {"of": "agent", "name": "cost", "agent": "review-changes", "sum": 15.1055, "n": 47}
-{"of": "agent", "name": "minutes", "agent": "merge-pr", "sum": 8.0164, "n": 34}
-{"of": "request", "name": "minutes", "sum": 374.1998, "n": 33}
-{"of": "request", "name": "cost", "sum": 51.3339, "n": 33}
-{"of": "request", "name": "waited", "sum": 1181.1667, "n": 33}
-{"of": "request", "name": "first", "sum": 2400, "n": 33}
-{"of": "request", "name": "ai", "sum": 178.6984, "n": 33}
-{"of": "request", "name": "programs", "sum": 195.5015, "n": 33}
-{"of": "request", "name": "check", "sum": 16.0618, "n": 33}
+{"of": "agent", "name": "minutes", "agent": "merge-pr", "sum": 8.2831, "n": 35}
+{"of": "request", "name": "minutes", "sum": 384.4665, "n": 34}
+{"of": "request", "name": "cost", "sum": 52.0284, "n": 34}
+{"of": "request", "name": "waited", "sum": 1194.55, "n": 34}
+{"of": "request", "name": "first", "sum": 2500, "n": 34}
+{"of": "request", "name": "ai", "sum": 180.6234, "n": 34}
+{"of": "request", "name": "programs", "sum": 203.8432, "n": 34}
+{"of": "request", "name": "check", "sum": 18.0585, "n": 34}
 {"of": "agent", "name": "minutes", "agent": "fix-bug", "sum": 11.2667, "n": 2}
 {"of": "agent", "name": "cost", "agent": "fix-bug", "sum": 1.0948, "n": 2}
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 18.6834, "n": 6}
