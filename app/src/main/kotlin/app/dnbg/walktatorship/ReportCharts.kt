@@ -775,7 +775,8 @@ internal object RanksReport : Report("ranks", R.string.ranks, R.string.time_in_e
             record.outings.filter(::held),
             // Everyone starts in the first rank, so it is no promotion.
             listOfNotNull(tenure.rank.takeIf { it > 1 }),
-            record.older.filter { it.from >= from && (to == null || it.from < to) },
+            // The first rank also has the totals dated before it, as a week's can be by its Monday.
+            record.older.filter { (tenure.rank == 1 || it.from >= from) && (to == null || it.from < to) },
         )
     }
 }
