@@ -1,0 +1,3 @@
+On Home, the rank and minutes now sit further from the badge, with about the same space on both sides of its leaves. The badge stays the same size but moves very slightly toward the left edge of the box, so that "Distinguished Strider" and its arrow (now a touch closer together) still fit on one line. With four-digit minutes, the number may look a tiny bit smaller.
+
+I checked this on a simulated 360 dp phone, not a real one, and "Distinguished Strider" has very little room to spare. The before-and-after picture is `.git/show/home-badge-spacing-before-after.png`.
