@@ -4,10 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.TextAutoSize
@@ -20,14 +22,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
@@ -37,6 +46,18 @@ import app.dnbg.walktatorship.counting.walking
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+
+/** The pin on Home, how far its laurel reaches into the margin, and the room beside it. */
+private val HOME_PIN = 64.dp
+private val BLEED = 6.dp
+private val BESIDE_PIN = 2.dp
+
+/** The room before the arrow after the rank, and before the words after the minutes. */
+private val BEFORE_ARROW = 6.dp
+private val BEFORE_UNIT = 8.dp
+
+/** Where the minutes would have to be smaller than this beside their words, those go below. */
+private val SMALLEST_BESIDE = 32.dp
 
 /** The minutes there are, when they run out, today's walking, and the application for the next rank. */
 @Composable
@@ -77,12 +98,18 @@ fun Home(
             val today = now.atZone(zone).toLocalDate()
             // One form for both, so that all of it is in sight without scrolling.
             Form(card, spacing = 2.dp) {
-                Allowance(rank(ledger.permit), ledger.virtue.step, openRank)
                 val balance = ledger.balance(now)
                 // With no minutes, that is what blocks apps, and Home says so with its 0.
                 val shut = ledger.shut(now)?.takeIf { balance > 0 }
-                Stamped(ledger, shut, now) { faded ->
-                    Balance(balance, faded) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
+                Stamped(ledger, shut, now) { faded, stamp ->
+                    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                        Standing(rank(ledger.permit), ledger.virtue.step, openRank) { Balance(balance, faded) }
+                        Box {
+                            Box(faded) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
+                            // Over the faded timeline, below the minutes, so that those stay readable.
+                            Box(Modifier.align(Alignment.TopEnd)) { stamp() }
+                        }
+                    }
                 }
                 pledgeStands(ledger, now)?.let {
                     Text(it, Modifier.testTag("pledged"), style = MaterialTheme.typography.bodyMedium)
@@ -99,68 +126,129 @@ fun Home(
 }
 
 /**
- * The name of the form and of the rank held, and beside both the rank's pin in
- * its laurel. A tap on the pin or the rank leads to the ranks. The name is a
- * button, which takes touches on more than its height, as Compose gives anything
- * that can be tapped at least 48 dp of them. A screen reader has that one button,
- * and is told of the laurel apart from it.
+ * The pin of the rank held in its laurel, and beside it the rank's name over the
+ * [minutes]. Where text is so large that a word of the name wouldn't fit beside
+ * the pin, both go below it.
+ *
+ * A tap on the pin or the rank leads to the ranks. The name is a button, which
+ * takes touches on more than its height, as Compose gives anything that can be
+ * tapped at least 48 dp of them. A screen reader has that one button, and is told
+ * of the laurel apart from it.
  */
 @Composable
-private fun Allowance(rank: Rank, laurel: Int, open: () -> Unit) {
+private fun Standing(rank: Rank, laurel: Int, open: () -> Unit, minutes: @Composable () -> Unit) {
     val opens by rememberUpdatedState(open)
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LaurelPin(rank, laurel, 40.dp, Modifier.bleed(6.dp).pointerInput(Unit) { detectTapGestures { opens() } })
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
+    val title = stringResource(rank.title)
+    val name = MaterialTheme.typography.titleMedium
+    val arrow = name.copy(fontSize = 20.sp)
+    val measurer = rememberTextMeasurer()
+
+    @Composable
+    fun Pinned() =
+        LaurelPin(rank, laurel, HOME_PIN, Modifier.bleed(BLEED).pointerInput(Unit) { detectTapGestures { opens() } })
+
+    @Composable
+    fun Words(modifier: Modifier) = Column(modifier, Arrangement.spacedBy(2.dp)) {
+        Row(
+            Modifier.testTag("rank")
+                .clickable(onClickLabel = stringResource(R.string.open_ranks), role = Role.Button, onClick = open),
+            horizontalArrangement = Arrangement.spacedBy(BEFORE_ARROW),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Leaves the arrow its room, also where large text has the name on two lines.
+            Text(title, Modifier.weight(1f, fill = false), style = name)
+            // Only for the eye, as a screen reader is told that this is a button. As high as the name's line.
+            Text(
+                "›",
+                Modifier.clearAndSetSemantics {},
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = arrow,
+            )
+        }
+        minutes()
+    }
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val beside = constraints.maxWidth - with(LocalDensity.current) {
+            (laurelWidth(HOME_PIN) - BLEED + BESIDE_PIN + BEFORE_ARROW).roundToPx()
+        }
+        val widest = title.split(' ').maxOf { measurer.measure(it, name, softWrap = false).size.width }
+        if (widest + measurer.measure("›", arrow).size.width <= beside) {
             Row(
-                Modifier.testTag("rank")
-                    .clickable(onClickLabel = stringResource(R.string.open_ranks), role = Role.Button, onClick = open),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(BESIDE_PIN),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val name = MaterialTheme.typography.titleMedium
-                // Leaves the arrow its room, also where large text has the name on two lines.
-                Text(stringResource(rank.title), Modifier.weight(1f, fill = false), style = name)
-                // Only for the eye, as a screen reader is told that this is a button. As high as the name's line.
-                Text(
-                    "›",
-                    Modifier.clearAndSetSemantics {},
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = name.copy(fontSize = 20.sp),
-                )
+                Pinned()
+                Words(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pinned()
+                Words(Modifier.fillMaxWidth())
             }
         }
     }
 }
 
-/** Moves this [by] so much into the margin at its left, which leaves the name of the form its line. */
+/** Moves this [by] so much into the margin at its left, which leaves what is beside it more room. */
 private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
     val placed = measurable.measure(constraints)
     layout(placed.width - by.roundToPx(), placed.height) { placed.place(-by.roundToPx(), 0) }
 }
 
-/** The minutes, and beside them, on half of the form, when they run out. */
+/**
+ * The minutes, and to their right that they are minutes remaining, in two lines
+ * as wide as each other. Where large text would leave the number too small beside
+ * those, they go below it.
+ */
 @Composable
-private fun Balance(balance: Int, modifier: Modifier, chart: @Composable () -> Unit) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            val large = MaterialTheme.typography.displayLarge
-            Text(
-                "$balance",
-                Modifier.testTag("balance").closeUp(),
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                softWrap = false,
-                style = large,
-                // Thousands of minutes are still to fit beside the chart.
-                autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = large.fontSize),
-            )
-            Text(
-                pluralStringResource(R.plurals.minutes_unit, balance),
-                style = MaterialTheme.typography.titleMedium,
-            )
+private fun Balance(balance: Int, modifier: Modifier) {
+    val number = MaterialTheme.typography.displayLarge.copy(fontSize = 56.sp, lineHeight = 64.sp)
+    val unit = MaterialTheme.typography.titleMedium.copy(lineHeight = 1.15.em)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    fun widthOf(words: String, style: TextStyle) = measurer.measure(words, style, softWrap = false).size.width
+    // By "minutes" also for 1 minute, so that "remaining" doesn't change its size.
+    val across = widthOf(pluralStringResource(R.plurals.minutes_unit, 2), unit)
+    val remaining = stringResource(R.string.remaining)
+    val smaller = with(density) { (unit.fontSize.toPx() * across / widthOf(remaining, unit)).toSp() }
+    val said = pluralStringResource(R.plurals.minutes_remaining, balance, balance)
+
+    @Composable
+    fun Number(modifier: Modifier) = Text(
+        "$balance",
+        modifier.testTag("balance").semantics { contentDescription = said }.closeUp(),
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        softWrap = false,
+        style = number,
+        // However many minutes there are, they are all there to read.
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = number.fontSize),
+    )
+
+    // Said with the number, so only for the eye.
+    @Composable
+    fun Words(modifier: Modifier) = Column(modifier.testTag("unit").clearAndSetSemantics {}) {
+        Text(pluralStringResource(R.plurals.minutes_unit, balance), softWrap = false, style = unit)
+        Text(remaining, softWrap = false, style = unit.copy(fontSize = smaller))
+    }
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val left = constraints.maxWidth - across - with(density) { BEFORE_UNIT.roundToPx() }
+        val fitting = with(density) { number.fontSize.toPx() } *
+            minOf(1f, left.toFloat() / widthOf("$balance", number))
+        if (fitting >= with(density) { maxOf(SMALLEST_BESIDE.toPx(), unit.fontSize.toPx()) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BEFORE_UNIT)) {
+                Number(Modifier.weight(1f, fill = false).alignByBaseline())
+                // The lower line stands on the same line as the number.
+                Words(Modifier.alignBy(LastBaseline))
+            }
+        } else {
+            Column {
+                Number(Modifier)
+                Words(Modifier)
+            }
         }
-        Box(Modifier.weight(1f)) { chart() }
     }
 }
 

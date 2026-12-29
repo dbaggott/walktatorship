@@ -73,24 +73,34 @@ fun Reasons(ledger: Ledger, shut: Shut, now: Instant, textAlign: TextAlign? = nu
 }
 
 /**
- * [content], which with apps [shut] is faded under a rubber stamp that says so,
- * with when they open. A tap on it says why.
+ * [content], of which with apps [shut] what takes the modifier is faded, under
+ * the rubber stamp that says so, wherever [content] puts it. Below it is when
+ * apps open, and a tap says why, except on what in [content] takes taps itself.
  */
 @Composable
-fun Stamped(ledger: Ledger, shut: Shut?, now: Instant, content: @Composable (Modifier) -> Unit) {
+fun Stamped(
+    ledger: Ledger,
+    shut: Shut?,
+    now: Instant,
+    content: @Composable (faded: Modifier, stamp: @Composable () -> Unit) -> Unit,
+) {
     var asked by rememberSaveable { mutableStateOf(false) }
     // So that it doesn't come up by itself the next time apps are blocked.
     LaunchedEffect(shut == null) { if (shut == null) asked = false }
-    if (shut == null) return content(Modifier)
+    if (shut == null) return content(Modifier) {}
     val red = MaterialTheme.colorScheme.error
     val until = stringResource(R.string.blocked_until, endTime(LocalContext.current, shut.opens, now))
     val said = "${stringResource(R.string.blocked)} $until"
     val why = stringResource(R.string.why_blocked)
     Box(Modifier.fillMaxWidth()) {
+        // Under all of it, so that the pin and the rank still take their own taps,
+        // and a screen reader still finds the minutes.
+        Box(
+            Modifier.matchParentSize().testTag("blocked").semantics { contentDescription = said }
+                .clickable(onClickLabel = why, role = Role.Button) { asked = true },
+        )
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.CenterEnd) {
-                content(Modifier.alpha(0.4f))
-                // Over the timeline for the most part, so that the number stays readable.
+            content(Modifier.alpha(0.4f)) {
                 RubberStamp(
                     stringResource(R.string.blocked),
                     red,
@@ -107,11 +117,6 @@ fun Stamped(ledger: Ledger, shut: Shut?, now: Instant, content: @Composable (Mod
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        // Over all of it, so that a tap anywhere there asks, and a screen reader still finds the minutes.
-        Box(
-            Modifier.matchParentSize().testTag("blocked").semantics { contentDescription = said }
-                .clickable(onClickLabel = why, role = Role.Button) { asked = true },
-        )
     }
     if (asked) {
         PaperDialog(

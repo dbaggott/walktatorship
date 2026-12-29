@@ -811,7 +811,7 @@ class MainActivityTest {
         toPledge()
         compose.onNodeWithTag("free").assertTextEquals("20 min")
         compose.onNodeWithTag("length").assertTextEquals("24 hours")
-        compose.onNodeWithTag("gives").assertTextEquals(text(R.string.pledge_no_rations))
+        compose.onNodeWithTag("gives").assertTextEquals(compose.activity.getString(R.string.pledge_gives_virtue, 2))
         press("more length")
         compose.onNodeWithTag("length").assertTextEquals("2 days")
         compose.onNodeWithTag("length words").assertTextContains("until", substring = true)
@@ -845,6 +845,55 @@ class MainActivityTest {
         compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
         compose.onNodeWithTag("use").assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.no_stamps_in_pledge)).assertExists()
+    }
+
+    private fun said(id: Int, vararg of: Any) = compose.activity.getString(id, *of)
+
+    @Test
+    fun aShortPledgeSaysWhatVirtueItGives() {
+        canBlock()
+        toPledge()
+        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_virtue, 2))
+        press("less length", 7)
+        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_neither))
+    }
+
+    @Test
+    fun aShortPledgeSaysWhatTheWeekLeavesOfItsVirtue() {
+        canBlock()
+        // For both, as the chosen pledge may end in the next week.
+        val today = LocalDate.now()
+        fun given(amount: Int) = change {
+            val end = today.plusDays(1)
+            it.copy(virtue = Virtue(fromPledges = amount, pledgeWeek = weekOf(end), inPledgeWeek = amount))
+        }
+        given(1)
+        toPledge()
+        if (weekOf(today) != weekOf(today.plusDays(1))) return
+        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_rest, 1, 2))
+        given(2)
+        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_week_full, 2))
+        compose.onNodeWithTag("give").performScrollTo().performClick()
+        // On the card, and in the question before it is final.
+        compose.onAllNodesWithText(said(R.string.pledge_week_full, 2), substring = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun aShortPledgeThatWasBrokenSaysThatItGivesNoVirtue() {
+        change { it.makePledge(20, Duration.ofHours(24), Instant.now()) }
+        countScreenTime(compose.activity)
+        compose.mainClock.advanceTimeBy(1500)
+
+        toPledge()
+        compose.onNodeWithTag("standing words").assertTextContains(text(R.string.pledge_broken_virtue), substring = true)
+    }
+
+    @Test
+    fun theMinutesAreSaidToBeRemaining() {
+        compose.onNodeWithTag("balance").assertContentDescriptionEquals("60 minutes of screen time remaining")
+        change { it.use(59, Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
+        compose.onNodeWithTag("balance").assertContentDescriptionEquals("1 minute of screen time remaining")
     }
 
     @Test

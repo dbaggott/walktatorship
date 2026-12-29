@@ -3,7 +3,6 @@
     <string name="app_name">Walktatorship</string>
     <string name="home">Home</string>
     <string name="masthead">The Walktatorship</string>
-    <string name="allowance">Screen time allowance</string>
     <string name="timeline_empty">Regular walks keep the Walktatorship happy.</string>
     <string name="no_walks">Your walks will show up here.</string>
     <string name="timeline_description">Timeline of when your minutes run out.</string>
@@ -143,6 +142,7 @@
     <string name="virtue_from_rations">Rations donated: %1$d</string>
     <string name="virtue_from_days">Days with all goals met: %1$d</string>
     <string name="virtue_from_pledges">Pledges kept</string>
+    <string name="virtue_first">The first leaves grow at %1$d virtue.</string>
     <string name="virtue_next">The laurel grows again at %1$d virtue.</string>
     <string name="virtue_full">The laurel is complete. Songs may follow.</string>
     <string name="virtue_earns">Virtue buys nothing, and is never lost. More is earned by:</string>
@@ -188,7 +188,10 @@
     <string name="pledge_text_whole">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them.</string>
     <string name="pledge_final">A pledge can\'t be taken back.</string>
     <string name="pledge">Pledge</string>
-    <string name="pledge_no_rations">Gives no ration. A pledge of more than 24 hours does.</string>
+    <string name="pledge_gives_virtue">Gives %1$d virtue at the end, and no ration. A pledge of more than 24 hours gives rations.</string>
+    <string name="pledge_gives_rest">Gives %1$d virtue at the end, which makes the week\'s %2$d from pledges, and no ration. A pledge of more than 24 hours gives rations.</string>
+    <string name="pledge_week_full">Gives no virtue, as the week\'s %1$d from pledges are already reached, and no ration. A pledge of more than 24 hours gives rations.</string>
+    <string name="pledge_gives_neither">Gives neither virtue nor a ration. A pledge of more than 24 hours gives rations.</string>
     <string name="pledge_noted">Your pledge is noted</string>
     <string name="pledge_hour_used">This hour\'s limit is used</string>
     <string name="pledge_may_use">may still be used before %1$s</string>
@@ -198,6 +201,8 @@
     <string name="pledge_time_left">%1$s left.</string>
     <string name="pledge_broken">No ration: blocking or counting was switched off.</string>
     <string name="pledge_was_broken">Your last pledge gave no ration: blocking or counting was switched off.</string>
+    <string name="pledge_broken_virtue">No virtue: blocking or counting was switched off.</string>
+    <string name="pledge_was_broken_virtue">Your last pledge gave no virtue: blocking or counting was switched off.</string>
     <string name="pledge_home_may_use">Pledged: %1$s may still be used before %2$s.</string>
     <string name="pledge_home_opens">This hour\'s limit is used. Apps open at %1$s.</string>
     <string name="pledge_home_whole">Pledged: apps open %1$s.</string>
@@ -352,6 +357,11 @@
     <plurals name="minutes_unit">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
+    </plurals>
+    <string name="remaining">remaining</string>
+    <plurals name="minutes_remaining">
+        <item quantity="one">%d minute of screen time remaining</item>
+        <item quantity="other">%d minutes of screen time remaining</item>
     </plurals>
     <plurals name="minutes_left">
         <item quantity="one">%d minute of screen time left</item>

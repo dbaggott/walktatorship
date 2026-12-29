@@ -17,7 +17,10 @@ const val PLEDGE_HOURS_A_VIRTUE = 4
 /** The most that pledges earn in a week, Monday to Sunday, by when they end. */
 const val PLEDGE_VIRTUE_A_WEEK = 2
 
-/** How much virtue each step of the laurel takes. */
+/** The first step of the laurel comes with this much virtue, so that the first good deed shows. */
+const val FIRST_STEP_VIRTUE = 1
+
+/** How much virtue each later step of the laurel takes: the second comes at twice this, and so on. */
 const val VIRTUE_A_STEP = 7
 
 /** The laurel has grown all it can after this many steps. */
@@ -45,10 +48,23 @@ data class Virtue(
     val total: Int get() = fromRations + daysMet + fromPledges
 
     /** How far the laurel has grown, from 0 to [LAUREL_STEPS]. */
-    val step: Int get() = minOf(total / VIRTUE_A_STEP, LAUREL_STEPS)
+    val step: Int
+        get() = if (total < FIRST_STEP_VIRTUE) 0 else (total / VIRTUE_A_STEP).coerceIn(1, LAUREL_STEPS)
+
+    /** The virtue at which the laurel grows next, or null once it has grown all it can. */
+    val nextStepAt: Int?
+        get() = when {
+            step == 0 -> FIRST_STEP_VIRTUE
+            step < LAUREL_STEPS -> (step + 1) * VIRTUE_A_STEP
+            else -> null
+        }
 
     /** What pledges have given in the week that [date] is in. */
     fun fromPledgesInWeek(date: LocalDate): Int = if (weekOf(date) == pledgeWeek) inPledgeWeek else 0
+
+    /** How much of [amount] a pledge that ends at [end] would give, as far as that week allows. */
+    fun pledgeWouldGive(amount: Int, end: Instant, zone: ZoneId): Int =
+        minOf(amount, PLEDGE_VIRTUE_A_WEEK - fromPledgesInWeek(end.atZone(zone).toLocalDate())).coerceAtLeast(0)
 
     internal fun met(day: LocalDate): Virtue {
         val days = recentDays + day
@@ -68,8 +84,8 @@ fun pledgeVirtue(free: Int, length: Duration): Int =
 internal fun Virtue.keptPledge(amount: Int, end: Instant, zone: ZoneId): Virtue {
     val date = end.atZone(zone).toLocalDate()
     val before = fromPledgesInWeek(date)
-    val given = minOf(amount, PLEDGE_VIRTUE_A_WEEK - before)
-    if (given <= 0) return this
+    val given = pledgeWouldGive(amount, end, zone)
+    if (given == 0) return this
     return copy(fromPledges = fromPledges + given, pledgeWeek = weekOf(date), inPledgeWeek = before + given)
 }
 

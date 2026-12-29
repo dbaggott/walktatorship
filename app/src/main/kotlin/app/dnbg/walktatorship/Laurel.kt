@@ -39,22 +39,22 @@ private val LEAVES = listOf(
     Offset(-23.6f, -16.6f) to Offset(-15.2f, -32.4f),
 )
 
-/** The colors of the leaves, and of their edges while green and once brass. */
-private class Leafage(val green: Color, val edge: Color, val brassEdge: Color)
+/** The colors of the leaves, of their edges while green and once brass, and of the outline of those to come. */
+private class Leafage(val green: Color, val edge: Color, val brassEdge: Color, val toCome: Color)
 
 private val GOLD = Color(0xFFF0C94F)
 private val BRASS = Color(0xFFEFC958)
 private val BRASS_VEIN = Color(0xFF8D6D25)
 
-private val BY_DAY = Leafage(Color(0xFF33704A), Color(0xFF17402A), Color(0xFF23563A))
-private val BY_NIGHT = Leafage(Color(0xFF326F49), Color(0xFF9DC7A4), Color(0xFF4F9A6B))
+private val BY_DAY = Leafage(Color(0xFF33704A), Color(0xFF17402A), Color(0xFF23563A), Color(0xFFBCB18B))
+private val BY_NIGHT = Leafage(Color(0xFF326F49), Color(0xFF9DC7A4), Color(0xFF4F9A6B), Color(0xFF567560))
 
 /** How wide the room of a laurel is around a pin of [pin]. */
 fun laurelWidth(pin: Dp): Dp = pin * (WIDE / PIN_UNITS)
 
 /**
- * The pin of [rank] with a laurel that has grown [step] of its steps. It takes
- * the room of the full one, so that nothing moves as it grows.
+ * The pin of [rank] with a laurel that has grown [step] of its steps. The leaves
+ * still to grow are outlined, so that it has its full size from the start.
  */
 @Composable
 fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
@@ -74,20 +74,32 @@ fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** A pair of leaves grows with each of the first steps, then gets its veins, and then turns brass. */
+/**
+ * A pair of leaves grows with each of the first steps, then gets its veins, and
+ * then turns brass. Of a pair that is still to grow, only the outline shows.
+ */
 private fun DrawScope.laurel(step: Int, colors: Leafage) {
     val unit = size.width / WIDE
     val middle = center
     scale(unit, unit, middle) {
-        LEAVES.take(step).forEachIndexed { pair, (stalk, tip) ->
+        LEAVES.forEachIndexed { pair, (stalk, tip) ->
+            val grown = step > pair
             val veined = step > LEAVES.size + pair
             val brass = step > 2 * LEAVES.size + pair
             for (side in listOf(1f, -1f)) {
                 leaf(
                     middle + Offset(stalk.x * side, stalk.y),
                     middle + Offset(tip.x * side, tip.y),
-                    fill = if (brass) BRASS else colors.green,
-                    edge = if (brass) colors.brassEdge else colors.edge,
+                    fill = when {
+                        !grown -> null
+                        brass -> BRASS
+                        else -> colors.green
+                    },
+                    edge = when {
+                        !grown -> colors.toCome
+                        brass -> colors.brassEdge
+                        else -> colors.edge
+                    },
                     border = if (brass) 1.7f else 0.7f,
                     vein = when {
                         brass -> BRASS_VEIN
@@ -100,7 +112,7 @@ private fun DrawScope.laurel(step: Int, colors: Leafage) {
     }
 }
 
-private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color, edge: Color, border: Float, vein: Color?) {
+private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color?, edge: Color, border: Float, vein: Color?) {
     val along = tip - stalk
     val across = Offset(-along.y, along.x) / along.getDistance()
     // How far out the curves are pulled. A leaf is three quarters of this to each side.
@@ -113,7 +125,7 @@ private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color, edge: Color,
         (second - bulge).let { a -> (first - bulge).let { b -> cubicTo(a.x, a.y, b.x, b.y, stalk.x, stalk.y) } }
         close()
     }
-    drawPath(outline, fill)
+    if (fill != null) drawPath(outline, fill)
     drawPath(outline, edge, style = Stroke(border, join = StrokeJoin.Round))
     if (vein == null) return
     drawLine(vein, stalk + along * 0.08f, stalk + along * 0.9f, 1.1f, StrokeCap.Round)

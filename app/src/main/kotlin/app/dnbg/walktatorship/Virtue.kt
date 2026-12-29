@@ -16,10 +16,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.DONATION_VIRTUE
-import app.dnbg.walktatorship.counting.LAUREL_STEPS
 import app.dnbg.walktatorship.counting.PLEDGE_HOURS_A_VIRTUE
 import app.dnbg.walktatorship.counting.PLEDGE_VIRTUE_A_WEEK
-import app.dnbg.walktatorship.counting.VIRTUE_A_STEP
 import app.dnbg.walktatorship.counting.Virtue
 import java.time.Instant
 import java.time.ZoneId
@@ -40,11 +38,12 @@ fun VirtueRecord(virtue: Virtue, now: Instant) {
         Earned(stringResource(R.string.virtue_from_rations, virtue.donated), virtue.fromRations)
         Earned(stringResource(R.string.virtue_from_days, virtue.daysMet), virtue.daysMet)
         Earned(stringResource(R.string.virtue_from_pledges), virtue.fromPledges)
+        val next = virtue.nextStepAt
         Quiet(
-            if (virtue.step < LAUREL_STEPS) {
-                stringResource(R.string.virtue_next, (virtue.step + 1) * VIRTUE_A_STEP)
-            } else {
-                stringResource(R.string.virtue_full)
+            when {
+                next == null -> stringResource(R.string.virtue_full)
+                virtue.step == 0 -> stringResource(R.string.virtue_first, next)
+                else -> stringResource(R.string.virtue_next, next)
             },
         )
         val body = MaterialTheme.typography.bodyMedium

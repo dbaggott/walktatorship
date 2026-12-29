@@ -50,16 +50,20 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.PLEDGE_FREE
 import app.dnbg.walktatorship.counting.PLEDGE_LENGTHS
+import app.dnbg.walktatorship.counting.PLEDGE_VIRTUE_A_WEEK
 import app.dnbg.walktatorship.counting.Pledge
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.pledgeHour
 import app.dnbg.walktatorship.counting.pledgeRations
+import app.dnbg.walktatorship.counting.pledgeVirtue
 import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.sacrificeEnd
 import app.dnbg.walktatorship.counting.sacrificing
+import app.dnbg.walktatorship.counting.settlePledge
 import app.dnbg.walktatorship.counting.shut
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 // Pledging screen time, at the bottom of the Rations screen.
 
@@ -127,9 +131,12 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
             return@Form
         }
         Text(stringResource(R.string.pledge_asks), style = MaterialTheme.typography.bodyMedium)
-        // Said until the next is made, so that nobody is left to wonder where the rations are.
-        if (ledger.pledge?.let { it.broken && it.rations > 0 } == true) {
-            Quiet(stringResource(R.string.pledge_was_broken))
+        // Said until the next is made, so that nobody is left to wonder where the rations or the virtue are.
+        ledger.pledge?.takeIf { it.broken }?.let {
+            when {
+                it.rations > 0 -> Quiet(stringResource(R.string.pledge_was_broken))
+                lostVirtue(ledger, it) -> Quiet(stringResource(R.string.pledge_was_broken_virtue))
+            }
         }
         if (!enforced) {
             Quiet(stringResource(R.string.pledge_unenforced))
@@ -137,23 +144,51 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
         }
         val length = PLEDGE_LENGTHS[lasting]
         Dials(free, lasting, now, { free = it }, { lasting = it })
-        Gives(pledgeRations(PLEDGE_FREE[free], length))
+        Gives(gives(ledger, PLEDGE_FREE[free], length, now))
         val asked = stringResource(R.string.pledge_button, freeMinutes(PLEDGE_FREE[free]), length(length))
         MainButton(asked, Modifier.fillMaxWidth().testTag("give")) { pledge(PLEDGE_FREE[free], length) }
         Quiet(stringResource(R.string.pledge_final), Modifier.fillMaxWidth(), TextAlign.Center)
     }
 }
 
-/** The rations the chosen pledge gives, in a box ruled with dashes. */
+/**
+ * What a pledge of [free] minutes of every hour for [length], made at [now],
+ * gives, if it is too short to give rations. Null for one that gives them.
+ */
 @Composable
-private fun Gives(rations: Int) {
+private fun givesShort(ledger: Ledger, free: Int, length: Duration, now: Instant): String? {
+    if (pledgeRations(free, length) > 0) return null
+    val zone = ZoneId.systemDefault()
+    val earns = pledgeVirtue(free, length)
+    // With what a pledge that has just ended gives, which counts toward the same week.
+    val virtue = ledger.settlePledge(now, zone).virtue
+    val given = virtue.pledgeWouldGive(earns, sacrificeEnd(now, length), zone)
+    return when {
+        earns == 0 -> stringResource(R.string.pledge_gives_neither)
+        given == 0 -> stringResource(R.string.pledge_week_full, PLEDGE_VIRTUE_A_WEEK)
+        given < earns -> stringResource(R.string.pledge_gives_rest, given, PLEDGE_VIRTUE_A_WEEK)
+        else -> stringResource(R.string.pledge_gives_virtue, given)
+    }
+}
+
+/** What the chosen pledge gives, as the card says it. */
+@Composable
+private fun gives(ledger: Ledger, free: Int, length: Duration, now: Instant): String {
+    givesShort(ledger, free, length, now)?.let { return it }
+    val rations = pledgeRations(free, length)
+    return pluralStringResource(R.plurals.pledge_gives, rations, rations)
+}
+
+/** Whether [broken], which gives no rations anyway, would otherwise have given virtue. */
+private fun lostVirtue(ledger: Ledger, broken: Pledge): Boolean =
+    broken.rations == 0 && ledger.virtue.pledgeWouldGive(broken.virtue, broken.until, ZoneId.systemDefault()) > 0
+
+/** What the chosen pledge gives, in a box ruled with dashes. */
+@Composable
+private fun Gives(words: String) {
     val ink = MaterialTheme.colorScheme.primary
     Text(
-        if (rations == 0) {
-            stringResource(R.string.pledge_no_rations)
-        } else {
-            pluralStringResource(R.plurals.pledge_gives, rations, rations)
-        },
+        words,
         Modifier.fillMaxWidth().testTag("gives").drawBehind {
             val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
             drawRect(ink, style = Stroke(2.dp.toPx(), pathEffect = dashes))
@@ -349,6 +384,7 @@ private fun Standing(ledger: Ledger, going: Pledge, now: Instant) {
         // Of a whole hour, the time left is what is written large.
         hour?.let { stringResource(R.string.pledge_time_left, timeLeft(Duration.between(now, going.until))) },
         when {
+            going.broken && lostVirtue(ledger, going) -> stringResource(R.string.pledge_broken_virtue)
             rations == 0 -> null
             going.broken -> stringResource(R.string.pledge_broken)
             else -> pluralStringResource(R.plurals.pledge_at_end, rations, rations)
@@ -428,7 +464,14 @@ private fun Passed(from: Instant, until: Instant, now: Instant) {
 
 /** Asks before a pledge is made, which can't be taken back. */
 @Composable
-fun PledgeDialog(free: Int, length: Duration, now: Instant, close: () -> Unit, pledge: () -> Unit) {
+fun PledgeDialog(
+    ledger: Ledger,
+    free: Int,
+    length: Duration,
+    now: Instant,
+    close: () -> Unit,
+    pledge: () -> Unit,
+) {
     val end = dayAndTime(LocalContext.current, sacrificeEnd(now, length), now)
     val does = if (free == PLEDGE_FREE.last()) {
         stringResource(R.string.pledge_text_whole, end)
@@ -436,11 +479,8 @@ fun PledgeDialog(free: Int, length: Duration, now: Instant, close: () -> Unit, p
         stringResource(R.string.pledge_text, end, freeMinutes(60 - free))
     }
     val rations = pledgeRations(free, length)
-    val gives = if (rations == 0) {
-        stringResource(R.string.pledge_no_rations)
-    } else {
-        pluralStringResource(R.plurals.pledge_at_end, rations, rations)
-    }
+    val gives = givesShort(ledger, free, length, now)
+        ?: pluralStringResource(R.plurals.pledge_at_end, rations, rations)
     AskDialog(
         title = stringResource(R.string.pledge_title, freeMinutes(free), length(length)),
         text = "$does\n\n$gives ${stringResource(R.string.pledge_final)}",
