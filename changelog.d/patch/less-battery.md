@@ -1,1 +1,0 @@
-- Blocking uses less battery: it checks far less often while you have minutes to spare, and makes no regular checks while the screen is off.
