@@ -9,7 +9,11 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onAllNodesWithText
@@ -189,6 +193,54 @@ class MainActivityTest {
 
         compose.onNodeWithText("Entitled to standard rations.").assertExists()
         compose.onNodeWithText(text(R.string.current_rank)).assertExists()
+    }
+
+    @Test
+    fun theRankOnHomeIsAButtonThatOpensTheRanksAtIt() {
+        holding(5)
+        // Left scrolled to the last rank.
+        open(Tab.PERMITS)
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 8"))
+        open(Tab.HOME)
+
+        val rank = compose.onNodeWithTag("rank")
+        // Without the arrow, which is only seen.
+        rank.assertTextEquals("Model Citizen")
+        rank.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rank.assert(SemanticsMatcher("opens Ranks") { it.config[SemanticsActions.OnClick].label == "open Ranks" })
+        rank.assertTouchHeightIsEqualTo(48.dp)
+        rank.performClick()
+
+        isOn(Tab.PERMITS)
+        val top = { tag: String -> compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(top("permits"), top("permit 5"), 1f)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        isOn(Tab.HOME)
+    }
+
+    @Test
+    fun theBottomBarOpensTheRanksWhereTheyWereLeft() {
+        holding(5)
+        compose.onNodeWithTag("rank").performClick()
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 8"))
+        val top = { compose.onNodeWithTag("permit 8").fetchSemanticsNode().positionInRoot.y }
+        val left = top()
+
+        open(Tab.HOME)
+        compose.activityRule.scenario.recreate()
+        open(Tab.PERMITS)
+
+        assertEquals(left, top(), 1f)
+    }
+
+    @Test
+    fun theFirstRankOpensTheRanksFromTheTop() {
+        compose.onNodeWithTag("rank").performClick()
+
+        compose.onNodeWithTag("permit 1").assertIsDisplayed()
+        // The name of the screen, beside the one in the bar at the bottom.
+        compose.onAllNodesWithText(text(R.string.ranks)).assertCountEquals(2)
     }
 
     @Test

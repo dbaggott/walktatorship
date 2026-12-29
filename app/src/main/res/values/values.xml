@@ -119,6 +119,7 @@
     <string name="granted">Granted</string>
     <string name="denied">Denied</string>
     <string name="ranks">Ranks</string>
+    <string name="open_ranks">open Ranks</string>
     <string name="current_rank">current rank</string>
     <string name="requires_in_short">Needs, within 7 days: %1$s, one of them %2$d+ minutes, and %3$d minutes of walking.</string>
     <string name="last_rank">The last rank. It opens the challenges.</string>

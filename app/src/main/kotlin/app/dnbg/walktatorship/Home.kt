@@ -1,5 +1,6 @@
 package app.dnbg.walktatorship
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
@@ -44,6 +47,7 @@ fun Home(
     seen: () -> Unit,
     apply: (Int) -> Unit,
     start: (Challenge) -> Unit,
+    openRank: () -> Unit,
     application: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -70,7 +74,7 @@ fun Home(
             // One form for both, so that all of it is in sight without scrolling.
             Form(card, spacing = 2.dp) {
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
-                RankHeld(rank(ledger.permit))
+                RankHeld(rank(ledger.permit), openRank)
                 Balance(ledger.balance(now)) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
                 ledger.sacrificing(now)?.let {
                     Text(
@@ -90,12 +94,30 @@ fun Home(
     }
 }
 
-/** The pin and the name of the rank held, on a line of their own, which the longest name needs. */
+/**
+ * The pin and the name of the rank held, on a line of their own, which the longest name needs.
+ * Together they are a button to the ranks. It takes touches on more than its height, as Compose
+ * gives anything that can be tapped at least 48 dp of them.
+ */
 @Composable
-private fun RankHeld(rank: Rank) {
-    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun RankHeld(rank: Rank, open: () -> Unit) {
+    Row(
+        Modifier.testTag("rank")
+            .clickable(onClickLabel = stringResource(R.string.open_ranks), role = Role.Button, onClick = open),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Pin(rank, Modifier.size(30.dp))
-        Text(stringResource(rank.title), Modifier.testTag("rank"), style = MaterialTheme.typography.titleMedium)
+        val name = MaterialTheme.typography.titleMedium
+        // Leaves the arrow its room, also where large text has the name on two lines.
+        Text(stringResource(rank.title), Modifier.weight(1f, fill = false), style = name)
+        // Only for the eye, as a screen reader is told that this is a button. As high as the name's line.
+        Text(
+            "›",
+            Modifier.clearAndSetSemantics {},
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = name.copy(fontSize = 20.sp),
+        )
     }
 }
 

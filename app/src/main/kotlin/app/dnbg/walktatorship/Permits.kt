@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -211,9 +212,10 @@ fun Affidavit(permit: Int, withdraw: () -> Unit, attest: () -> Unit) {
 
 /** All the ranks: those held, the current one, and those to come. */
 @Composable
-fun AllPermits(ledger: Ledger) {
+fun AllPermits(ledger: Ledger, scrolled: LazyListState) {
     LazyColumn(
         Modifier.fillMaxSize().testTag("permits"),
+        scrolled,
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
         item { Title(stringResource(R.string.ranks)) }
