@@ -65,7 +65,10 @@ why = "Don't push. Commit your work, and a script checks it and lands it after y
 #   on      = "intel": only on a machine that says it `is` this in local/machine.toml. While there is none, the work waits
 #   label   = "bug": for when = "issue". It takes the issues with this label, and the agents without one take the rest. If none is on for an issue, any other takes it
 #   folder  = "run-all-tests": uses the prompt and scripts of another agent, so that there can be a `run-all-tests-intel` and a `run-all-tests-arm`
-#   alone   = true: nothing else runs on the machine meanwhile
+#   lock    = "write" (default) or "read" on the input issue or pull request. Readers can overlap. A writer needs it to itself.
+#   named_lock = "documentation" gives one agent at a time that name across all machines, in addition to any issue or pull request lock.
+#             Agents without input share "caretaking" unless you choose another name. Agents that merge share "merge".
+#   alone   = true: nothing else runs on the machine meanwhile, regardless of locks
 #   deny    = what else it may not do, on top of [[deny]] above. It is told at once, but a shell command can get around `edit`
 #   changes = a pattern for the only files it may change. '(?!docs/)' is all but docs/. A script holds its work to this before it goes any further
 
@@ -87,6 +90,7 @@ tool  = "claude"
 [agents.check-pr]     # for another kind of machine as well, add [agents.check-pr-intel] with on = "intel". `check` here would be another command than the project's
 about = "Runs the fast check on a pull request. A script, with no agent"
 when  = "pull"
+lock  = "read"
 
 [agents.revise-pr]
 about = "Repairs a pull request that was sent back, or changes it when a person asks"
@@ -97,10 +101,13 @@ tries = 2             # after so many repairs that weren't enough, it asks a per
 [agents.merge-pr]
 about = "Merges what every gate said yes to. A script, with no agent"
 when  = "ready"
+lock  = "write"
+named_lock = "merge"
 
 [agents.review-changes]
 about        = "Reads what was merged, and files an issue for what is wrong. The same tool as the builder's here, because there is no Codex login"
 when         = "merged"
+lock         = "write"    # it can repair a pull request. With may_fix = "never" it can use "read"
 tool         = "claude"
 recheck      = { tool = "claude" }  # who looks at what this reviewer repaired itself
 before_merge = ["*"]         # what can't wait: a pull request that changes one of these files is reviewed before it is merged. ["migrations/*", "*/auth/*"], or ["*"] for all. A change to .factory always is
@@ -193,4 +200,4 @@ alone = true          # beside a build, everything seems slow
 [upstream]            # where this copy came from
 source  = "https://github.com/dpeckham/factory"
 version = "0.4.0"
-commit  = "0c22b6937e3cef1f8477dd74839f56d5724e6acf"  # the commit it was copied from
+commit  = "ee77e86d103f9885a18f852dd4866a24f49ff3ba"  # the commit it was copied from
