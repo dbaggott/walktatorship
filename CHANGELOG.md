@@ -5,6 +5,12 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.23.0 — 2026-12-29
+
+- The badge on Home is bigger, with your rank and the minutes remaining beside it and the timeline below. The "Screen time allowance" title is gone.
+- Leaves still to earn show as a faint outline around the pin, and the first pair now grows at 1 virtue instead of 7.
+- A pledge of 24 hours or less now says how much virtue it gives before you make it.
+
 ## 1.22.0 — 2026-12-29
 
 - Compulsory rest: switch it on under Public health in Settings, and after 30 minutes on apps without a break (or the time you set) you get a 30 second warning, 3 minutes to finish up, and a 5 minute rest.
