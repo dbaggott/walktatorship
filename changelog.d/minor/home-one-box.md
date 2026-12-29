@@ -1,1 +1,0 @@
-- Home shows the screen time allowance and today's walking in one box, which fits on the screen without scrolling.

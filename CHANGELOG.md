@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.13.0 — 2026-12-29
+
+- Home shows the screen time allowance and today's walking in one box, which fits on the screen without scrolling.
+
 ## 1.12.1 — 2026-12-29
 
 - Blocking uses less battery: it checks far less often while you have minutes to spare, and makes no regular checks while the screen is off.
