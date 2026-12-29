@@ -1,7 +1,6 @@
 package app.dnbg.walktatorship
 
 import android.content.Context
-import android.content.SharedPreferences
 import app.dnbg.walktatorship.counting.Attempt
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Hold
@@ -251,12 +250,7 @@ class LedgerStore(context: Context) {
     fun deleteWalk(id: Long): Ledger? = if (archive.delete(id)) update { it.deleteWalk(id) } else null
 
     /** Calls [changed] whenever the ledger is saved, until the returned function is called. */
-    fun watch(changed: () -> Unit): () -> Unit {
-        // Android holds listeners weakly; the returned function keeps this one.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changed() }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
+    fun watch(changed: () -> Unit): () -> Unit = preferences.watch(changed)
 
     private companion object {
         const val KEY = "ledger"
