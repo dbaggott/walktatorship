@@ -204,11 +204,14 @@ fun Ledger.walkedFor(attempt: Attempt, time: Instant): Int {
     }
 }
 
+/** Ends what has come to its end by [now]: a pledge, and a challenge. */
+fun Ledger.settle(now: Instant): Ledger = settlePledge(now).settleChallenge(now)
+
 /**
  * Ends the challenge that is going on if it is done or has failed by [now]. A
  * daily one fails as soon as a day of it was missed.
  */
-fun Ledger.settle(now: Instant): Ledger {
+private fun Ledger.settleChallenge(now: Instant): Ledger {
     val attempt = goingOn ?: return this
     val challenge = attempt.challenge
     var allMet = true

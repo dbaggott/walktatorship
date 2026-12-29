@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.permit
-import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.walking
 import java.time.Instant
 import java.time.ZoneId
@@ -76,12 +75,8 @@ fun Home(
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
                 RankHeld(rank(ledger.permit), openRank)
                 Balance(ledger.balance(now)) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
-                ledger.sacrificing(now)?.let {
-                    Text(
-                        sacrificeStands(ledger, it.until, now),
-                        Modifier.testTag("sacrificed"),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                pledgeStands(ledger, now)?.let {
+                    Text(it, Modifier.testTag("pledged"), style = MaterialTheme.typography.bodyMedium)
                 }
                 DoubleRule(Modifier.padding(vertical = 6.dp))
                 TodaysWalking(remember(ledger, today, zone) { ledger.walking(now, zone) })

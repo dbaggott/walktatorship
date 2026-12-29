@@ -52,7 +52,9 @@ import app.dnbg.walktatorship.counting.PERMITS
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.challengesAreOpen
+import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.sacrificing
+import app.dnbg.walktatorship.counting.shutUntil
 import java.time.Duration
 import java.time.Instant
 
@@ -79,7 +81,7 @@ private fun print(): Print {
     }
 }
 
-/** The sheet of stamps, the button to use one, the challenges and the sacrifice. */
+/** The sheet of stamps, the button to use one, the challenges and the pledge. */
 @Composable
 fun StampsScreen(
     ledger: Ledger,
@@ -90,9 +92,15 @@ fun StampsScreen(
     start: (Challenge) -> Unit,
     giveUp: () -> Unit,
     enforced: Boolean,
-    sacrifice: (Duration) -> Unit,
+    pledge: (Int, Duration) -> Unit,
 ) {
-    val sacrificing = ledger.sacrificing(now) != null
+    // Why rations aren't accepted now, if they aren't.
+    val refused = when {
+        ledger.shutUntil(now) != null -> R.string.no_stamps_in_pledge
+        ledger.sacrificing(now) == null -> null
+        ledger.pledging(now) != null -> R.string.no_stamps_in_pledge
+        else -> R.string.no_stamps_in_sacrifice
+    }
     LazyColumn(
         Modifier.fillMaxSize().testTag("stamps"),
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
@@ -102,8 +110,8 @@ fun StampsScreen(
         item {
             Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
                 Quiet(
-                    if (sacrificing) {
-                        stringResource(R.string.no_stamps_in_sacrifice)
+                    if (refused != null) {
+                        stringResource(refused)
                     } else {
                         stringResource(R.string.stamp_gives, STAMP_MINUTES)
                     },
@@ -112,7 +120,7 @@ fun StampsScreen(
                 MainButton(
                     stringResource(R.string.use_stamp),
                     Modifier.fillMaxWidth().testTag("use"),
-                    enabled = ledger.stamps.isNotEmpty() && !sacrificing,
+                    enabled = ledger.stamps.isNotEmpty() && refused == null,
                     act = useStamp,
                 )
             }
@@ -132,7 +140,7 @@ fun StampsScreen(
             }
         }
         item { Heading(stringResource(R.string.common_wealth), top = 12.dp) }
-        item { SacrificeCard(ledger, now, enforced, sacrifice) }
+        item { PledgeCard(ledger, now, enforced, pledge) }
     }
 }
 

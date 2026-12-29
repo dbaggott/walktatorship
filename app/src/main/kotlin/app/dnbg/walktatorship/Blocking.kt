@@ -20,7 +20,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.COUNT_APART
+import app.dnbg.walktatorship.counting.breakPledge
+import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.untilNextLook
+import app.dnbg.walktatorship.counting.usable
 import java.time.Duration
 import java.time.Instant
 
@@ -39,8 +42,19 @@ fun blockingIsOn(context: Context): Boolean {
         .any { ComponentName.unflattenFromString(it) == ours }
 }
 
+/** Whether apps would be blocked and their use counted, which takes all of these. */
+private fun enforces(context: Context) = blockingIsOn(context) && maySeeUsage(context) && canEarn(context)
+
+/** Notes on a pledge that is going on if blocking or counting is switched off. */
+fun checkPledge(context: Context, now: Instant = Instant.now()) {
+    val store = LedgerStore(context)
+    val going = store.load().pledging(now)
+    if (going != null && !going.broken && !enforces(context)) store.update { it.breakPledge(now) }
+}
+
 /**
- * Blocks the apps that use minutes while there are none. It is an accessibility
+ * Blocks the apps that use minutes while there are none, or a pledge has this
+ * hour's used up. It is an accessibility
  * service for what only that may do: bring up a screen over another app. It
  * can't read what is on the screen.
  *
@@ -115,6 +129,8 @@ class BlockService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        // This is where a person turning blocking off is noticed at once.
+        checkPledge(this)
         stops.forEach { it() }
         unregisterReceiver(screen)
         unregisterReceiver(installed)
@@ -163,7 +179,7 @@ class BlockService : AccessibilityService() {
     private fun block() {
         val now = Instant.now()
         // Without a way to earn minutes, the phone would stay blocked for good.
-        if (!canEarn(this) || LedgerStore(this).load().balance(now) > 0) return
+        if (!canEarn(this) || LedgerStore(this).load().usable(now) > 0) return
         val apps = appsUsingMinutes(this, now, ::uses)
         val app = apps.firstOrNull() ?: return
         // A screen over one half of a split screen would leave the other in use.

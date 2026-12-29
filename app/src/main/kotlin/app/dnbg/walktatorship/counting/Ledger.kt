@@ -45,8 +45,8 @@ data class Walk(
  * [permitsSince] has when each permit that is held was granted, permit 1 first.
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
- * not granted. [sacrifice] is the latest one made. [summaries] are what is kept
- * of old walks.
+ * not granted. [sacrifice] is the latest time in which all screen time was given
+ * up, and [pledge] the latest one made. [summaries] are what is kept of old walks.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -56,6 +56,7 @@ data class Ledger(
     val denied: Int? = null,
     val sacrifice: Sacrifice? = null,
     val summaries: List<Summary> = emptyList(),
+    val pledge: Pledge? = null,
 ) {
     /** The minutes there are to use, which are none during a sacrifice. */
     fun balance(now: Instant): Int = if (sacrificing(now) != null) 0 else kept(now)
@@ -78,9 +79,9 @@ data class Ledger(
 
     /**
      * Turns the last stamp into minutes, which last as long as the permit's do.
-     * Not during a sacrifice, when they couldn't be used.
+     * Not while a sacrifice or a pledge blocks apps, when they couldn't be used.
      */
-    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || sacrificing(now) != null) {
+    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || sacrificing(now) != null || shutUntil(now) != null) {
         this
     } else {
         copy(stamps = stamps.dropLast(1)).give(STAMP_MINUTES, Source.STAMP, now)
@@ -182,6 +183,7 @@ data class Ledger(
                 wanted -= take
                 walk.id to take
             }
-        return copy(walks = walks.map { it.copy(used = it.used + (taken[it.id] ?: 0)) })
+        val used = copy(walks = walks.map { it.copy(used = it.used + (taken[it.id] ?: 0)) })
+        return used.countInPledge(minutes, at)
     }
 }

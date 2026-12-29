@@ -23,7 +23,9 @@ private const val NEARLY_OUT = 2
  */
 fun Ledger.untilNextLook(now: Instant, sinceCount: Duration, settle: Duration, screen: () -> Screen?): Duration {
     val left = balance(now)
-    if (left <= NEARLY_OUT) return OFTEN
+    // Also while a pledge blocks apps, or soon will.
+    val inHour = pledgeHour(now)?.left
+    if (left <= NEARLY_OUT || (inHour != null && inHour <= NEARLY_OUT)) return OFTEN
     val due = mutableListOf(SELDOM - sinceCount)
     // Minutes run out with nothing saved to say so.
     walks.filter { it.left(now) > 0 }.minOfOrNull { it.runsOutAt }?.let { due += Duration.between(now, it) }

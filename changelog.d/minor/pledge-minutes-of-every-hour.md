@@ -1,0 +1,1 @@
+- The sacrifice on Rations is now a pledge: keep 10 to 60 minutes of every hour free of your phone, for up to 7 days. A pledge of more than a day gives rations at its end.
