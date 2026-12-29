@@ -187,6 +187,8 @@ private fun Blocked(
                             },
                         )
                         if (held.blocks.size > 1) Reasons(ledger, held, at, TextAlign.Center)
+                        // With no minutes left, the time alone won't open them.
+                        if (ledger.balance(at) == 0) Typed(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
                         Typed(stringResource(R.string.exemption_walk))
                         MainButton(stringResource(R.string.go_home), button, act = goHome)
                         openOurs()
