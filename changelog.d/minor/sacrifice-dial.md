@@ -1,1 +1,0 @@
-- The sacrifice card under Rations has a new dial: it shows when a sacrifice would end before you make it, and while one goes on, it counts down the time left above a bar that fills.
