@@ -16,3 +16,5 @@
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 1.2495, "n": 3}
 {"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 11.7, "n": 10}
 {"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 27.8, "n": 1}
+{"of": "agent", "name": "minutes", "agent": "update-dependencies", "sum": 10.7667, "n": 1}
+{"of": "agent", "name": "cost", "agent": "update-dependencies", "sum": 0.3416, "n": 1}
