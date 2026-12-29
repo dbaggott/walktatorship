@@ -10,16 +10,17 @@ import app.dnbg.walktatorship.counting.Result
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Stamp
-import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
+import app.dnbg.walktatorship.counting.walksToMove
+import app.dnbg.walktatorship.counting.withoutOld
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 
-/** Keeps the ledger on the phone. */
+/** Keeps the ledger on the phone, and moves its old walks to the [Archive]. */
 class LedgerStore(context: Context) {
+    private val archive = Archive(context)
     private val preferences = context.getSharedPreferences("ledger", Context.MODE_PRIVATE)
 
     /** What is saved, which starts with permit 1 the first time. */
@@ -43,8 +44,7 @@ class LedgerStore(context: Context) {
         val levels = json.optJSONArray("levels") ?: JSONArray()
         val attempts = json.optJSONArray("attempts") ?: JSONArray()
         val walks = json.getJSONArray("walks")
-        val summaries = json.optJSONArray("summaries") ?: JSONArray()
-        return Ledger(
+        val ledger = Ledger(
             walks = List(walks.length()) { i ->
                 walks.getJSONObject(i).run {
                     val walked = getInt("walked")
@@ -65,6 +65,7 @@ class LedgerStore(context: Context) {
                             .let { if (it == "COUPON") Source.STAMP else Source.valueOf(it) },
                         steps = if (has("steps")) getInt("steps") else null,
                         held = Duration.ofMillis(optLong("held")),
+                        zone = if (has("zone")) zoneCalled(getString("zone")) else null,
                     )
                 }
             },
@@ -85,18 +86,6 @@ class LedgerStore(context: Context) {
                 ?.let { stamps -> List(stamps.length()) { Stamp.valueOf(stamps.getString(it)) } }
                 ?: List(json.optInt("coupons")) { Stamp.PERMIT },
             denied = if (json.has("denied")) json.getInt("denied") else null,
-            summaries = List(summaries.length()) { i ->
-                summaries.getJSONObject(i).run {
-                    Summary(
-                        LocalDate.parse(getString("from")),
-                        getBoolean("monthly"),
-                        getInt("walks"),
-                        getInt("walked"),
-                        getInt("earned"),
-                        if (has("steps")) getInt("steps") else null,
-                    )
-                }
-            },
             pledge = json.optJSONObject("pledge")?.run {
                 Pledge(
                     Instant.ofEpochMilli(getLong("from")),
@@ -112,6 +101,8 @@ class LedgerStore(context: Context) {
                 Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
             },
         )
+        // What was saved before this was kept has only the numbers of its walks.
+        return ledger.copy(lastId = maxOf(json.optLong("lastId"), ledger.highestId))
     }
 
     fun save(ledger: Ledger) {
@@ -129,6 +120,7 @@ class LedgerStore(context: Context) {
                 .put("source", it.source.name)
                 .putOpt("steps", it.steps)
                 .put("held", it.held.toMillis())
+                .putOpt("zone", it.zone?.id)
         }
         val attempts = ledger.attempts.map {
             JSONObject()
@@ -138,22 +130,13 @@ class LedgerStore(context: Context) {
                 .putOpt("result", it.result?.name)
                 .put("seen", it.seen)
         }
-        val summaries = ledger.summaries.map {
-            JSONObject()
-                .put("from", it.from.toString())
-                .put("monthly", it.monthly)
-                .put("walks", it.walks)
-                .put("walked", it.walkedMinutes)
-                .put("earned", it.earned)
-                .putOpt("steps", it.steps)
-        }
         val json = JSONObject()
             .put("walks", JSONArray(walks))
             .put("levels", JSONArray(ledger.permitsSince.map { it.toEpochMilli() }))
             .put("attempts", JSONArray(attempts))
             .put("stamps", JSONArray(ledger.stamps.map { it.name }))
             .putOpt("denied", ledger.denied)
-            .put("summaries", JSONArray(summaries))
+            .put("lastId", ledger.highestId)
             .putOpt(
                 "sacrifice",
                 ledger.sacrifice?.let {
@@ -182,6 +165,27 @@ class LedgerStore(context: Context) {
         val old = load()
         return change(old).also { if (it != old) save(it) }
     }
+
+    /**
+     * Moves the walks that are old to the database. They are there before they
+     * are taken out here, so that stopping in between loses none. Only for the
+     * main thread, as [update] is.
+     */
+    fun moveOldWalks(now: Instant) {
+        val old = load().walksToMove(now)
+        if (old.isNotEmpty() && !archive.add(old)) return
+        update { it.withoutOld(now) }
+    }
+
+    /** The walks that were moved, or null if they can't be read. This takes a while with years of them. */
+    fun olderWalks(): List<Walk>? = archive.walks()
+
+    /**
+     * Deletes a walk, wherever it is, and returns the ledger. If the database
+     * fails, nothing is deleted, so that a moved walk isn't half gone, and this
+     * is null.
+     */
+    fun deleteWalk(id: Long): Ledger? = if (archive.delete(id)) update { it.deleteWalk(id) } else null
 
     /** Calls [changed] whenever the ledger is saved, until the returned function is called. */
     fun watch(changed: () -> Unit): () -> Unit {

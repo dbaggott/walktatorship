@@ -32,17 +32,16 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
-import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
 import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
+import app.dnbg.walktatorship.counting.allWalks
 import app.dnbg.walktatorship.counting.isGoingOn
+import app.dnbg.walktatorship.counting.listing
 import app.dnbg.walktatorship.counting.periodAtFirst
 import app.dnbg.walktatorship.counting.record
 import app.dnbg.walktatorship.counting.startingWalk
-import app.dnbg.walktatorship.counting.total
-import app.dnbg.walktatorship.counting.weekOf
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -62,24 +61,31 @@ private fun promotion(number: Int) = "promotion $number"
  * the months of the old ones, with each promotion among them by its date. A tap
  * on the chart narrows the list. In the code this is still the walks, as the tab
  * was first called.
+ *
+ * [older] are the walks that were moved out of the ledger, or null while they
+ * are being read.
  */
 @Composable
-fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
+fun Walks(ledger: Ledger, older: List<Walk>?, steps: Steps, now: Instant, delete: (Long) -> Unit) {
     val starting = ledger.startingWalk(steps, now)
-    val walks = ledger.shownWalks.filter { it.source == Source.WALK }
-        .sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
-    val (months, weeks) = ledger.summaries.partition { it.monthly }
-    // The two parts of a week that is in two months are shown as one.
-    // It is named after its Monday, also when only its later part has walks.
-    val summaries = weeks.groupBy { weekOf(it.from) }.map { (monday, parts) -> parts.total().copy(from = monday) }
-        .sortedByDescending { it.from } + months.sortedByDescending { it.from }
     val zone = ZoneId.systemDefault()
     fun dateOf(time: Instant) = time.atZone(zone).toLocalDate()
+    val today = dateOf(now)
+    // These go through every walk, so not every second.
+    val record = remember(ledger, older, today, zone) { ledger.record(now, zone, older.orEmpty()) }
+    val listing = remember(record) { record.listing() }
+    val walks = remember(record) {
+        ledger.allWalks(older.orEmpty()).filter { it.id in listing.single }
+            .sortedWith(compareBy<Walk> { it.endedAt }.thenBy { it.id }).reversed()
+    }
+    val ended = remember(walks) { walks.associate { it.id as Any to it.endedAt } }
     val records = buildList {
         walks.forEach { walk ->
             add(Entry(walk.id, dateOf(walk.endedAt)) { modifier -> WalkRow(walk, now, modifier) { delete(walk.id) } })
         }
-        summaries.forEach { add(Entry("${it.monthly} ${it.from}", it.from) { modifier -> SummaryRow(it, modifier) }) }
+        listing.summaries.forEach {
+            add(Entry("${it.monthly} ${it.from}", it.from) { modifier -> SummaryRow(it, modifier) })
+        }
     }.toMutableList()
     // The first rank is where everyone starts, so it is no promotion. Oldest
     // first, so that of two on one day the later one ends up above.
@@ -88,8 +94,7 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
         val on = dateOf(since)
         // Above what is older: a walk that ended by then, or a week or month begun by then.
         val place = records.indexOfFirst { entry ->
-            val walk = walks.find { it.id == entry.key }
-            if (walk != null) walk.endedAt <= since else entry.on <= on
+            ended[entry.key]?.let { it <= since } ?: (entry.on <= on)
         }
         val entry = Entry(promotion(number), on) { modifier -> PromotionRow(number, since, now, modifier) }
         records.add(if (place < 0) records.size else place, entry)
@@ -99,8 +104,6 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
     ) + records
 
     val context = LocalContext.current
-    val today = dateOf(now)
-    val record = remember(ledger, today, zone) { ledger.record(now, zone) }
     var report by remember { mutableStateOf(lastReport(context)) }
     var chosen by remember { mutableStateOf(chosenPeriod(context)) }
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -140,7 +143,7 @@ fun Walks(ledger: Ledger, steps: Steps, now: Instant, delete: (Long) -> Unit) {
                 }
             }
             item(key = "report") { ReportForm(report, shown, pick, inset.padding(bottom = 16.dp)) }
-        } else if (rows.isEmpty()) {
+        } else if (rows.isEmpty() && older != null) {
             item(key = "none") {
                 Text(
                     stringResource(R.string.no_walks),
@@ -181,14 +184,15 @@ private fun PromotionRow(number: Int, since: Instant, now: Instant, modifier: Mo
 @Composable
 private fun StartingRow(walk: Stretch, now: Instant, modifier: Modifier) {
     val context = LocalContext.current
-    val on = day(context, walk.first, now).replaceFirstChar { it.uppercase() }
+    val zone = walk.zone ?: ZoneId.systemDefault()
+    val on = day(context, walk.first, now, zone).replaceFirstChar { it.uppercase() }
     Column(
         modifier.testTag("starting").fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         Arrangement.spacedBy(2.dp),
     ) {
         Text(stringResource(R.string.walk_title, on, walk.minutes), style = MaterialTheme.typography.titleMedium.typed())
         Text(
-            stringResource(R.string.from_to, clockTime(context, walk.first), stringResource(R.string.now)),
+            stringResource(R.string.from_to, clockTime(context, walk.first, zone), stringResource(R.string.now)),
             style = MaterialTheme.typography.bodyMedium.typed(),
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -229,14 +233,16 @@ private fun steps(count: Int): String =
 private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> Unit) {
     val context = LocalContext.current
     val goingOn = walk.isGoingOn(now)
+    val zone = walk.zone ?: ZoneId.systemDefault()
     // A walk added by hand has only its end.
-    val on = day(context, walk.startedAt ?: walk.endedAt, now).replaceFirstChar { it.uppercase() }
+    val on = day(context, walk.startedAt ?: walk.endedAt, now, zone).replaceFirstChar { it.uppercase() }
     // A noticed walk's last minute is walked too, so it ends a minute after that one starts.
     val end = if (walk.startedAt == null) walk.endedAt else walk.endedAt.plus(1, ChronoUnit.MINUTES)
     val times = when {
-        walk.startedAt == null -> clockTime(context, end)
-        goingOn -> stringResource(R.string.from_to, clockTime(context, walk.startedAt), stringResource(R.string.now))
-        else -> timeSpan(context, walk.startedAt, end)
+        walk.startedAt == null -> clockTime(context, end, zone)
+        goingOn ->
+            stringResource(R.string.from_to, clockTime(context, walk.startedAt, zone), stringResource(R.string.now))
+        else -> timeSpan(context, walk.startedAt, end, zone)
     }
     val place = modifier.testTag("walk ${walk.id}").padding(start = 20.dp, top = 14.dp, end = 8.dp, bottom = 14.dp)
     Beside(place, {
@@ -257,7 +263,7 @@ private fun WalkRow(walk: Walk, now: Instant, modifier: Modifier, delete: () -> 
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleMedium.typed(),
         )
-        val ended = dayAndTime(context, end, now)
+        val ended = dayAndTime(context, end, now, zone)
         IconAction(
             R.drawable.ic_delete,
             if (goingOn) {
