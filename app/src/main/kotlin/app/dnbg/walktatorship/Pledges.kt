@@ -57,6 +57,7 @@ import app.dnbg.walktatorship.counting.pledgeRations
 import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.sacrificeEnd
 import app.dnbg.walktatorship.counting.sacrificing
+import app.dnbg.walktatorship.counting.shut
 import java.time.Duration
 import java.time.Instant
 
@@ -79,18 +80,20 @@ private fun length(length: Duration): String {
 
 /**
  * How things stand with a pledge that is going on, in a line or two, or with a
- * sacrifice made before there were pledges. Null with neither.
+ * sacrifice made before there were pledges. Null with neither, and while apps
+ * are blocked with minutes left, when the stamp on Home says so.
  */
 @Composable
 fun pledgeStands(ledger: Ledger, now: Instant): String? {
     val context = LocalContext.current
+    if (ledger.shut(now) != null && ledger.balance(now) > 0) return null
     val going = ledger.pledging(now)
     if (going == null) {
         val until = ledger.sacrificing(now)?.until ?: return null
-        return withKept(ledger, now, stringResource(R.string.sacrifice_until, dayAndTime(context, until, now)))
+        return stringResource(R.string.sacrifice_until, dayAndTime(context, until, now))
     }
     val hour = ledger.pledgeHour(now)
-        ?: return withKept(ledger, now, stringResource(R.string.pledge_home_whole, dayAndTime(context, going.until, now)))
+        ?: return stringResource(R.string.pledge_home_whole, dayAndTime(context, going.until, now))
     val left = minOf(hour.left, ledger.balance(now))
     return when {
         hour.left == 0 -> stringResource(R.string.pledge_home_opens, clockTime(context, hour.ends))
@@ -101,13 +104,6 @@ fun pledgeStands(ledger: Ledger, now: Instant): String? {
             clockTime(context, hour.ends),
         )
     }
-}
-
-/** [words], and how many minutes wait for the end, if any do. */
-@Composable
-private fun withKept(ledger: Ledger, now: Instant, words: String): String {
-    val kept = ledger.kept(now)
-    return if (kept == 0) words else "$words ${pluralStringResource(R.plurals.kept_for_you, kept, kept)}"
 }
 
 /**
@@ -128,7 +124,6 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
         }
         if (sacrificed != null) {
             Sacrificed(sacrificed, now)
-            Kept(ledger.kept(now))
             return@Form
         }
         Text(stringResource(R.string.pledge_asks), style = MaterialTheme.typography.bodyMedium)
@@ -176,17 +171,6 @@ private fun until(@StringRes words: Int, end: Instant, now: Instant): String {
     return stringResource(words, day(context, end, now), clockTime(context, end).replace(' ', '\u00A0'))
 }
 
-/** The minutes that wait for the end of a sacrifice, if there are any. */
-@Composable
-private fun Kept(minutes: Int) {
-    if (minutes == 0) return
-    Quiet(
-        pluralStringResource(R.plurals.kept_for_afterwards, minutes, minutes),
-        Modifier.fillMaxWidth(),
-        TextAlign.Center,
-    )
-}
-
 /** The buttons of the dial, and the space between each and the length. */
 private val STEP = 52.dp
 private val BESIDE = 8.dp
@@ -196,7 +180,7 @@ private val SMALLEST_ON_ONE_LINE = 26.dp
 
 /** The large stencil figures of the card. */
 @Composable
-private fun figures() = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 60.sp)
+fun figures() = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 60.sp)
 
 /**
  * The two dials: the free minutes of every hour, and how long, with when that
@@ -269,7 +253,7 @@ private fun Dials(free: Int, lasting: Int, now: Instant, setFree: (Int) -> Unit,
  * them all. [labels] are what the buttons are called, the one for less first.
  */
 @Composable
-private fun Dial(
+fun Dial(
     chosen: String,
     style: TextStyle,
     words: String,
@@ -279,6 +263,7 @@ private fun Dial(
     at: Int,
     last: Int,
     set: (Int) -> Unit,
+    enabled: Boolean = true,
 ) {
     @Composable
     fun Words() = Text(
@@ -290,7 +275,7 @@ private fun Dial(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(BESIDE), Alignment.CenterVertically) {
-            Step("−", labels.first, "less $tag", at > 0) { set(at - 1) }
+            Step("−", labels.first, "less $tag", enabled && at > 0) { set(at - 1) }
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 Text(
                     chosen,
@@ -302,7 +287,7 @@ private fun Dial(
                 )
                 if (!wordsBelow) Words()
             }
-            Step("+", labels.second, "more $tag", at < last) { set(at + 1) }
+            Step("+", labels.second, "more $tag", enabled && at < last) { set(at + 1) }
         }
         if (wordsBelow) Words()
     }
@@ -370,7 +355,6 @@ private fun Standing(ledger: Ledger, going: Pledge, now: Instant) {
         },
     )
     if (words.isNotEmpty()) Quiet(words.joinToString(" "), Modifier.fillMaxWidth().testTag("standing words"), TextAlign.Center)
-    if (going.whole) Kept(ledger.kept(now))
 }
 
 /** How long is left of the sacrifice that is going on, and how much of it has passed. */
@@ -419,7 +403,7 @@ private fun Typed(words: String) {
  * so that there is never nothing left of a sacrifice that is going on.
  */
 @Composable
-private fun timeLeft(left: Duration): String {
+fun timeLeft(left: Duration): String {
     val minutes = (left.toMillis() + 59_999) / 60_000
     val hours = minutes / 60
     return when {

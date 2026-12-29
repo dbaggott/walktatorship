@@ -6,12 +6,14 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.ComponentName
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.FreeChoices
@@ -20,6 +22,7 @@ import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.makePledge
 import app.dnbg.walktatorship.counting.sacrificeFor
+import app.dnbg.walktatorship.counting.setRest
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -221,5 +224,38 @@ class BlockingTest {
         assertEquals(listOf("1 minute of screen time left"), warnings())
         use(1)
         assertEquals(emptyList<String>(), warnings())
+    }
+
+    /** Switches the rest on, after so long on a video app without a break. */
+    private fun onAppsFor(minutes: Long) {
+        walked(60)
+        LedgerStore(app).update { it.setRest(true, 30, Instant.now()) }
+        ScreenStore(app).save(Screen(now.minusSeconds(30), stretch = Duration.ofMinutes(minutes)))
+        allowBlocking()
+        opened("com.google.android.youtube")
+    }
+
+    private fun allowBlocking() = Settings.Secure.putString(
+        app.contentResolver,
+        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ComponentName(app, BlockService::class.java).flattenToString(),
+    )
+
+    @Test
+    fun afterTooLongOnAppsARestIsWarnedOf() {
+        onAppsFor(30)
+        connected()
+        assertEquals("com.google.android.youtube", cameUp())
+        val rest = LedgerStore(app).load().rest
+        assertTrue("$rest", rest != null && rest.after == 30)
+    }
+
+    @Test
+    fun beforeThenNothingComesUp() {
+        onAppsFor(28)
+        connected()
+
+        assertNull(cameUp())
+        assertNull(LedgerStore(app).load().rest)
     }
 }

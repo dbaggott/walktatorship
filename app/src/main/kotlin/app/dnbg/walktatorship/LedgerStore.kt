@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import app.dnbg.walktatorship.counting.Attempt
 import app.dnbg.walktatorship.counting.Challenge
+import app.dnbg.walktatorship.counting.Hold
+import app.dnbg.walktatorship.counting.Rest
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Pledge
 import app.dnbg.walktatorship.counting.Result
@@ -46,6 +48,10 @@ class LedgerStore(context: Context) {
         val levels = json.optJSONArray("levels") ?: JSONArray()
         val attempts = json.optJSONArray("attempts") ?: JSONArray()
         val walks = json.getJSONArray("walks")
+        val sacrifice = json.optJSONObject("sacrifice")?.run {
+            Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
+        }
+        val holds = json.optJSONArray("holds")
         val ledger = Ledger(
             walks = List(walks.length()) { i ->
                 walks.getJSONObject(i).run {
@@ -110,8 +116,26 @@ class LedgerStore(context: Context) {
                     getBoolean("settled"),
                 )
             },
-            sacrifice = json.optJSONObject("sacrifice")?.run {
-                Sacrifice(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
+            sacrifice = sacrifice,
+            // Before these were saved, only a sacrifice held minutes.
+            holds = if (holds == null) {
+                listOfNotNull(sacrifice?.let { Hold(it.from, it.until) })
+            } else {
+                List(holds.length()) { i ->
+                    holds.getJSONObject(i).run {
+                        Hold(Instant.ofEpochMilli(getLong("from")), Instant.ofEpochMilli(getLong("until")))
+                    }
+                }
+            },
+            restOn = json.optBoolean("restOn"),
+            restAfter = json.optInt("restAfter", 30),
+            rest = json.optJSONObject("rest")?.run {
+                Rest(
+                    Instant.ofEpochMilli(getLong("from")),
+                    getInt("after"),
+                    Instant.ofEpochMilli(getLong("until")),
+                    getBoolean("settled"),
+                )
             },
         )
         // What was saved before this was kept has only the numbers of its walks.
@@ -156,6 +180,20 @@ class LedgerStore(context: Context) {
                     JSONObject().put("from", it.from.toEpochMilli()).put("until", it.until.toEpochMilli())
                 },
             )
+        val holds = ledger.holds.map {
+            JSONObject().put("from", it.from.toEpochMilli()).put("until", it.until.toEpochMilli())
+        }
+        json.put("holds", JSONArray(holds)).put("restOn", ledger.restOn).put("restAfter", ledger.restAfter)
+        ledger.rest?.let {
+            json.put(
+                "rest",
+                JSONObject()
+                    .put("from", it.from.toEpochMilli())
+                    .put("after", it.after)
+                    .put("until", it.until.toEpochMilli())
+                    .put("settled", it.settled),
+            )
+        }
         ledger.pledge?.let {
             json.put(
                 "pledge",

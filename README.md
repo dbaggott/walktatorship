@@ -14,7 +14,7 @@ A walk also shows in Reports while it is still shorter than 5 minutes, and is go
 
 [How long things are kept](#what-is-kept) doesn't depend on how they are shown.
 
-Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, meeting and work chat apps, Signal, WhatsApp, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. A [pledge](#pledges) can also block them for the rest of an hour. That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
+Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, meeting and work chat apps, Signal, WhatsApp, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. A [pledge](#pledges) or a [compulsory rest](#compulsory-rest) can also block them while there are minutes, as [below](#blocked-while-there-are-minutes). That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
 
 Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
@@ -84,7 +84,7 @@ At the bottom of the Rations tab, part of every hour can be pledged for the good
 
 It is a limit for each hour, counted from when the pledge is made. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
 
-With all 60 pledged it is as with no minutes until the end: the apps that use them are blocked and rations can't be used. The minutes there are stay: none are used, and they run out that much later, also those earned by walking meanwhile.
+With all 60 pledged it is as with no minutes until the end: the apps that use them are blocked and rations can't be used.
 
 A pledge of more than 24 hours gives black rations at its end, at any rank: one for each full 24 hours given up in all, and at least one.
 
@@ -98,6 +98,18 @@ A pledge of more than 24 hours gives black rations at its end, at any rank: one 
 
 It gives none if blocking or counting was switched off while it went on.
 
+## Blocked while there are minutes
+
+A pledge of the whole hour, a pledge's limit for an hour and a compulsory rest block apps in one way. No minutes are used meanwhile and none run out: they run out that much later, also those earned by walking then. Home shows the minutes as always, faded under a red "Blocked" stamp with when apps open again, and a tap on it says why. The screen over a blocked app counts down to the same time. With several reasons, each is named, and the time is when apps really open. With no minutes left, Home has no stamp.
+
+## Compulsory rest
+
+It is off until switched on, under Public health in the settings, where the time before a rest can be set from 10 to 120 minutes. It starts at 30. Like pledges, it needs walks noticed, screen time counted and apps blocked.
+
+The time on all apps that use minutes adds up, and 5 minutes in a row away from them, also with the screen off or blocked, starts the count again. When the time is reached, apps are blocked for 30 seconds by a screen that says a rest is coming and closes by itself. After 3 minutes to finish up, they are blocked for 5 minutes. Time already spent away when those begin counts toward them.
+
+From the warning until the rest is over, rations aren't accepted for minutes (they can still be [donated](#virtue)), no exemptions are granted, and the rest can't be changed or switched off. With no minutes left there is no warning and no rest.
+
 ## Virtue
 
 Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks also says how much there is, what earned it and what earns more.
@@ -108,7 +120,7 @@ Virtue is what was given up, beside the rank, which is how hard the walking was.
 | A day on which all three goals of [today's walking](#todays-walking) are met | 1 |
 | A pledge of 24 hours or less, kept to the end | 1 for each full 4 hours given up in all |
 
-A ration is donated on the Rations tab, after a question, as it can't be taken back. It gives no screen time, so it can also be done during a pledge. A day counts once, as soon as walking meets the third goal. Hours given up are counted as for a pledge's rations, and a pledge that gives none because blocking or counting was switched off gives no virtue either. Pledges give at most 2 virtue in a week, Monday to Sunday, by when they end.
+A ration is donated on the Rations tab, after a question, as it can't be taken back. It gives no screen time, so it can also be done during a pledge or a rest. A day counts once, as soon as walking meets the third goal. Hours given up are counted as for a pledge's rations, and a pledge that gives none because blocking or counting was switched off gives no virtue either. Pledges give at most 2 virtue in a week, Monday to Sunday, by when they end.
 
 Virtue buys nothing and is never lost: deleting a walk doesn't take it away, or let the same day count twice. Everyone starts with none. The laurel grows a step for every 7, 18 steps in all, each a pair of leaves from the bottom up: six pairs grow, then each gets gold veins, and then each turns brass.
 

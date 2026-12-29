@@ -17,11 +17,11 @@ class SacrificeTest {
         count(Stretch(minute(from), minute(to), (to - from + 1).toInt()))
 
     @Test
-    fun itIsAsIfThereWereNoMinutesUntilItEnds() {
+    fun noMinutesCanBeUsedUntilItEnds() {
         val ledger = new.sacrificeFor(hour, start)
 
-        assertEquals(0, ledger.balance(minute(59)))
-        assertEquals(60, ledger.kept(minute(59)))
+        assertEquals(0, ledger.usable(minute(59)))
+        assertEquals(60, ledger.balance(minute(59)))
         assertEquals(60, ledger.balance(minute(60)))
     }
 
@@ -29,8 +29,8 @@ class SacrificeTest {
     fun noMinutesAreUsedInIt() {
         val ledger = new.sacrificeFor(hour, minute(10))
 
-        assertEquals(59, ledger.use(1, minute(9)).kept(minute(10)))
-        assertEquals(60, ledger.use(1, minute(10)).kept(minute(10)))
+        assertEquals(59, ledger.use(1, minute(9)).balance(minute(10)))
+        assertEquals(60, ledger.use(1, minute(10)).balance(minute(10)))
         assertEquals(59, ledger.use(1, minute(70)).balance(minute(70)))
     }
 
@@ -45,7 +45,7 @@ class SacrificeTest {
     fun minutesThatHadRunOutStaySo() {
         val after = start + lasts + hour
 
-        assertEquals(0, new.sacrificeFor(hour, after).kept(after))
+        assertEquals(0, new.sacrificeFor(hour, after).balance(after))
     }
 
     @Test

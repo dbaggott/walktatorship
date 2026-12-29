@@ -20,8 +20,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.COUNT_APART
+import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.breakPledge
 import app.dnbg.walktatorship.counting.pledging
+import app.dnbg.walktatorship.counting.resting
+import app.dnbg.walktatorship.counting.shut
+import app.dnbg.walktatorship.counting.startRest
 import app.dnbg.walktatorship.counting.untilNextLook
 import app.dnbg.walktatorship.counting.usable
 import java.time.Duration
@@ -43,7 +47,7 @@ fun blockingIsOn(context: Context): Boolean {
 }
 
 /** Whether apps would be blocked and their use counted, which takes all of these. */
-private fun enforces(context: Context) = blockingIsOn(context) && maySeeUsage(context) && canEarn(context)
+fun enforces(context: Context) = blockingIsOn(context) && maySeeUsage(context) && canEarn(context)
 
 /** Notes on a pledge that is going on if blocking or counting is switched off. */
 fun checkPledge(context: Context, now: Instant = Instant.now()) {
@@ -53,8 +57,8 @@ fun checkPledge(context: Context, now: Instant = Instant.now()) {
 }
 
 /**
- * Blocks the apps that use minutes while there are none, or a pledge has this
- * hour's used up. It is an accessibility
+ * Blocks the apps that use minutes while there are none, or a pledge or a
+ * compulsory rest holds them, and starts that rest. It is an accessibility
  * service for what only that may do: bring up a screen over another app. It
  * can't read what is on the screen.
  *
@@ -179,7 +183,9 @@ class BlockService : AccessibilityService() {
     private fun block() {
         val now = Instant.now()
         // Without a way to earn minutes, the phone would stay blocked for good.
-        if (!canEarn(this) || LedgerStore(this).load().usable(now) > 0) return
+        if (!canEarn(this)) return
+        val ledger = LedgerStore(this).load()
+        if (ledger.usable(now) > 0 && !restStarts(ledger, now)) return
         val apps = appsUsingMinutes(this, now, ::uses)
         val app = apps.firstOrNull() ?: return
         // A screen over one half of a split screen would leave the other in use.
@@ -190,6 +196,18 @@ class BlockService : AccessibilityService() {
                 // No user action: a video app isn't to shrink into a floating window.
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
         )
+    }
+
+    /** Warns of a rest if an app is in front after the time set, without one. Says whether it did. */
+    private fun restStarts(ledger: Ledger, now: Instant): Boolean {
+        if (!ledger.restOn || ledger.resting(now) != null) return false
+        val limit = Duration.ofMinutes(ledger.restAfter.toLong())
+        val saved = ScreenStore(this).load() ?: return false
+        // Not even all the time since the last count would make it due.
+        if (saved.stretch + Duration.between(saved.until, now) < limit || !enforces(this)) return false
+        val screen = screenNow(this, now, uses()) ?: return false
+        if (screen.stretch < limit || screen.inUse(uses()).isEmpty()) return false
+        return LedgerStore(this).update { it.startRest(now) }.shut(now) != null
     }
 }
 

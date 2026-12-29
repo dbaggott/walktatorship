@@ -22,11 +22,21 @@ private const val NEARLY_OUT = 2
  * anything that is saved, call for a look without waiting.
  */
 fun Ledger.untilNextLook(now: Instant, sinceCount: Duration, settle: Duration, screen: () -> Screen?): Duration {
-    val left = balance(now)
-    // Also while a pledge blocks apps, or soon will.
+    val left = usable(now)
+    // Also while apps are blocked, or a pledge soon will.
     val inHour = pledgeHour(now)?.left
     if (left <= NEARLY_OUT || (inHour != null && inHour <= NEARLY_OUT)) return OFTEN
     val due = mutableListOf(SELDOM - sinceCount)
+    // A rest begins with nothing saved to say so, and is warned of once it is due.
+    val resting = resting(now)
+    if (resting != null) {
+        if (resting.begins > now) due += Duration.between(now, resting.begins)
+    } else if (restOn) {
+        screen()?.let {
+            val stretch = it.stretch + Duration.between(it.until, now)
+            due += maxOf(Duration.ofMinutes(restAfter.toLong()) - stretch, OFTEN)
+        }
+    }
     // Minutes run out with nothing saved to say so.
     walks.filter { it.left(now) > 0 }.minOfOrNull { it.runsOutAt }?.let { due += Duration.between(now, it) }
     // The next minute used calls for a warning, which is to come on time.

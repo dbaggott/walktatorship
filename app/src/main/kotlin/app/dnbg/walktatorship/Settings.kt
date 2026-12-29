@@ -43,11 +43,20 @@ import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
 import app.dnbg.walktatorship.counting.mayAddFreeApps
 import app.dnbg.walktatorship.counting.pledging
+import app.dnbg.walktatorship.counting.resting
+import app.dnbg.walktatorship.counting.sacrificing
 import java.time.Instant
 
 /** How times are written, light or dark, the apps that use no minutes, privacy, and the app's version. */
 @Composable
-fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrificedUntil: Instant?) {
+fun Settings(
+    store: LedgerStore,
+    balance: Int,
+    pledgedUntil: Instant?,
+    sacrificedUntil: Instant?,
+    rest: RestSetting,
+    setRest: (Boolean, Int) -> Unit,
+) {
     val context = LocalContext.current
     val apps = remember { installedApps(context) }
     val freeApps = remember { FreeAppsStore(context) }
@@ -61,7 +70,8 @@ fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrifice
         val uses = usesMinutes(context)
         apps.filterNot { always(it.id) }.partition { uses(it.id) }
     }
-    val mayAdd = pledgedUntil == null && mayAddFreeApps(balance)
+    val mayAdd = pledgedUntil == null && sacrificedUntil == null && rest.lockedUntil == null &&
+        mayAddFreeApps(balance)
     // Whether to say why an app can't be added, which pressing the button asks.
     var refused by remember { mutableStateOf(false) }
     LaunchedEffect(mayAdd) { if (mayAdd) refused = false }
@@ -78,7 +88,8 @@ fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrifice
         // The minutes may have gone down since the list came up.
         val ledger = store.load()
         val now = Instant.now()
-        if (ledger.pledging(now) == null && mayAddFreeApps(ledger.balance(now))) change { it.add(app) }
+        val blocked = ledger.pledging(now) != null || ledger.sacrificing(now) != null || ledger.resting(now) != null
+        if (!blocked && mayAddFreeApps(ledger.balance(now))) change { it.add(app) }
         adding = false
     }
 
@@ -91,6 +102,8 @@ fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrifice
         item { TimeFormat() }
         item { Heading(stringResource(R.string.theme)) }
         item { Theme() }
+        item { Heading(stringResource(R.string.public_health)) }
+        item { RestCard(rest, setRest) }
         item { Heading(stringResource(R.string.free_apps)) }
         item {
             Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
@@ -157,7 +170,9 @@ fun Settings(store: LedgerStore, balance: Int, pledgedUntil: Instant?, sacrifice
             }
         }
     }
-    if (refused && !mayAdd) ExemptionDenied(balance, pledgedUntil, sacrificedUntil) { refused = false }
+    if (refused && !mayAdd) {
+        ExemptionDenied(balance, pledgedUntil, sacrificedUntil, rest.lockedUntil) { refused = false }
+    }
     free.find { it.id == removing }?.let { app ->
         AskDialog(
             title = stringResource(R.string.remove_title, app.name),
@@ -215,13 +230,22 @@ private fun Version() {
 
 /** Why an app can't be added now. */
 @Composable
-private fun ExemptionDenied(balance: Int, pledgedUntil: Instant?, sacrificedUntil: Instant?, close: () -> Unit) {
+private fun ExemptionDenied(
+    balance: Int,
+    pledgedUntil: Instant?,
+    sacrificedUntil: Instant?,
+    restingUntil: Instant?,
+    close: () -> Unit,
+) {
     PaperDialog(
         stringResource(R.string.exemption_title),
         close,
         buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
     ) {
-        if (pledgedUntil != null) {
+        if (restingUntil != null && pledgedUntil == null) {
+            val until = endTime(LocalContext.current, restingUntil, Instant.now())
+            Text(stringResource(R.string.exemption_rest, until), Modifier.testTag("addLocked"))
+        } else if (pledgedUntil != null) {
             val until = dayAndTime(LocalContext.current, pledgedUntil, Instant.now())
             Text(stringResource(R.string.exemption_pledge, until), Modifier.testTag("addLocked"))
         } else if (sacrificedUntil == null) {

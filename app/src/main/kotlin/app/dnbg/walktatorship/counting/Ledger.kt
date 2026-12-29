@@ -22,8 +22,8 @@ enum class Source { WALK, STAMP, START }
  * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
  * while, unseen, so that the same steps don't bring it back. [steps] are those
  * from its start to its end, or null if they weren't kept. [held] is how much
- * later it runs out for the latest sacrifice. [zone] is the time zone it was
- * walked in, or null if that wasn't kept.
+ * later it runs out for the times apps were blocked. [zone] is the time zone it
+ * was walked in, or null if that wasn't kept.
  */
 data class Walk(
     val id: Long,
@@ -53,9 +53,11 @@ data class Walk(
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
  * not granted. [sacrifice] is the latest time in which all screen time was given
- * up, and [pledge] the latest one made. [virtue] is what has been given up for
- * good. [lastId] is the highest number a walk has
- * had, so that none is used again once its walk is gone.
+ * up, and [pledge] the latest one made. [holds] are the times apps were blocked
+ * for another reason than running out. With [restOn], a rest comes after
+ * [restAfter] minutes on apps, and [rest] is the latest one. [virtue] is what has
+ * been given up for good. [lastId] is the highest number a walk has had, so that
+ * none is used again once its walk is gone.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -65,14 +67,15 @@ data class Ledger(
     val denied: Int? = null,
     val sacrifice: Sacrifice? = null,
     val pledge: Pledge? = null,
+    val holds: List<Hold> = emptyList(),
+    val restOn: Boolean = false,
+    val restAfter: Int = 30,
+    val rest: Rest? = null,
     val lastId: Long = 0,
     val virtue: Virtue = Virtue(),
 ) {
-    /** The minutes there are to use, which are none during a sacrifice. */
-    fun balance(now: Instant): Int = if (sacrificing(now) != null) 0 else kept(now)
-
-    /** The minutes there are, also those that wait for a sacrifice to end. */
-    fun kept(now: Instant): Int = walks.sumOf { it.left(now) }
+    /** The minutes there are, also while apps are blocked. See [usable]. */
+    fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
 
     /**
      * Starts with permit 1, with minutes and a stamp, so that apps aren't blocked
@@ -89,9 +92,9 @@ data class Ledger(
 
     /**
      * Turns the last stamp into minutes, which last as long as the permit's do.
-     * Not while a sacrifice or a pledge blocks apps, when they couldn't be used.
+     * Not while apps are blocked, when they couldn't be used, or a rest is on its way.
      */
-    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || sacrificing(now) != null || shutUntil(now) != null) {
+    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || shut(now) != null || resting(now) != null) {
         this
     } else {
         copy(stamps = stamps.dropLast(1)).give(STAMP_MINUTES, Source.STAMP, now)
@@ -101,7 +104,7 @@ data class Ledger(
         // On a whole minute, as walks are.
         val at = now.truncatedTo(ChronoUnit.MINUTES)
         val given = Walk(highestId + 1, 0, at, minutes, at + permitNumbers.lasts, source = source)
-        return adding(given)
+        return adding(given.heldBy(holds))
     }
 
     /** The highest number a walk has had. */
@@ -139,7 +142,7 @@ data class Ledger(
                 steps = stretch.steps,
                 zone = stretch.zone,
             )
-            return adding(walk.heldBy(sacrifice))
+            return adding(walk.heldBy(holds))
         }
         // A deleted walk and one that wasn't stay as they are.
         if (known.any { it.deleted != first.deleted }) return this
@@ -164,7 +167,7 @@ data class Ledger(
             used = known.sumOf { it.used },
             startedAt = minOf(first.startedAt!!, stretch.first),
             steps = steps ?: first.steps.takeIf { known.size == 1 },
-        ).heldBy(sacrifice)
+        ).heldBy(holds)
         val joined = known.map { it.id }.toSet() - first.id
         val left = keeping { it.id !in joined }
         return left.copy(walks = left.walks.map { if (it.id == first.id) grown else it })
@@ -186,10 +189,10 @@ data class Ledger(
      * Uses minutes as of [at], those that run out soonest first. Screen time may
      * be counted a while after it happened, so this takes only from walks that
      * had started by then and hadn't run out. What is more than they have left
-     * is ignored: minutes are never owed. Nothing is taken for a time in a sacrifice.
+     * is ignored: minutes are never owed. Nothing is taken for a time in a hold.
      */
     fun use(minutes: Int, at: Instant): Ledger {
-        if (sacrifice != null && at >= sacrifice.from && at < sacrifice.until) return this
+        if (holds.any { at >= it.from && at < it.until }) return this
         var wanted = minutes
         val taken = walks.filter { (it.startedAt ?: it.endedAt) <= at }
             .sortedWith(compareBy({ it.runsOutAt }, { it.endedAt }, { it.id }))

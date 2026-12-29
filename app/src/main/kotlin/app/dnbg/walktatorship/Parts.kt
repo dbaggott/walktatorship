@@ -42,6 +42,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -224,8 +225,13 @@ fun PaperDialog(
 
 /** A rubber stamp, such as "Granted", a little askew. */
 @Composable
-fun RubberStamp(text: String, color: Color, modifier: Modifier = Modifier, large: Boolean = false) {
-    val style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleSmall
+fun RubberStamp(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    style: TextStyle = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleSmall,
+) {
     val line = if (large) 4.dp else 2.dp
     Box(modifier.rotate(-9f).border(line, color).padding(line + 2.dp).border(1.dp, color)) {
         Text(

@@ -53,6 +53,7 @@ import app.dnbg.walktatorship.counting.STAMP_MINUTES
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.challengesAreOpen
 import app.dnbg.walktatorship.counting.pledging
+import app.dnbg.walktatorship.counting.resting
 import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.shutUntil
 import java.time.Duration
@@ -97,6 +98,7 @@ fun StampsScreen(
 ) {
     // Why rations aren't accepted now, if they aren't.
     val refused = when {
+        ledger.resting(now) != null -> R.string.no_stamps_in_rest
         ledger.shutUntil(now) != null -> R.string.no_stamps_in_pledge
         ledger.sacrificing(now) == null -> null
         ledger.pledging(now) != null -> R.string.no_stamps_in_pledge
