@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.11.0 — 2026-12-29
+
+- Home shows today's walking: minutes walked, steps on walks and longest walk, each with a goal worked out from your own past days.
+
 ## 1.10.0 — 2026-12-28
 
 - The Walks tab is now called Reports, and also shows the date of each of your promotions.
