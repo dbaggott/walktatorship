@@ -1,1 +1,0 @@
-- A meter in Today's walking that has no goal yet is now grey and says "Calibrating", and one line below says how many more days with a walk it takes to set your goals.

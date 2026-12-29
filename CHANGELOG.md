@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.25.0 — 2026-12-29
+
+- A meter in Today's walking that has no goal yet is now grey and says "Calibrating", and one line below says how many more days with a walk it takes to set your goals.
+
 ## 1.24.0 — 2026-12-29
 
 - Ranks now starts with the badges of the ranks you have passed, in one row (tap one for its name and motto), then your current rank with your virtue as a large number. Tap the number to read what earned it and how to earn more.
