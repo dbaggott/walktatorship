@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -65,9 +68,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-// Pledging screen time, at the bottom of the Rations screen.
+// Pledging screen time, on the Rations screen.
 
-/** "20 minutes", for the free minutes of an hour. */
+/** "20 minutes", of an hour. */
 @Composable
 private fun freeMinutes(minutes: Int): String = pluralStringResource(R.plurals.lasting_minutes, minutes, minutes)
 
@@ -130,7 +133,7 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
             Sacrificed(sacrificed, now)
             return@Form
         }
-        Text(stringResource(R.string.pledge_asks), style = MaterialTheme.typography.bodyMedium)
+        Asks(free)
         // Said until the next is made, so that nobody is left to wonder where the rations or the virtue are.
         ledger.pledge?.takeIf { it.broken }?.let {
             when {
@@ -148,6 +151,29 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
         val asked = stringResource(R.string.pledge_button, freeMinutes(PLEDGE_FREE[free]), length(length))
         MainButton(asked, Modifier.fillMaxWidth().testTag("give")) { pledge(PLEDGE_FREE[free], length) }
         Quiet(stringResource(R.string.pledge_final), Modifier.fillMaxWidth(), TextAlign.Center)
+    }
+}
+
+/**
+ * What the pledge at [free] on the dial asks and does. It is as tall as
+ * the tallest that any choice makes it, so that the dials below stay put.
+ */
+@Composable
+private fun Asks(free: Int) {
+    Box {
+        PLEDGE_FREE.forEach { minutes ->
+            val does = if (minutes == PLEDGE_FREE.last()) {
+                stringResource(R.string.pledge_asks_whole)
+            } else {
+                stringResource(R.string.pledge_asks_hour, minutes, 60 - minutes)
+            }
+            // The others only take up their room: neither seen nor read out.
+            Text(
+                "${stringResource(R.string.pledge_asks)} $does",
+                if (minutes == PLEDGE_FREE[free]) Modifier.testTag("asks") else Modifier.alpha(0f).clearAndSetSemantics {},
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 
@@ -218,7 +244,7 @@ private val SMALLEST_ON_ONE_LINE = 26.dp
 fun figures() = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 60.sp)
 
 /**
- * The two dials: the free minutes of every hour, and how long, with when that
+ * The two dials: the minutes without apps of every hour, and how long, with when that
  * would end. All that they can show is written in the same size, one that fits
  * each of it, so that the buttons stay put as they are stepped through.
  */
