@@ -1,1 +1,0 @@
-- On Home, the rank and minutes stand a little further from the badge, which has about as much room on both sides.
