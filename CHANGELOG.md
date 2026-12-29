@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.17.0 — 2026-12-29
+
+- The app has a new icon: a brass footprint with a star, on green sunrays.
+
 ## 1.16.0 — 2026-12-29
 
 - The sacrifice card under Rations has a new dial: it shows when a sacrifice would end before you make it, and while one goes on, it counts down the time left above a bar that fills.
