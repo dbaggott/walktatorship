@@ -1,3 +1,0 @@
-- The badge on Home is bigger, with your rank and the minutes remaining beside it and the timeline below. The "Screen time allowance" title is gone.
-- Leaves still to earn show as a faint outline around the pin, and the first pair now grows at 1 virtue instead of 7.
-- A pledge of 24 hours or less now says how much virtue it gives before you make it.
