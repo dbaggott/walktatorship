@@ -1,1 +1,0 @@
-- Every walk is now kept for good, and Reports and Home show it on the day and at the time it was where you walked it, also after travel. The steps of each day are saved too, for later reports.
