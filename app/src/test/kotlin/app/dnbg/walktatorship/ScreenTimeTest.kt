@@ -140,6 +140,22 @@ class ScreenTimeTest {
             "com.google.android.apps.maps",
             "com.google.android.apps.youtube.music",
             "org.thoughtcrime.securesms",
+            "com.whatsapp",
+            "com.whatsapp.w4b",
+            "us.zoom.videomeetings",
+            "com.google.android.apps.tachyon",
+            "com.google.android.apps.dynamite",
+            "com.Slack",
+            "com.microsoft.teams",
+            "com.cisco.wx2.android",
+            "com.logmein.gotoconnect",
+            "com.glip.mobile",
+            "com.zoho.meeting",
+            "com.zoho.chat",
+            "org.jitsi.meet",
+            "com.mattermost.rn",
+            "chat.rocket.android",
+            "com.zulipmobile",
             "com.google.android.apps.messaging",
             "com.google.android.dialer",
             "some.navigation",
@@ -149,8 +165,13 @@ class ScreenTimeTest {
             "com.google.android.GoogleCamera",
         )
         assertEquals(emptyList<String>(), free.filter(uses))
-        val others = listOf("com.google.android.youtube", "some.game", "com.android.settings", "com.whatsapp", "some.filters")
+        val others = listOf("com.google.android.youtube", "some.game", "com.android.settings", "some.filters") +
+            listOf("org.telegram.messenger", "com.facebook.orca", "com.discord", "com.google.android.gm")
         assertEquals(others, others.filter(uses))
+
+        // An app that a person took off the list stays off.
+        FreeAppsStore(app).save(FreeChoices().remove("com.Slack"))
+        assertEquals(listOf("com.Slack"), listOf("com.Slack", "com.whatsapp").filter(usesMinutes(app)))
 
         // What a person chose counts, but not against what is always free.
         FreeAppsStore(app).save(
