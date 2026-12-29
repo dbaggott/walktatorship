@@ -1,1 +1,0 @@
-- New words in Settings for the Privacy paper and for what the compulsory rest under Public health does.
