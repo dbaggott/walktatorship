@@ -58,8 +58,8 @@ class PledgeTest {
     fun aWholeHourIsAsASacrifice() {
         val ledger = new.makePledge(60, day, start)
 
-        assertEquals(0, ledger.balance(minute(5)))
-        assertEquals(60, ledger.kept(minute(5)))
+        assertEquals(0, ledger.usable(minute(5)))
+        assertEquals(60, ledger.balance(minute(5)))
         assertEquals(new.walks.single().runsOutAt + day, ledger.walks.single().runsOutAt)
         assertNull(ledger.pledgeHour(minute(5)))
         assertEquals(60, ledger.balance(start + day))

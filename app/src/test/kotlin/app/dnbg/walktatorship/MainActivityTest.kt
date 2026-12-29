@@ -19,7 +19,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -51,6 +54,7 @@ import app.dnbg.walktatorship.counting.Summary
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.makePledge
+import app.dnbg.walktatorship.counting.startRest
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.takeOn
 import java.time.Duration
@@ -781,6 +785,7 @@ class MainActivityTest {
         compose.onNodeWithTag("standing words").assertTextEquals("2 d 0 h left. 1 ration at the end.")
         // The minutes are there to use.
         open(Tab.HOME)
+        compose.onNodeWithTag("blocked").assertDoesNotExist()
         balanceIs(60)
         compose.onNodeWithTag("pledged").assertTextContains("40 min may still be used", substring = true)
         assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
@@ -862,5 +867,60 @@ class MainActivityTest {
             compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("pledge"))
             compose.onNodeWithTag("left").assertTextEquals(words)
         }
+    }
+
+    @Test
+    fun homeStampsTheMinutesWhileAppsAreBlockedAndSaysWhy() {
+        canBlock()
+        change { it.makePledge(60, Duration.ofDays(1), Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
+
+        balanceIs(60)
+        compose.onNodeWithTag("pledged").assertDoesNotExist()
+        compose.onNodeWithTag("blocked").assertContentDescriptionContains("Blocked until", substring = true)
+        compose.onNodeWithTag("blocked").performClick()
+        compose.onNodeWithText("The bearer has pledged every hour until", substring = true).assertExists()
+        compose.onNodeWithTag("opens").assertTextContains("Apps open again", substring = true)
+        tap(R.string.understood)
+        compose.onNodeWithTag("opens").assertDoesNotExist()
+    }
+
+    @Test
+    fun withNoMinutesHomeHasNoStamp() {
+        canBlock()
+        change { it.use(60, Instant.now()).makePledge(60, Duration.ofDays(1), Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
+
+        balanceIs(0)
+        compose.onNodeWithTag("blocked").assertDoesNotExist()
+        compose.onNodeWithTag("pledged").assertExists()
+    }
+
+    @Test
+    fun theRestIsOffUntilSwitchedOnAndLockedOnceWarnedOf() {
+        canBlock()
+        open(Tab.SETTINGS)
+        scrollSettingsTo(hasTestTag("rest"))
+        compose.onNodeWithTag("rest switch").assertIsOff().performClick()
+        compose.onNodeWithTag("rest switch").assertIsOn()
+        compose.onNodeWithTag("rest after").assertTextEquals("30 min")
+        compose.onNodeWithTag("more rest after").performScrollTo().performClick()
+        assertEquals(40, ledger().restAfter)
+
+        change { it.startRest(Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
+
+        compose.onNodeWithTag("rest switch").assertIsNotEnabled()
+        compose.onNodeWithTag("less rest after").assertIsNotEnabled()
+        compose.onNodeWithTag("more rest after").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theRestSaysWhatItNeeds() {
+        open(Tab.SETTINGS)
+        scrollSettingsTo(hasTestTag("rest"))
+
+        compose.onNodeWithTag("rest switch").assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.rest_unenforced)).assertExists()
     }
 }

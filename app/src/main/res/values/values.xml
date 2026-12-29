@@ -164,7 +164,7 @@
     <string name="pledge_button">Pledge %1$s an hour for %2$s</string>
     <string name="pledge_title">Pledge %1$s an hour for %2$s?</string>
     <string name="pledge_text">Until %1$s, you can use %2$s in each hour. Then apps that use minutes are blocked until the next hour, the phone\'s settings among them.</string>
-    <string name="pledge_text_whole">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them. Your minutes are kept, and none run out meanwhile.</string>
+    <string name="pledge_text_whole">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them.</string>
     <string name="pledge_final">A pledge can\'t be taken back.</string>
     <string name="pledge">Pledge</string>
     <string name="pledge_no_rations">Gives no ration. A pledge of more than 24 hours does.</string>
@@ -182,10 +182,8 @@
     <string name="pledge_home_whole">Pledged: apps open %1$s.</string>
     <string name="pledge_home_no_minutes">Pledged: you have no minutes left.</string>
     <string name="no_stamps_in_pledge">No rations are accepted while your pledge blocks apps.</string>
-    <string name="named_pledged">%1$s is blocked. The bearer has pledged every hour until %2$s.</string>
-    <string name="app_pledged">This app is blocked. The bearer has pledged every hour until %1$s.</string>
-    <string name="named_limited">%1$s is blocked. Apps open again at %2$s.</string>
-    <string name="app_limited">This app is blocked. Apps open again at %1$s.</string>
+    <string name="named_limited">%1$s is blocked. Apps open again %2$s.</string>
+    <string name="app_limited">This app is blocked. Apps open again %1$s.</string>
     <string name="exemption_pledge">No exemptions are granted during a pledge. Yours lasts until %1$s.</string>
     <string name="until_day_time">until %1$s, %2$s</string>
     <string name="left_until_day_time">left, until %1$s, %2$s</string>
@@ -195,8 +193,6 @@
     <string name="sacrifice_noted">Your sacrifice is noted</string>
     <string name="sacrifice_until">Screen time is sacrificed until %1$s.</string>
     <string name="no_stamps_in_sacrifice">No rations are accepted during a sacrifice.</string>
-    <string name="named_sacrificed">%1$s is blocked. The bearer has sacrificed screen time until %2$s.</string>
-    <string name="app_sacrificed">This app is blocked. The bearer has sacrificed screen time until %1$s.</string>
     <string name="exemption_sacrifice">No exemptions are granted during a sacrifice. Yours lasts until %1$s.</string>
     <string name="todays_walking">Today\'s walking</string>
     <string name="exemplary">Exemplary</string>
@@ -288,14 +284,6 @@
         <item quantity="one">%d ration at the end.</item>
         <item quantity="other">%d rations at the end.</item>
     </plurals>
-    <plurals name="kept_for_you">
-        <item quantity="one">%d minute is kept for you.</item>
-        <item quantity="other">%d minutes are kept for you.</item>
-    </plurals>
-    <plurals name="kept_for_afterwards">
-        <item quantity="one">Your %d minute is kept for afterwards.</item>
-        <item quantity="other">Your %d minutes are kept for afterwards.</item>
-    </plurals>
     <plurals name="lasting_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
@@ -352,6 +340,32 @@
         <item quantity="one">The %1$d min walk goes, with the %2$d minute left from it.</item>
         <item quantity="other">The %1$d min walk goes, with the %2$d minutes left from it.</item>
     </plurals>
+    <string name="at_time">at %1$s</string>
+    <string name="blocked">Blocked</string>
+    <string name="blocked_until">until %1$s</string>
+    <string name="why_blocked">say why</string>
+    <string name="apps_blocked">Apps are blocked</string>
+    <string name="apps_open_again">Apps open again %1$s.</string>
+    <string name="still_work">Calls, emergency apps and your exempt apps still work.</string>
+    <string name="compulsory_rest">Compulsory rest</string>
+    <string name="rest_coming">Rest is coming</string>
+    <string name="rest_coming_why">%1$d minutes on apps without a rest.</string>
+    <string name="rest_coming_then">This closes by itself. You then have 3 minutes to finish up, before a 5 minute rest.</string>
+    <string name="reason_warning">A compulsory rest is coming: the bearer spent %1$d minutes on apps without one.</string>
+    <string name="reason_rest">The bearer used apps for %1$d minutes without a rest. The compulsory rest lasts until %2$s.</string>
+    <string name="reason_rest_later">The bearer used apps for %1$d minutes without a rest. A compulsory rest lasts from %2$s until %3$s.</string>
+    <string name="reason_pledge">The bearer has pledged every hour until %1$s.</string>
+    <string name="reason_hour">The limit of the bearer\'s pledge is used for this hour, which ends at %1$s.</string>
+    <string name="reason_sacrifice">The bearer has sacrificed screen time until %1$s.</string>
+    <string name="public_health">Public health</string>
+    <string name="rest_explained">After too long on apps that use minutes, you get a warning, 3 minutes to finish up, and a 5 minute rest. Time on all those apps adds up. 5 minutes away from them starts the count again.</string>
+    <string name="without_a_rest">without a rest</string>
+    <string name="less_before_rest">Rest sooner</string>
+    <string name="more_before_rest">Rest later</string>
+    <string name="rest_unenforced">A rest needs walks noticed, screen time counted and apps blocked. Home says what is missing.</string>
+    <string name="rest_locked">It can\'t be changed or switched off while a rest is on its way.</string>
+    <string name="no_stamps_in_rest">No rations are accepted from a rest\'s warning until it is over.</string>
+    <string name="exemption_rest">No exemptions are granted from a rest\'s warning until it is over, at %1$s.</string>
     <color name="window_background">#EFE5CC</color>
     <color name="notification_accent">#23563A</color>
     <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar">

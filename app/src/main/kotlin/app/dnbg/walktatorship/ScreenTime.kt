@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.Happened
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.ScreenEvent
+import app.dnbg.walktatorship.counting.restEnds
 import app.dnbg.walktatorship.counting.usable
 import java.time.Duration
 import java.time.Instant
@@ -53,8 +54,19 @@ fun countScreenTime(
 }
 
 /**
+ * What the phone shows at [now], read on from the last count without counting,
+ * or null if that isn't known.
+ */
+fun screenNow(context: Context, now: Instant, uses: (String) -> Boolean): Screen? {
+    if (!maySeeUsage(context)) return null
+    val saved = ScreenStore(context).load() ?: return null
+    if (saved.until >= now) return null
+    return saved.read(events(context, saved.until, now), now, LedgerStore(context).load().rest, uses).screen
+}
+
+/**
  * The apps in front at [now] that use minutes, which are none while the screen
- * is off or locked. Reads on from the last count, without counting.
+ * is off or locked.
  */
 fun appsUsingMinutes(
     context: Context,
@@ -62,11 +74,8 @@ fun appsUsingMinutes(
     uses: () -> (String) -> Boolean = { usesMinutes(context) },
 ): Set<String> {
     if (!maySeeUsage(context)) return emptySet()
-    val saved = ScreenStore(context).load() ?: return emptySet()
-    if (saved.until >= now) return emptySet()
     val used = uses()
-    val screen = saved.read(events(context, saved.until, now), now, used).screen
-    return if (screen.on && !screen.locked) screen.open.values.filter(used).toSet() else emptySet()
+    return screenNow(context, now, used)?.inUse(used).orEmpty()
 }
 
 private fun count(context: Context, now: Instant, uses: () -> (String) -> Boolean) {
@@ -80,9 +89,12 @@ private fun count(context: Context, now: Instant, uses: () -> (String) -> Boolea
     if (saved.until >= upTo) return
     val from = if (saved.until < upTo - FURTHEST_BACK) Screen(upTo - FURTHEST_BACK) else saved
 
-    val read = from.read(events(context, from.until, upTo), upTo, uses())
-    val ledger = LedgerStore(context).update { old ->
-        read.minutesUsedAt.fold(old) { ledger, at -> ledger.use(1, at) }
+    val ledgers = LedgerStore(context)
+    val read = from.read(events(context, from.until, upTo), upTo, ledgers.load().rest, uses())
+    val ledger = ledgers.update { old ->
+        // First, so that a rest that was cut short takes no minutes after its end.
+        val rested = read.restEnds?.let(old::restEnds) ?: old
+        read.minutesUsedAt.fold(rested) { ledger, at -> ledger.use(1, at) }
     }
     // At zero, not even a part of a minute is left to pay for later.
     store.save(if (ledger.usable(upTo) == 0) read.screen.copy(unbilled = Duration.ZERO) else read.screen)

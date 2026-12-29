@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.permit
+import app.dnbg.walktatorship.counting.shut
 import app.dnbg.walktatorship.counting.walking
 import java.time.Instant
 import java.time.ZoneId
@@ -74,7 +75,12 @@ fun Home(
             Form(card, spacing = 2.dp) {
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
                 RankHeld(rank(ledger.permit), openRank)
-                Balance(ledger.balance(now)) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
+                val balance = ledger.balance(now)
+                // With no minutes, that is what blocks apps, and Home says so with its 0.
+                val shut = ledger.shut(now)?.takeIf { balance > 0 }
+                Stamped(ledger, shut, now) { faded ->
+                    Balance(balance, faded) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
+                }
                 pledgeStands(ledger, now)?.let {
                     Text(it, Modifier.testTag("pledged"), style = MaterialTheme.typography.bodyMedium)
                 }
@@ -118,8 +124,8 @@ private fun RankHeld(rank: Rank, open: () -> Unit) {
 
 /** The minutes, and beside them, on half of the form, when they run out. */
 @Composable
-private fun Balance(balance: Int, chart: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Balance(balance: Int, modifier: Modifier, chart: @Composable () -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             val large = MaterialTheme.typography.displayLarge
             Text(

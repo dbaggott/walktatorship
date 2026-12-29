@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 // How times are written on the screen. The words are English, so the names of
@@ -49,6 +50,26 @@ fun month(day: LocalDate): String = DateTimeFormatter.ofPattern("MMMM yyyy", Loc
 
 fun dayAndTime(context: Context, time: Instant, now: Instant): String =
     context.getString(R.string.day_and_time, day(context, time, now), clockTime(context, time))
+
+/** The first whole minute from [time] on, so that nothing is said to open before it does. */
+private fun wholeMinute(time: Instant): Instant {
+    val minute = time.truncatedTo(ChronoUnit.MINUTES)
+    return if (minute == time) time else minute.plus(1, ChronoUnit.MINUTES)
+}
+
+/** When something ends, after "until": "3:42 PM", or with the day if that isn't today. */
+fun endTime(context: Context, time: Instant, now: Instant): String {
+    val end = wholeMinute(time)
+    val today = day(context, end, now) == context.getString(R.string.today)
+    return if (today) clockTime(context, end) else dayAndTime(context, end, now)
+}
+
+/** When apps open again: "at 3:42 PM", or "tomorrow at 3:42 PM". */
+fun openingTime(context: Context, time: Instant, now: Instant): String {
+    val end = endTime(context, time, now)
+    val today = day(context, wholeMinute(time), now) == context.getString(R.string.today)
+    return if (today) context.getString(R.string.at_time, end) else end
+}
 
 private fun format(pattern: String, time: Instant): String =
     DateTimeFormatter.ofPattern(pattern, Locale.US).withZone(ZoneId.systemDefault()).format(time)

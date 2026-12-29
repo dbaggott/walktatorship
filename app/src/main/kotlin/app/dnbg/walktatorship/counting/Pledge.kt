@@ -76,7 +76,7 @@ fun Ledger.pledgeHour(now: Instant): PledgeHour? {
 fun Ledger.shutUntil(now: Instant): Instant? = pledgeHour(now)?.takeIf { it.left == 0 }?.ends
 
 /** The minutes that can be used at [now]. Where there are none, apps are blocked. */
-fun Ledger.usable(now: Instant): Int = if (shutUntil(now) != null) 0 else balance(now)
+fun Ledger.usable(now: Instant): Int = if (shut(now) != null) 0 else balance(now)
 
 /** Makes a pledge at [now]. One at a time, and not during a sacrifice. */
 fun Ledger.makePledge(free: Int, length: Duration, now: Instant): Ledger {
@@ -97,7 +97,9 @@ fun Ledger.countInPledge(minutes: Int, at: Instant): Ledger {
     // Of an hour that has passed, nothing more is to be known.
     if (hour < going.hour) return this
     val before = if (hour == going.hour) going.used else 0
-    return copy(pledge = going.copy(hour = hour, used = before + minutes))
+    val counted = copy(pledge = going.copy(hour = hour, used = before + minutes))
+    if (before >= going.limit || before + minutes < going.limit) return counted
+    return counted.hold(Hold(at, minOf(going.from + Duration.ofHours(hour + 1), going.until)))
 }
 
 /** Marks that blocking or counting was off at [now], if a pledge was going on. */

@@ -205,7 +205,7 @@ fun Ledger.walkedFor(attempt: Attempt, time: Instant): Int {
 }
 
 /** Ends what has come to its end by [now]: a pledge, and a challenge. */
-fun Ledger.settle(now: Instant): Ledger = settlePledge(now).settleChallenge(now)
+fun Ledger.settle(now: Instant): Ledger = settlePledge(now).settleChallenge(now).forgetHolds(now)
 
 /**
  * Ends the challenge that is going on if it is done or has failed by [now]. A

@@ -9,12 +9,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,21 +27,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.SHORTEST_WALK
 import app.dnbg.walktatorship.counting.STAMP_MINUTES
-import app.dnbg.walktatorship.counting.pledging
-import app.dnbg.walktatorship.counting.sacrificing
-import app.dnbg.walktatorship.counting.shutUntil
+import app.dnbg.walktatorship.counting.Reason
+import app.dnbg.walktatorship.counting.resting
+import app.dnbg.walktatorship.counting.shut
 import app.dnbg.walktatorship.counting.usable
+import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** What comes up over a blocked app. */
@@ -109,24 +116,26 @@ private fun Blocked(
         val stop = store.watch { ledger = store.load() }
         onDispose { stop() }
     }
-    // A sacrifice, a pledge and its hours end with nothing saved to say so.
+    // A rest, a pledge and its hours end with nothing saved to say so.
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(1000)
+            delay(200)
             now = Instant.now()
         }
     }
     // A ledger saved after the last tick is read as of when it was saved.
     val at = remember(ledger, now) { Instant.now() }
     val left = ledger.usable(at)
-    val pledge = ledger.pledging(at)
-    val shutUntil = ledger.shutUntil(at)
-    // A sacrifice made before there were pledges.
-    val sacrifice = ledger.sacrificing(at)?.takeIf { pledge == null }
-    // With no minutes to use anyway, the hour's limit isn't what is in the way.
-    val limited = shutUntil?.takeIf { ledger.balance(at) > 0 }
-    val whole = pledge?.takeIf { it.whole }
+    val shut = ledger.shut(at)
+    val warned = ledger.rest?.takeIf { at >= it.from && at < it.warned }
+    // With no minutes to use anyway, an hour's limit isn't what is in the way.
+    val held = shut?.takeIf { going -> ledger.balance(at) > 0 || going.blocks.any { it.reason != Reason.HOUR } }
+    // The warning closes by itself, back to the app that was open.
+    var warnedHere by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(warned != null, left > 0) {
+        if (warned != null) warnedHere = true else if (warnedHere && left > 0) done()
+    }
     // Back would only return to the blocked app.
     BackHandler(left == 0, goHome)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -136,72 +145,114 @@ private fun Blocked(
             Arrangement.Center,
         ) {
             val button = Modifier.fillMaxWidth()
+            val openOurs = @Composable {
+                Box(button, Alignment.Center) { QuietButton(stringResource(R.string.open_app), act = openApp) }
+            }
             Form(spacing = 14.dp) {
-                if (left > 0) {
-                    Text(
-                        "$left",
-                        button,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.displayLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        pluralStringResource(R.plurals.minutes_unit, left),
-                        button,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(stringResource(R.string.earned_again), button, textAlign = TextAlign.Center)
-                    MainButton(stringResource(R.string.done), button, act = done)
-                } else {
-                    Text(
-                        stringResource(
-                            when {
-                                sacrifice != null -> R.string.sacrifice_noted
-                                whole != null -> R.string.pledge_noted
-                                limited != null -> R.string.pledge_hour_used
-                                else -> R.string.not_in_order
-                            },
-                        ),
-                        button,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    DoubleRule()
-                    val context = LocalContext.current
-                    val until = sacrifice?.let { dayAndTime(context, it.until, at) }
-                    val pledged = whole?.let { dayAndTime(context, it.until, at) }
-                    val opens = limited?.let { clockTime(context, it) }
-                    Text(
-                        when {
-                            pledged != null && app != null -> stringResource(R.string.named_pledged, app, pledged)
-                            pledged != null -> stringResource(R.string.app_pledged, pledged)
-                            opens != null && app != null -> stringResource(R.string.named_limited, app, opens)
-                            opens != null -> stringResource(R.string.app_limited, opens)
-                            until != null && app != null -> stringResource(R.string.named_sacrificed, app, until)
-                            until != null -> stringResource(R.string.app_sacrificed, until)
-                            app != null -> stringResource(R.string.named_blocked, app)
-                            else -> stringResource(R.string.app_blocked)
-                        },
-                        style = MaterialTheme.typography.bodyLarge.typed(),
-                    )
-                    val given = sacrifice != null || whole != null
-                    if (!given && limited == null) Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
-                    MainButton(stringResource(R.string.go_home), button, act = goHome)
-                    if (ledger.stamps.isNotEmpty() && !given && shutUntil == null) {
-                        SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
+                when {
+                    warned != null -> {
+                        Headline(stringResource(R.string.rest_coming))
+                        DoubleRule()
+                        Countdown(Duration.between(at, warned.warned))
+                        Typed(stringResource(R.string.rest_coming_why, warned.after))
+                        Typed(stringResource(R.string.rest_coming_then))
+                    }
+                    left > 0 -> {
                         Text(
-                            pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),
+                            "$left",
                             button,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.displayLarge,
                             textAlign = TextAlign.Center,
                         )
+                        Text(
+                            pluralStringResource(R.plurals.minutes_unit, left),
+                            button,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(stringResource(R.string.earned_again), button, textAlign = TextAlign.Center)
+                        MainButton(stringResource(R.string.done), button, act = done)
                     }
-                    QuietButton(stringResource(R.string.open_app), Modifier.align(Alignment.CenterHorizontally), openApp)
+                    held != null -> {
+                        Headline(blockedTitle(held))
+                        DoubleRule()
+                        Countdown(Duration.between(at, held.opens))
+                        val opens = openingTime(LocalContext.current, held.opens, at)
+                        Typed(
+                            if (app != null) {
+                                stringResource(R.string.named_limited, app, opens)
+                            } else {
+                                stringResource(R.string.app_limited, opens)
+                            },
+                        )
+                        if (held.blocks.size > 1) Reasons(ledger, held, at, TextAlign.Center)
+                        Typed(stringResource(R.string.exemption_walk))
+                        MainButton(stringResource(R.string.go_home), button, act = goHome)
+                        openOurs()
+                    }
+                    else -> {
+                        Headline(stringResource(R.string.not_in_order))
+                        DoubleRule()
+                        Text(
+                            if (app != null) {
+                                stringResource(R.string.named_blocked, app)
+                            } else {
+                                stringResource(R.string.app_blocked)
+                            },
+                            style = MaterialTheme.typography.bodyLarge.typed(),
+                        )
+                        Text(stringResource(R.string.walk_to_earn, SHORTEST_WALK))
+                        MainButton(stringResource(R.string.go_home), button, act = goHome)
+                        if (ledger.stamps.isNotEmpty() && shut == null && ledger.resting(at) == null) {
+                            SecondButton(stringResource(R.string.use_stamp_for, STAMP_MINUTES), button, useStamp)
+                            Text(
+                                pluralStringResource(R.plurals.stamps_left, ledger.stamps.size, ledger.stamps.size),
+                                button,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        openOurs()
+                    }
                 }
             }
         }
     }
+}
+
+/** What a block screen is headed, in red. */
+@Composable
+private fun Headline(words: String) {
+    Text(
+        words,
+        Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.headlineMedium,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** How long is left, as "4:12" within the hour. */
+@Composable
+private fun Countdown(left: Duration) {
+    // A second that has begun counts whole.
+    val seconds = (left.toMillis().coerceAtLeast(0) + 999) / 1000
+    val large = MaterialTheme.typography.displayLarge
+    Text(
+        if (seconds < 3600) String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60) else timeLeft(left),
+        Modifier.fillMaxWidth().testTag("countdown"),
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        style = large,
+        autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = large.fontSize),
+    )
+}
+
+@Composable
+private fun Typed(words: String) {
+    Text(words, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.typed())
 }

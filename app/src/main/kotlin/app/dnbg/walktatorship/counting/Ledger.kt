@@ -20,7 +20,7 @@ enum class Source { WALK, STAMP, START }
  * walks were noticed, doesn't. A noticed walk that was [deleted] is kept a
  * while, unseen, so that the same steps don't bring it back. [steps] are those
  * from its start to its end, or null if they weren't kept. [held] is how much
- * later it runs out for the latest sacrifice.
+ * later it runs out for the times apps were blocked.
  */
 data class Walk(
     val id: Long,
@@ -47,6 +47,9 @@ data class Walk(
  * order they were issued. [denied] is the permit that was last applied for and
  * not granted. [sacrifice] is the latest time in which all screen time was given
  * up, and [pledge] the latest one made. [summaries] are what is kept of old walks.
+ * [holds] are the times apps were blocked for another reason than running out.
+ * With [restOn], a rest comes after [restAfter] minutes on apps, and [rest] is
+ * the latest one.
  */
 data class Ledger(
     val walks: List<Walk> = emptyList(),
@@ -57,12 +60,13 @@ data class Ledger(
     val sacrifice: Sacrifice? = null,
     val summaries: List<Summary> = emptyList(),
     val pledge: Pledge? = null,
+    val holds: List<Hold> = emptyList(),
+    val restOn: Boolean = false,
+    val restAfter: Int = 30,
+    val rest: Rest? = null,
 ) {
-    /** The minutes there are to use, which are none during a sacrifice. */
-    fun balance(now: Instant): Int = if (sacrificing(now) != null) 0 else kept(now)
-
-    /** The minutes there are, also those that wait for a sacrifice to end. */
-    fun kept(now: Instant): Int = walks.sumOf { it.left(now) }
+    /** The minutes there are, also while apps are blocked. See [usable]. */
+    fun balance(now: Instant): Int = walks.sumOf { it.left(now) }
 
     /**
      * Starts with permit 1, with minutes and a stamp, so that apps aren't blocked
@@ -79,9 +83,9 @@ data class Ledger(
 
     /**
      * Turns the last stamp into minutes, which last as long as the permit's do.
-     * Not while a sacrifice or a pledge blocks apps, when they couldn't be used.
+     * Not while apps are blocked, when they couldn't be used, or a rest is on its way.
      */
-    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || sacrificing(now) != null || shutUntil(now) != null) {
+    fun useStamp(now: Instant): Ledger = if (stamps.isEmpty() || shut(now) != null || resting(now) != null) {
         this
     } else {
         copy(stamps = stamps.dropLast(1)).give(STAMP_MINUTES, Source.STAMP, now)
@@ -91,7 +95,7 @@ data class Ledger(
         // On a whole minute, as walks are.
         val at = now.truncatedTo(ChronoUnit.MINUTES)
         val given = Walk(nextId(), 0, at, minutes, at + permitNumbers.lasts, source = source)
-        return copy(walks = walks + given)
+        return copy(walks = walks + given.heldBy(holds))
     }
 
     private fun nextId() = (walks.maxOfOrNull { it.id } ?: 0) + 1
@@ -119,7 +123,7 @@ data class Ledger(
                 halvesPerMinute = numbers.halvesPerMinute,
                 steps = stretch.steps,
             )
-            return copy(walks = walks + walk.heldBy(sacrifice))
+            return copy(walks = walks + walk.heldBy(holds))
         }
         // A deleted walk and one that wasn't stay as they are.
         if (known.any { it.deleted != first.deleted }) return this
@@ -144,7 +148,7 @@ data class Ledger(
             used = known.sumOf { it.used },
             startedAt = minOf(first.startedAt!!, stretch.first),
             steps = steps ?: first.steps.takeIf { known.size == 1 },
-        ).heldBy(sacrifice)
+        ).heldBy(holds)
         val joined = known.map { it.id }.toSet() - first.id
         return copy(walks = walks.filterNot { it.id in joined }.map { if (it.id == first.id) grown else it })
     }
@@ -171,10 +175,10 @@ data class Ledger(
      * Uses minutes as of [at], those that run out soonest first. Screen time may
      * be counted a while after it happened, so this takes only from walks that
      * had started by then and hadn't run out. What is more than they have left
-     * is ignored: minutes are never owed. Nothing is taken for a time in a sacrifice.
+     * is ignored: minutes are never owed. Nothing is taken for a time in a hold.
      */
     fun use(minutes: Int, at: Instant): Ledger {
-        if (sacrifice != null && at >= sacrifice.from && at < sacrifice.until) return this
+        if (holds.any { at >= it.from && at < it.until }) return this
         var wanted = minutes
         val taken = walks.filter { (it.startedAt ?: it.endedAt) <= at }
             .sortedWith(compareBy({ it.runsOutAt }, { it.endedAt }, { it.id }))

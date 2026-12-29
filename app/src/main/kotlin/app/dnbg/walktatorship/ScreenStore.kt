@@ -21,6 +21,9 @@ class ScreenStore(context: Context) {
             open.keys().asSequence().associateWith { open.getString(it) },
             toClose.keys().asSequence().associateWith { toClose.getInt(it) },
             Duration.ofMillis(json.getLong("unbilled")),
+            // Neither was kept before there were rests.
+            Duration.ofMillis(json.optLong("stretch")),
+            if (json.has("awaySince")) Instant.ofEpochMilli(json.getLong("awaySince")) else null,
         )
     }
 
@@ -32,6 +35,8 @@ class ScreenStore(context: Context) {
             .put("open", JSONObject(screen.open))
             .put("toClose", JSONObject(screen.toClose))
             .put("unbilled", screen.unbilled.toMillis())
+            .put("stretch", screen.stretch.toMillis())
+            .putOpt("awaySince", screen.awaySince?.toEpochMilli())
         // Written before returning, so that the same time isn't counted twice.
         preferences.edit().putString(KEY, json.toString()).commit()
     }

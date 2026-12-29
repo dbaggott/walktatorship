@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import app.dnbg.walktatorship.counting.callsForWarning
+import app.dnbg.walktatorship.counting.shut
 import java.time.Instant
 
 private const val CHANNEL = "running_out"
@@ -15,10 +16,13 @@ private const val KEY = "minutesLeft"
 fun warnWhenLow(context: Context, now: Instant) {
     val preferences = context.getSharedPreferences("warnings", Context.MODE_PRIVATE)
     val before = preferences.getInt(KEY, 0)
-    val left = LedgerStore(context).load().balance(now)
+    val ledger = LedgerStore(context).load()
+    val notifications = context.getSystemService(NotificationManager::class.java)
+    // While apps are blocked, none are running out.
+    if (ledger.shut(now) != null) return notifications.cancel(WARNING)
+    val left = ledger.balance(now)
     if (left == before) return
     preferences.edit().putInt(KEY, left).apply()
-    val notifications = context.getSystemService(NotificationManager::class.java)
     // At zero, or with minutes newly earned, an earlier warning is no longer true.
     if (left == 0 || left > before) return notifications.cancel(WARNING)
     if (!callsForWarning(before, left)) return

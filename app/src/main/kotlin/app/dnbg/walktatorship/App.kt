@@ -66,6 +66,8 @@ import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.permitNumbers
 import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.progress
+import app.dnbg.walktatorship.counting.resting
+import app.dnbg.walktatorship.counting.setRest
 import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.seen
 import app.dnbg.walktatorship.counting.settle
@@ -307,6 +309,8 @@ fun App(
                             ledger.balance(now),
                             pledgedUntil = ledger.pledging(now)?.until,
                             sacrificedUntil = ledger.sacrificing(now)?.until,
+                            rest = RestSetting(ledger.restOn, ledger.restAfter, ledger.resting(now)?.until, enforced),
+                            setRest = { on, after -> change { old, at -> old.setRest(on, after, at) } },
                         )
                     }
                 }
