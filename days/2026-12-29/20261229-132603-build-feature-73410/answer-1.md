@@ -1,0 +1,1 @@
+On the Rations tab, the Commonwealth now sits above Challenges, explains what a pledge does with numbers that follow the dial, and says "without apps, every hour". So that the dials never move, the text keeps room for its longest version, which leaves a visible gap under the short 60-minute message; the two pictures show this and the new order.
