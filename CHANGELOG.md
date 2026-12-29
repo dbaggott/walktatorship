@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.16.0 — 2026-12-29
+
+- The sacrifice card under Rations has a new dial: it shows when a sacrifice would end before you make it, and while one goes on, it counts down the time left above a bar that fills.
+
 ## 1.15.0 — 2026-12-29
 
 - Reports has six charts of your walking (minutes, attendance, hours, steps, longest walk and time in each rank), switched with a strip of small pictures. Tap a bar, dot, square, weekday or rank to list only its walks or promotions.
