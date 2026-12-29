@@ -193,4 +193,4 @@ alone = true          # beside a build, everything seems slow
 [upstream]            # where this copy came from
 source  = "https://github.com/dpeckham/factory"
 version = "0.4.0"
-commit  = "f481c37496f36adcebe6547d1b94a9483dfcc06e"  # the commit it was copied from
+commit  = "0c22b6937e3cef1f8477dd74839f56d5724e6acf"  # the commit it was copied from
