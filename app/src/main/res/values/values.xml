@@ -34,11 +34,11 @@
     <string name="cancel">Cancel</string>
     <string name="settings">Settings</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_vigilant">The Walktatorship is vigilant about your walks. It is obsessed with your privacy.</string>
+    <string name="privacy_vigilant">The Walktatorship is vigilant about your walks. It is even more vigilant about protecting your privacy.</string>
     <string name="privacy_recorded">Your walks, your steps and the apps you use are recorded on this phone and nowhere else. No accounts. No ads. No tracking.</string>
     <string name="privacy_network">The Walktatorship makes no network calls. It never even asked Android for permission to use the internet.</string>
-    <string name="privacy_health">Companies that collect data about your health are creepy. The Walktatorship has opinions about your legs, but it keeps them to itself.</string>
-    <string name="privacy_secret">The secret of the Walktatorship? There is no one else here. You are its Supreme Walktator. Shhh.</string>
+    <string name="privacy_health">Companies that collect data about your health are creepy. The Walktatorship believes your personal information, especially anything related to your health, belongs to you.</string>
+    <string name="privacy_secret">The secret of the Walktatorship? We are all our own Walktatorship. You are the Supreme Walktator of yours. Shhh.</string>
     <string name="version">Version %1$s</string>
     <string name="free_apps">App Exemptions</string>
     <string name="always_free">The Walktatorship does not care about your use of certain apps.</string>
@@ -391,7 +391,7 @@
     <string name="reason_hour">The limit of the bearer\'s pledge is used for this hour, which ends at %1$s.</string>
     <string name="reason_sacrifice">The bearer has sacrificed screen time until %1$s.</string>
     <string name="public_health">Public health</string>
-    <string name="rest_explained">After too long on apps that use minutes, you get a warning, 3 minutes to finish up, and a 5 minute rest. Time on all those apps adds up. 5 minutes away from them starts the count again.</string>
+    <string name="rest_explained">When this is on, the Walktatorship intervenes if you get stuck on your phone. Go past the time below without a 5 minute break and you get a brief warning, 3 minutes to wrap up, and an enforced 5 minute rest.</string>
     <string name="without_a_rest">without a rest</string>
     <string name="less_before_rest">Rest sooner</string>
     <string name="more_before_rest">Rest later</string>
