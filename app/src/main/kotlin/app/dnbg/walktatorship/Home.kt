@@ -65,9 +65,13 @@ fun Home(
         item {
             // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.
             val minute = now.truncatedTo(ChronoUnit.MINUTES)
-            Form(card, spacing = 14.dp) {
+            val zone = ZoneId.systemDefault()
+            val today = now.atZone(zone).toLocalDate()
+            // One form for both, so that all of it is in sight without scrolling.
+            Form(card, spacing = 2.dp) {
                 Text(stringResource(R.string.allowance), style = MaterialTheme.typography.titleLarge)
-                Balance(ledger.balance(now), rank(ledger.permit))
+                RankHeld(rank(ledger.permit))
+                Balance(ledger.balance(now)) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
                 ledger.sacrificing(now)?.let {
                     Text(
                         sacrificeStands(ledger, it.until, now),
@@ -75,29 +79,31 @@ fun Home(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                DoubleRule()
-                WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) })
+                DoubleRule(Modifier.padding(vertical = 6.dp))
+                TodaysWalking(remember(ledger, today, zone) { ledger.walking(now, zone) })
             }
         }
         ledger.attempts.lastOrNull()?.takeIf { it.result != null && !it.seen }?.let { attempt ->
             item { Box(card) { OutcomeCard(attempt, seen) } }
         }
-        item {
-            val zone = ZoneId.systemDefault()
-            val today = now.atZone(zone).toLocalDate()
-            WalkingCard(remember(ledger, today, zone) { ledger.walking(now, zone) }, card)
-        }
         item { NextUp(ledger, now, verdict, moves, apply, start, application) }
     }
 }
 
-/** The minutes, beside the pin of the rank held, where a passport has its photo. */
+/** The pin and the name of the rank held, on a line of their own, which the longest name needs. */
 @Composable
-private fun Balance(balance: Int, rank: Rank) {
-    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Pin(rank, Modifier.size(80.dp))
-        Column {
-            Text(stringResource(rank.title), Modifier.testTag("rank"), style = MaterialTheme.typography.titleMedium)
+private fun RankHeld(rank: Rank) {
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Pin(rank, Modifier.size(30.dp))
+        Text(stringResource(rank.title), Modifier.testTag("rank"), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** The minutes, and beside them, on half of the form, when they run out. */
+@Composable
+private fun Balance(balance: Int, chart: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
             val large = MaterialTheme.typography.displayLarge
             Text(
                 "$balance",
@@ -106,7 +112,7 @@ private fun Balance(balance: Int, rank: Rank) {
                 maxLines = 1,
                 softWrap = false,
                 style = large,
-                // Thousands of minutes are still to fit beside the pin.
+                // Thousands of minutes are still to fit beside the chart.
                 autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = large.fontSize),
             )
             Text(
@@ -114,6 +120,7 @@ private fun Balance(balance: Int, rank: Rank) {
                 style = MaterialTheme.typography.titleMedium,
             )
         }
+        Box(Modifier.weight(1f)) { chart() }
     }
 }
 
