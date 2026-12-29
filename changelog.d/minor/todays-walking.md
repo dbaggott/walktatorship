@@ -1,0 +1,1 @@
+- Home shows today's walking: minutes walked, steps on walks and longest walk, each with a goal worked out from your own past days.

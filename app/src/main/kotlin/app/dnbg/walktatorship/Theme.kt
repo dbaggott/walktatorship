@@ -74,6 +74,10 @@ private val Dark = darkColorScheme(
     onError = Color(0xFF45100A),
 )
 
+/** The zone of a goal on a meter, which today's bar in the primary color crosses. */
+@Composable
+fun goalColor() = if (isSystemInDarkTheme()) Color(0xFF6FA287) else Color(0xFFD9B45B)
+
 /** For numbers and filled-in details, as if typed onto the form. */
 val Typewriter = FontFamily(ComposeTypeface(Typeface.create("serif-monospace", Typeface.NORMAL)))
 
