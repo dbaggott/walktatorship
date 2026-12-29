@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.24.0 — 2026-12-29
+
+- Ranks now starts with the badges of the ranks you have passed, in one row (tap one for its name and motto), then your current rank with your virtue as a large number. Tap the number to read what earned it and how to earn more.
+
 ## 1.23.3 — 2026-12-29
 
 - New words in Settings for the Privacy paper and for what the compulsory rest under Public health does.
