@@ -1,1 +1,0 @@
-- The Commonwealth, on the Rations tab, now says what a pledge does, counts the minutes "without apps" rather than "free", and is above Challenges.
