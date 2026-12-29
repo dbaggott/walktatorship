@@ -1,0 +1,1 @@
+- Virtue: a laurel now grows around your rank's pin on Home. Donated rations, days with all three goals met and kept pledges of up to 24 hours earn it, and Ranks says how much you have. All eight pins are redrawn.

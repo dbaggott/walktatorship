@@ -6,7 +6,7 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
-The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin, which open Ranks at that rank, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
+The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the minutes, the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the timeline, today's walking and the application for the next rank; Ranks, with each pin and what is said of it; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
 
@@ -41,7 +41,7 @@ To add a report, make a `Report` and put it in `REPORTS`.
 
 ## Today's walking
 
-Home has three meters for the calendar day: minutes walked, steps on walks, and the longest walk. A walk belongs to the day it started where it was walked, and deleted ones don't count. Each meter has its own goal, from the days with a walk among the 28 before today: it starts at the middle one (the median) and ends where the best quarter begins (the 75th percentile), and is at least a tenth of its start wide. With fewer than 7 such days, the latest 7 of the last 90 count, and with fewer than 7 in those there is no goal yet. A day with a walk whose steps weren't kept is left out for the steps. The goals earn nothing.
+Home has three meters for the calendar day: minutes walked, steps on walks, and the longest walk. A walk belongs to the day it started where it was walked, and deleted ones don't count. Each meter has its own goal, from the days with a walk among the 28 before today: it starts at the middle one (the median) and ends where the best quarter begins (the 75th percentile), and is at least a tenth of its start wide. With fewer than 7 such days, the latest 7 of the last 90 count, and with fewer than 7 in those there is no goal yet. A day with a walk whose steps weren't kept is left out for the steps. The goals earn no minutes; a day with all three met earns [virtue](#virtue).
 
 ## Ranks
 
@@ -97,6 +97,20 @@ A pledge of more than 24 hours gives black rations at its end, at any rank: one 
 | 60 min | 2 | 3 | 7 |
 
 It gives none if blocking or counting was switched off while it went on.
+
+## Virtue
+
+Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks also says how much there is, what earned it and what earns more.
+
+| Deed | Virtue |
+| --- | --- |
+| Donating a ration | 3 |
+| A day on which all three goals of [today's walking](#todays-walking) are met | 1 |
+| A pledge of 24 hours or less, kept to the end | 1 for each full 4 hours given up in all |
+
+A ration is donated on the Rations tab, after a question, as it can't be taken back. It gives no screen time, so it can also be done during a pledge. A day counts once, as soon as walking meets the third goal. Hours given up are counted as for a pledge's rations, and a pledge that gives none because blocking or counting was switched off gives no virtue either. Pledges give at most 2 virtue in a week, Monday to Sunday, by when they end.
+
+Virtue buys nothing and is never lost: deleting a walk doesn't take it away, or let the same day count twice. Everyone starts with none. The laurel grows a step for every 7, 18 steps in all, each a pair of leaves from the bottom up: six pairs grow, then each gets gold veins, and then each turns brass.
 
 ## What is kept
 

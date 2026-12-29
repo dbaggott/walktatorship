@@ -47,6 +47,7 @@ import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
 import app.dnbg.walktatorship.counting.Steps
+import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.Stretch
 import app.dnbg.walktatorship.counting.weekOf
 import app.dnbg.walktatorship.counting.Walk
@@ -178,6 +179,35 @@ class MainActivityTest {
             compose.waitForIdle()
             isOn(Tab.HOME)
         }
+    }
+
+    @Test
+    fun aRationIsDonatedOnlyOnceConfirmedAndGivesVirtueButNoMinutes() {
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("donate").performScrollTo().performClick()
+        assertEquals(1, ledger().stamps.size)
+        confirm()
+
+        compose.onNodeWithText(text(R.string.receipt_title)).assertExists()
+        compose.onNodeWithTag("understood").performClick()
+        compose.onNodeWithText(text(R.string.receipt_title)).assertDoesNotExist()
+        compose.onNodeWithTag("donate").assertIsNotEnabled()
+        assertEquals(3, ledger().virtue.total)
+        open(Tab.HOME)
+        balanceIs(60)
+        open(Tab.PERMITS)
+        compose.onNodeWithText("Virtue: 3").assertExists()
+        compose.onNodeWithText("Rations donated: 1").assertExists()
+    }
+
+    @Test
+    fun theLaurelSaysHowFarItHasGrownAndATapOnItOpensTheRanks() {
+        compose.onNodeWithContentDescription("Laurel of virtue: no leaves yet.").assertExists()
+        change { it.copy(virtue = Virtue(donated = 12)) }
+
+        compose.onNodeWithContentDescription("Laurel of virtue: grown 5 of 18 steps.").performClick()
+
+        isOn(Tab.PERMITS)
     }
 
     @Test
@@ -341,6 +371,8 @@ class MainActivityTest {
         assertEquals(2, ledger().denied)
         compose.activityRule.scenario.recreate()
         open(Tab.PERMITS)
+        // Below the rank held, with its record of virtue.
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
         compose.onNodeWithText("DENIED").assertExists()
     }
 
@@ -370,6 +402,7 @@ class MainActivityTest {
     fun permitsHeldAreGrantedAndLaterOnesLocked() {
         open(Tab.PERMITS)
         compose.onAllNodesWithText("GRANTED").assertCountEquals(1)
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
         compose.onNodeWithText(
             "Needs, within 7 days: 2 walks, one of them 10+ minutes, and 40 minutes of walking.",
         ).assertExists()
@@ -493,6 +526,8 @@ class MainActivityTest {
         val last = LocalDate.parse("2025-06-01").atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
         change { it.copy(walks = listOf(Walk(1, 10, last, 20, last, startedAt = last))) }
         open(Tab.WALKS)
+        // The walk may have been moved to the database, which is read without holding up the screen.
+        compose.waitUntil { compose.onAllNodesWithTag("strip").fetchSemanticsNodes().isNotEmpty() }
 
         scrollTo("summary 2025-05-26", Tab.WALKS)
         compose.onNodeWithTag("summary 2025-05-26").assertExists()

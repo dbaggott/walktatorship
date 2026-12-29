@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -210,21 +212,24 @@ fun Affidavit(permit: Int, withdraw: () -> Unit, attest: () -> Unit) {
     )
 }
 
+/** The size of the pins among the ranks. */
+private val RANK_PIN = 48.dp
+
 /** All the ranks: those held, the current one, and those to come. */
 @Composable
-fun AllPermits(ledger: Ledger, scrolled: LazyListState) {
+fun AllPermits(ledger: Ledger, now: Instant, scrolled: LazyListState) {
     LazyColumn(
         Modifier.fillMaxSize().testTag("permits"),
         scrolled,
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
         item { Title(stringResource(R.string.ranks)) }
-        itemsIndexed(PERMITS) { index, permit -> PermitRow(index + 1, permit, ledger) }
+        itemsIndexed(PERMITS) { index, permit -> PermitRow(index + 1, permit, ledger, now) }
     }
 }
 
 @Composable
-private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
+private fun PermitRow(number: Int, permit: Permit, ledger: Ledger, now: Instant) {
     val held = number <= ledger.permit
     val current = number == ledger.permit
     val denied = number == ledger.denied && !held
@@ -232,7 +237,14 @@ private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
     val rank = rank(number)
     Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Pin(rank, Modifier.size(56.dp), faded = !held)
+            // As wide for each, so that the names line up beside the one with the laurel.
+            Box(Modifier.width(laurelWidth(RANK_PIN)), Alignment.Center) {
+                if (current) {
+                    LaurelPin(rank, ledger.virtue.step, RANK_PIN)
+                } else {
+                    Pin(rank, Modifier.size(RANK_PIN), faded = !held)
+                }
+            }
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 val title = MaterialTheme.typography.titleLarge
                 // The name has a line to itself, and is smaller where that is too narrow.
@@ -242,11 +254,13 @@ private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
                     style = title,
                     autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = title.fontSize),
                 )
-                // Below the name, so that the stamp takes no room from it.
-                Row(
+                // Below the name, so that the stamp takes no room from it. With large text, what
+                // doesn't fit goes on a line of its own.
+                FlowRow(
                     Modifier.heightIn(min = 30.dp).padding(start = 2.dp),
                     Arrangement.spacedBy(14.dp),
-                    Alignment.CenterVertically,
+                    Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (held) RubberStamp(stringResource(R.string.granted), colors.primary)
                     if (denied) RubberStamp(stringResource(R.string.denied), colors.error)
@@ -290,5 +304,6 @@ private fun PermitRow(number: Int, permit: Permit, ledger: Ledger) {
             )
         }
         if (number == PERMITS.size) Quiet(stringResource(R.string.last_rank))
+        if (current) VirtueRecord(ledger.virtue, now)
     }
 }

@@ -1,28 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brass, with a pair of footprints. -->
+<!-- Copper, with a pair of footprints. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:strokeColor="#8A6A22"
+        android:strokeColor="#754826"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#D9B45B"
+        android:fillColor="#C98556"
         android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
     <path
-        android:strokeColor="#8A6A22"
+        android:strokeColor="#754826"
         android:strokeWidth="1"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#23563A"
-        android:pathData="M6.50,24.00a17.5,17.5 0,1 0,35 0a17.5,17.5 0,1 0,-35 0z" />
+        android:pathData="M6.50,24.00a17.5,17.5 0,1 0,35.0 0a17.5,17.5 0,1 0,-35.0 0z" />
     <path
         android:fillColor="#F7EFD6"
-        android:pathData="M15.4,20c0,-4 1.5,-7 3.6,-7s3.6,3 3.6,7c0,2.4 -0.7,3.6 -0.9,5.4h-5.4c-0.2,-1.8 -0.9,-3 -0.9,-5.4zM16.4,26.6h5.2v1a2.6,2.6 0,0 1,-5.2 0z" />
-    <path
-        android:fillColor="#F7EFD6"
-        android:pathData="M25.4,26c0,-4 1.5,-7 3.6,-7s3.6,3 3.6,7c0,2.4 -0.7,3.6 -0.9,5.4h-5.4c-0.2,-1.8 -0.9,-3 -0.9,-5.4zM26.4,32.6h5.2v1a2.6,2.6 0,0 1,-5.2 0z" />
+        android:pathData="M18.50,11.00C21.51,11.00 23.20,13.91 23.20,17.87C23.20,21.50 22.07,23.12 21.88,26.35L15.12,26.35C14.93,23.12 13.80,21.50 13.80,17.87C13.80,13.91 15.49,11.00 18.50,11.00zM15.12,27.96L21.88,27.96L21.88,29.09C21.88,32.97 15.12,32.97 15.12,29.09zM29.50,16.00C32.51,16.00 34.20,18.91 34.20,22.87C34.20,26.50 33.07,28.12 32.88,31.35L26.12,31.35C25.93,28.12 24.80,26.50 24.80,22.87C24.80,18.91 26.49,16.00 29.50,16.00zM26.12,32.96L32.88,32.96L32.88,34.09C32.88,37.97 26.12,37.97 26.12,34.09z" />
 </vector>
