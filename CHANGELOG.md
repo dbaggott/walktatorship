@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.18.0 — 2026-12-29
+
+- The sacrifice on Rations is now a pledge: keep 10 to 60 minutes of every hour free of your phone, for up to 7 days. A pledge of more than a day gives rations at its end.
+
 ## 1.17.0 — 2026-12-29
 
 - The app has a new icon: a brass footprint with a star, on green sunrays.
