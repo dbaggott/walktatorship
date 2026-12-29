@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.23.3 — 2026-12-29
+
+- New words in Settings for the Privacy paper and for what the compulsory rest under Public health does.
+
 ## 1.23.2 — 2026-12-29
 
 - On Home, the rank and minutes stand a little further from the badge, which has about as much room on both sides.
