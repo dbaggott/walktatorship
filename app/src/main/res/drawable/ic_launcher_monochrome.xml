@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Citizen pin in one color, for themed icons: its rim and footprints. -->
+<!-- The footprint in one color, for themed icons, with the star cut out of it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="1.4"
-        android:scaleY="1.4"
-        android:translateX="20.4"
-        android:translateY="20.4">
+        android:scaleX="1.12"
+        android:scaleY="1.12"
+        android:translateX="54"
+        android:translateY="55.2">
+        <!-- The sole's fill has the star as a hole. Its outline is drawn by itself, so that
+             it doesn't narrow the hole. -->
         <path
             android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M2,24a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z M5.5,24a18.5,18.5 0,1 0,37 0a18.5,18.5 0,1 0,-37 0z" />
+            android:pathData="M-1,-24C7,-24 10.6,-17.5 10,-9.5C9.6,-3.5 6.8,0 6.4,5L-6.2,5C-6.6,0 -9.4,-4 -10,-10C-10.7,-18 -7,-24 -1,-24z M0,-16.6L1.63,-12.24L6.28,-12.04L2.64,-9.14L3.88,-4.66L0,-7.23L-3.88,-4.66L-2.64,-9.14L-6.28,-12.04L-1.63,-12.24z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round"
+            android:pathData="M-1,-24C7,-24 10.6,-17.5 10,-9.5C9.6,-3.5 6.8,0 6.4,5L-6.2,5C-6.6,0 -9.4,-4 -10,-10C-10.7,-18 -7,-24 -1,-24z" />
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M15.4,20c0,-4 1.5,-7 3.6,-7s3.6,3 3.6,7c0,2.4 -0.7,3.6 -0.9,5.4h-5.4c-0.2,-1.8 -0.9,-3 -0.9,-5.4zM16.4,26.6h5.2v1a2.6,2.6 0,0 1,-5.2 0z M25.4,26c0,-4 1.5,-7 3.6,-7s3.6,3 3.6,7c0,2.4 -0.7,3.6 -0.9,5.4h-5.4c-0.2,-1.8 -0.9,-3 -0.9,-5.4zM26.4,32.6h5.2v1a2.6,2.6 0,0 1,-5.2 0z" />
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round"
+            android:pathData="M-6,9.5L6.2,9.5C6.8,16.5 5,21 0.1,21C-4.8,21 -6.6,16.5 -6,9.5z" />
     </group>
 </vector>

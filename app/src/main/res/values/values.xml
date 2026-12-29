@@ -309,7 +309,6 @@
         <item quantity="one">The %1$d min walk goes, with the %2$d minute left from it.</item>
         <item quantity="other">The %1$d min walk goes, with the %2$d minutes left from it.</item>
     </plurals>
-    <color name="ic_launcher_background">#D9B45B</color>
     <color name="window_background">#EFE5CC</color>
     <color name="notification_accent">#23563A</color>
     <style name="Theme.Walktatorship" parent="android:Theme.Material.Light.NoActionBar">
