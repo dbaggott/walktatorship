@@ -89,6 +89,7 @@ fun StampsScreen(
     torn: Torn?,
     tornOff: () -> Unit,
     useStamp: () -> Unit,
+    donate: () -> Unit,
     start: (Challenge) -> Unit,
     giveUp: () -> Unit,
     enforced: Boolean,
@@ -122,6 +123,13 @@ fun StampsScreen(
                     Modifier.fillMaxWidth().testTag("use"),
                     enabled = ledger.stamps.isNotEmpty() && refused == null,
                     act = useStamp,
+                )
+                // Also during a pledge, as it gives no screen time.
+                SecondButton(
+                    stringResource(R.string.donate_stamp),
+                    Modifier.fillMaxWidth().testTag("donate"),
+                    enabled = ledger.stamps.isNotEmpty(),
+                    act = donate,
                 )
             }
         }

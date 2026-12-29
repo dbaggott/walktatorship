@@ -164,13 +164,15 @@ fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 
 /** A button beside the main one, ruled and not filled. */
 @Composable
-fun SecondButton(text: String, modifier: Modifier = Modifier, act: () -> Unit) {
+fun SecondButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, act: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     OutlinedButton(
         act,
         modifier.heightIn(min = 52.dp),
+        enabled,
         shape = RectangleShape,
         // Ruled in ink, so that it doesn't look switched off.
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+        border = BorderStroke(1.5.dp, if (enabled) colors.primary else colors.outlineVariant),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {
         Text(text, textAlign = TextAlign.Center)

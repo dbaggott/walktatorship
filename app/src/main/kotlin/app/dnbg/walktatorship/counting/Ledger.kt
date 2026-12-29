@@ -53,7 +53,8 @@ data class Walk(
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
  * not granted. [sacrifice] is the latest time in which all screen time was given
- * up, and [pledge] the latest one made. [lastId] is the highest number a walk has
+ * up, and [pledge] the latest one made. [virtue] is what has been given up for
+ * good. [lastId] is the highest number a walk has
  * had, so that none is used again once its walk is gone.
  */
 data class Ledger(
@@ -65,6 +66,7 @@ data class Ledger(
     val sacrifice: Sacrifice? = null,
     val pledge: Pledge? = null,
     val lastId: Long = 0,
+    val virtue: Virtue = Virtue(),
 ) {
     /** The minutes there are to use, which are none during a sacrifice. */
     fun balance(now: Instant): Int = if (sacrificing(now) != null) 0 else kept(now)
