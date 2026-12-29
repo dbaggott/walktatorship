@@ -49,11 +49,11 @@ import java.time.temporal.ChronoUnit
 
 /** The pin on Home, how far its laurel reaches into the margin, and the room beside it. */
 private val HOME_PIN = 64.dp
-private val BLEED = 6.dp
-private val BESIDE_PIN = 2.dp
+private val BLEED = 8.dp
+private val BESIDE_PIN = 9.dp
 
 /** The room before the arrow after the rank, and before the words after the minutes. */
-private val BEFORE_ARROW = 6.dp
+private val BEFORE_ARROW = 4.dp
 private val BEFORE_UNIT = 8.dp
 
 /** Where the minutes would have to be smaller than this beside their words, those go below. */

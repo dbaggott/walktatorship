@@ -38,7 +38,7 @@ class HomeLayoutTest {
 
     /** As a Distinguished Strider, who has the longest name that is to fit on one line. */
     private fun strider() = change {
-        it.copy(permitsSince = List(6) { Instant.now().minus(10, ChronoUnit.DAYS) }, virtue = Virtue(daysMet = 1))
+        it.copy(permitsSince = List(7) { Instant.now().minus(10, ChronoUnit.DAYS) }, virtue = Virtue(daysMet = 1))
     }
 
     private fun minutes(total: Int) = change {
@@ -56,6 +56,15 @@ class HomeLayoutTest {
         assertTrue(bounds("balance").left >= laurel.right)
         assertTrue(bounds("timeline").top >= laurel.bottom)
         assertEquals(292f, bounds("timeline").width, 1f)
+    }
+
+    @Test
+    fun thePinHasAboutAsMuchRoomOnBothSides() {
+        strider()
+
+        val laurel = bounds("laurel")
+        // From the edge of the box to the laurel, and from the laurel to the rank.
+        assertEquals(laurel.left - SCREEN_EDGE.value, bounds("rank").left - laurel.right, 2f)
     }
 
     @Test
