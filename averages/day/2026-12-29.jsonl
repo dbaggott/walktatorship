@@ -18,3 +18,5 @@
 {"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 130.3, "n": 3}
 {"of": "agent", "name": "minutes", "agent": "update-dependencies", "sum": 10.7667, "n": 1}
 {"of": "agent", "name": "cost", "agent": "update-dependencies", "sum": 0.3416, "n": 1}
+{"of": "agent", "name": "minutes", "agent": "tidy-up", "sum": 2.7, "n": 1}
+{"of": "agent", "name": "cost", "agent": "tidy-up", "sum": 0.36, "n": 1}
