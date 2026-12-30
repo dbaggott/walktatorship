@@ -10,13 +10,16 @@ import kotlin.math.roundToInt
 /** A goal is worked out from the walking days among this many before today. */
 const val GOAL_DAYS = 28L
 
-/** With fewer than [FEWEST_DAYS] in those, the latest ones are looked for this far back. */
+/** With fewer than [SETTLED_DAYS] in those, the latest ones are looked for this far back. */
 const val FURTHEST_DAYS = 90L
 
 /** With fewer walking days than this there is no goal yet. */
-const val FEWEST_DAYS = 7
+const val FEWEST_DAYS = 3
 
-/** How far past the end of its goal a meter's scale goes. */
+/** A goal from fewer walking days than this is still settling. It is also how many are looked for further back. */
+const val SETTLED_DAYS = 7
+
+/** How far past the end of its goal, or its best day, a meter's scale goes. */
 private const val SCALE_PAST_GOAL = 1.6f
 
 /** A goal is reached at [from], and passed above [to]. */
@@ -28,9 +31,12 @@ data class Meter(val today: Int, val past: List<Int>, val goal: Goal?) {
 
     val beyond: Boolean get() = goal != null && today > goal.to
 
-    /** What is at the end of the scale. Without a goal, the best day so far. */
+    /** How many more days it takes for the goal to settle, or 0 if it has or there is none. */
+    val unsettled: Int get() = if (goal == null) 0 else maxOf(0, SETTLED_DAYS - past.size)
+
+    /** What is at the end of the scale: some way past the goal or, without one, past the best day so far. */
     val scale: Float
-        get() = goal?.let { it.to * SCALE_PAST_GOAL } ?: maxOf(today, past.maxOrNull() ?: 0, 1).toFloat()
+        get() = (goal?.to ?: maxOf(today, past.maxOrNull() ?: 0, 1)) * SCALE_PAST_GOAL
 }
 
 /** The minutes walked, the steps on walks and the longest walk. */
@@ -56,7 +62,7 @@ fun Ledger.walkingOn(today: LocalDate, zone: ZoneId): Walking {
     fun meter(unit: Int, counts: (List<Walk>) -> Boolean = { true }, of: (List<Walk>) -> Int): Meter {
         val known = before.filterValues(counts)
         val recent = known.filterKeys { it >= today.minusDays(GOAL_DAYS) }.values.toList()
-        val past = (if (recent.size >= FEWEST_DAYS) recent else known.values.take(FEWEST_DAYS)).map(of)
+        val past = (if (recent.size >= SETTLED_DAYS) recent else known.values.take(SETTLED_DAYS)).map(of)
         return Meter(of(todays), past, if (past.size >= FEWEST_DAYS) goal(past, unit) else null)
     }
 
