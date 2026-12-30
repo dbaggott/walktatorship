@@ -1,7 +1,6 @@
 package app.dnbg.walktatorship.counting
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -96,13 +95,9 @@ class VirtueTest {
     @Test
     fun theLaurelGrowsAtTheFirstVirtueAndThenForEverySevenUpToEighteen() {
         assertEquals(0, Virtue().step)
-        assertEquals(1, Virtue().nextStepAt)
         assertEquals(1, Virtue(daysMet = 1).step)
-        assertEquals(14, Virtue(daysMet = 1).nextStepAt)
         assertEquals(1, Virtue(daysMet = 13).step)
         assertEquals(2, Virtue(daysMet = 14).step)
-        assertEquals(21, Virtue(daysMet = 14).nextStepAt)
-        assertNull(Virtue(daysMet = 126).nextStepAt)
         assertEquals(17, Virtue(daysMet = 125).step)
         assertEquals(18, Virtue(daysMet = 126).step)
         assertEquals(18, Virtue(daysMet = 500).step)

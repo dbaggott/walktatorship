@@ -383,7 +383,9 @@ fun App(
     }
     if (donated) DonationReceipt { donated = false }
     honoring?.let { PastRankDialog(it) { honoring = null } }
-    if (explainingVirtue) VirtueDialog(ledger.virtue, now) { explainingVirtue = false }
+    if (explainingVirtue) {
+        VirtueDialog(rank(ledger.permit), ledger.virtue, moves) { explainingVirtue = false }
+    }
     deleting?.let { id -> ledger.allWalks(older.orEmpty()).find { it.id == id } }?.let { walk ->
         DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
             store.deleteWalk(walk.id)?.let { left ->

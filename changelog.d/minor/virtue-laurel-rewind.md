@@ -1,0 +1,1 @@
+- The box that opens from your virtue number on Ranks now shows your badge in a large laurel, which rewinds from complete to where you are and ends on a glimmer of what comes next. Tap it to see it again. The text about how virtue is earned is gone from the box.
