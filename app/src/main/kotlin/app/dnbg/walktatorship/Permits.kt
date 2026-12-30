@@ -245,10 +245,10 @@ private val SMALLEST_NAME = 12.sp
 /**
  * The ranks: those passed as a row of badges, then the current one, and those to
  * come. A tap on a passed badge asks to [honor] it, and one on the number of
- * virtue to [explain] it.
+ * virtue calls [openVirtue].
  */
 @Composable
-fun AllPermits(ledger: Ledger, scrolled: LazyListState, honor: (Int) -> Unit, explain: () -> Unit) {
+fun AllPermits(ledger: Ledger, scrolled: LazyListState, honor: (Int) -> Unit, openVirtue: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().testTag("permits"),
         scrolled,
@@ -256,7 +256,7 @@ fun AllPermits(ledger: Ledger, scrolled: LazyListState, honor: (Int) -> Unit, ex
     ) {
         item { Title(stringResource(R.string.ranks)) }
         if (ledger.permit > 1) item { PastRanks(ledger.permit - 1, honor) }
-        item { CurrentRank(ledger, explain) }
+        item { CurrentRank(ledger, openVirtue) }
         items((ledger.permit + 1..PERMITS.size).toList()) { RankToCome(it, ledger) }
     }
 }
@@ -321,12 +321,12 @@ private fun Motto(rank: Rank) {
 
 /** The form of the rank held: who the bearer is now. */
 @Composable
-private fun CurrentRank(ledger: Ledger, explain: () -> Unit) {
+private fun CurrentRank(ledger: Ledger, openVirtue: () -> Unit) {
     val number = ledger.permit
     val rank = rank(number)
     val colors = MaterialTheme.colorScheme
     val virtue = ledger.virtue
-    RankForm(number, rank, { Bearer(rank, virtue.total, explain) { LaurelPin(rank, virtue.step, RANK_PIN, it) } }) {
+    RankForm(number, rank, { Bearer(rank, virtue.total, openVirtue) { LaurelPin(rank, virtue.step, RANK_PIN, it) } }) {
         Text(
             stringResource(R.string.current_rank),
             color = colors.primary,
@@ -353,13 +353,13 @@ private fun RankForm(number: Int, rank: Rank, bearer: @Composable () -> Unit, st
 }
 
 /**
- * The badge, the rank's name, and the virtue of the rank held, which is the one
- * that can [explain] it, all on one middle line. With text of normal size, the name is smaller
- * where that keeps it on one line. Where large text leaves no room for a word of
- * it beside the badge, it goes below.
+ * The badge, the rank's name, and for the rank held the number of virtue, a tap
+ * on which calls [openVirtue], all on one middle line. With text of normal size,
+ * the name is smaller where that keeps it on one line. Where large text leaves no
+ * room for a word of it beside the badge, it goes below.
  */
 @Composable
-private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Composable (Modifier) -> Unit) {
+private fun Bearer(rank: Rank, total: Int, openVirtue: (() -> Unit)?, badge: @Composable (Modifier) -> Unit) {
     val title = stringResource(rank.title)
     val style = MaterialTheme.typography.titleLarge
     val large = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp, lineHeight = 44.sp)
@@ -388,13 +388,13 @@ private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Compo
 
     @Composable
     fun Number() {
-        if (explain != null) VirtueNumber(total, unit, large, small, explain)
+        if (openVirtue != null) VirtueNumber(total, unit, large, small, openVirtue)
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val gap = with(density) { BESIDE.roundToPx() }
-        val number = if (explain == null) 0 else max(widthOf("$total", large), widthOf("$unit ›", small)) + gap
+        val number = if (openVirtue == null) 0 else max(widthOf("$total", large), widthOf("$unit ›", small)) + gap
         val across = constraints.maxWidth
         val beside = across - number - gap -
             with(density) { (laurelWidth(RANK_PIN) - BLEED).roundToPx() }
@@ -420,9 +420,9 @@ private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Compo
     }
 }
 
-/** The virtue as a large number over its name, one button that opens what there is to say of it. */
+/** The virtue as a large number over its name, one button that opens what earned it. */
 @Composable
-private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: TextStyle, explain: () -> Unit) {
+private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: TextStyle, openVirtue: () -> Unit) {
     val said = stringResource(R.string.virtue_total, total)
     val colors = MaterialTheme.colorScheme
     // The arrow says that it opens, as the one beside the rank on Home does.
@@ -445,7 +445,7 @@ private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: Text
             Text(word, Modifier.clearAndSetSemantics {}, color = colors.onSurfaceVariant, maxLines = 1, style = small)
         },
         modifier = Modifier.testTag("virtue")
-            .clickable(onClickLabel = stringResource(R.string.explain_virtue), role = Role.Button, onClick = explain)
+            .clickable(onClickLabel = stringResource(R.string.open_virtue), role = Role.Button, onClick = openVirtue)
             .semantics { contentDescription = said },
     ) { measurables, constraints ->
         val (number, under) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
@@ -469,7 +469,7 @@ private fun RankToCome(number: Int, ledger: Ledger) {
     val colors = MaterialTheme.colorScheme
     val rank = rank(number)
     val bearer = @Composable {
-        Bearer(rank, ledger.virtue.total, explain = null) {
+        Bearer(rank, ledger.virtue.total, openVirtue = null) {
             // As wide as the laurel, so that badge and name are as far from the left as those of the rank held.
             Box(it.size(laurelWidth(RANK_PIN), RANK_PIN), Alignment.Center) {
                 Pin(rank, Modifier.size(RANK_PIN).testTag("badge"), faded = true)
