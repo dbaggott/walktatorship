@@ -2,14 +2,14 @@
 {"of": "agent", "name": "cost", "agent": "build-feature", "sum": 4.2448, "n": 4}
 {"of": "agent", "name": "minutes", "agent": "review-changes", "sum": 14.1832, "n": 7}
 {"of": "agent", "name": "cost", "agent": "review-changes", "sum": 2.4884, "n": 7}
-{"of": "agent", "name": "minutes", "agent": "merge-pr", "sum": 0.9501, "n": 3}
-{"of": "request", "name": "minutes", "sum": 48.6834, "n": 3}
-{"of": "request", "name": "cost", "sum": 4.959, "n": 3}
-{"of": "request", "name": "waited", "sum": 60.9499, "n": 3}
-{"of": "request", "name": "first", "sum": 200, "n": 3}
-{"of": "request", "name": "ai", "sum": 16.4666, "n": 3}
-{"of": "request", "name": "programs", "sum": 32.2167, "n": 3}
-{"of": "request", "name": "check", "sum": 3.495, "n": 3}
+{"of": "agent", "name": "minutes", "agent": "merge-pr", "sum": 1.2168, "n": 4}
+{"of": "request", "name": "minutes", "sum": 60.2167, "n": 4}
+{"of": "request", "name": "cost", "sum": 6.2487, "n": 4}
+{"of": "request", "name": "waited", "sum": 76.9499, "n": 4}
+{"of": "request", "name": "first", "sum": 300, "n": 4}
+{"of": "request", "name": "ai", "sum": 20.6266, "n": 4}
+{"of": "request", "name": "programs", "sum": 39.59, "n": 4}
+{"of": "request", "name": "check", "sum": 3.5717, "n": 4}
 {"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 184.13, "n": 7}
 {"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 191.3, "n": 7}
 {"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 12.9834, "n": 6}
