@@ -1,0 +1,3 @@
+The box that opens from your virtue number now shows your badge in a large laurel: complete at first, then rewinding to where you are, then glimmering twice on what comes next. The explanation text is gone, and tapping the badge plays it again. I checked it with automated tests and rendered pictures but not on a phone, so the feel of the motion, especially how soft the glimmer looks in dark mode, is worth a look.
+
+I also changed what a screen reader says about the virtue number, from "open its explanation" to "show what earned it". The pictures are in `.git/show`, in light and dark.

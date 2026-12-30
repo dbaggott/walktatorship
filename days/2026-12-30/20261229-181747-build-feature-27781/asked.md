@@ -1,0 +1,24 @@
+# Virtue: a laurel that rewinds to the current level, in place of the explanation (#141)
+
+The box that opens from the virtue number on Ranks explains virtue in a block of text. I want that text gone. Instead, the box shows my current badge with its laurel fully grown, and an animation that rewinds it to my current level. It is version B of a mockup.
+
+![Now, and four moments of the animation, in light and dark](/Users/dan/git/walktatorship/.factory/local/runs/20261229-181747-build-feature-27781/pictures/d28e8018-630c-4c16-aa40-d17902fb5fe1.png)
+
+**What goes**
+- Everything from "The first leaves grow at…" or "The laurel grows again at…" down: that line, "The laurel is complete. Songs may follow.", the list of what earns virtue, and the line about this week's pledges.
+- The title with the total, the three counts of what earned it, and OK stay.
+
+**What comes**
+- The pin of the rank held in its laurel, large and centered between the title and the counts.
+- When the box opens, the laurel is complete, all brass, for about a second. Then it goes back through its steps in reverse, smoothly, to the current one: brass to gold veins, veins to plain green, green to outline. That takes about 1 to 2 seconds, longer the more steps there are to go back.
+- Then what the next step brings glimmers twice, softly, and the laurel rests at the current level. For the first six steps that is the next pair of leaves; later it is the next pair's veins or brass. This is so that it ends on what's coming, and doesn't look like leaves being lost.
+- A tap on the badge plays it again.
+- With no virtue yet, it goes back to outlines only, and the first pair glimmers. A complete laurel stays complete, and nothing moves.
+- With the phone's animations off, it shows the current level at once.
+- A screen reader is told the current level, as on Home, and not the steps of the animation.
+- With large text or on a small screen, the box still scrolls, and OK can be reached.
+
+**Turned down**
+- The rewind alone, without the glimmer.
+
+The picture uses made-up numbers and one rank's pin. Where it and the words differ, the words count.
