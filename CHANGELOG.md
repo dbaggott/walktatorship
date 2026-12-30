@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.31.0 — 2026-12-30
+
+- The Commonwealth shows what a pledge gives as a picture, of ration stamps or leaves of virtue, and grays out the part of the hour you have no minutes for, instead of saying both in sentences. With no minutes left, it no longer says when apps open.
+
 ## 1.30.0 — 2026-12-30
 
 - On Ranks, each rank now has only its badge, name and description: the lines on what it earns and needs are gone. Home still says what the next rank needs, and the affidavit what a minute will earn. Resident, Citizen, Public Pacesetter and Distinguished Strider have new descriptions.
