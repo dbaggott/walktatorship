@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.PERMITS
-import app.dnbg.walktatorship.counting.Permit
 import app.dnbg.walktatorship.counting.Requirements
 import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.goingOn
@@ -310,18 +309,6 @@ private fun Motto(rank: Rank) {
     Text(stringResource(rank.line), style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic))
 }
 
-@Composable
-private fun Earnings(permit: Permit) {
-    Text(
-        stringResource(
-            R.string.numbers_in_short,
-            rate(permit.numbers.halvesPerMinute),
-            lasting(permit.numbers.lasts),
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
 /** The form of the rank held: who the bearer is now. */
 @Composable
 private fun CurrentRank(ledger: Ledger, explain: () -> Unit) {
@@ -331,8 +318,6 @@ private fun CurrentRank(ledger: Ledger, explain: () -> Unit) {
     Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
         Bearer(rank, ledger.virtue, explain)
         Motto(rank)
-        Earnings(PERMITS[number - 1])
-        if (number == PERMITS.size) Quiet(stringResource(R.string.last_rank))
         FlowRow(
             Modifier.padding(start = 2.dp, top = 8.dp),
             Arrangement.spacedBy(14.dp),
@@ -417,7 +402,6 @@ private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: Text
 
 @Composable
 private fun RankToCome(number: Int, ledger: Ledger) {
-    val permit = PERMITS[number - 1]
     val colors = MaterialTheme.colorScheme
     val rank = rank(number)
     Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
@@ -455,17 +439,5 @@ private fun RankToCome(number: Int, ledger: Ledger) {
             }
         }
         Motto(rank)
-        Earnings(permit)
-        permit.requires?.let { requires ->
-            Quiet(
-                stringResource(
-                    R.string.requires_in_short,
-                    pluralStringResource(R.plurals.required_walks, requires.walks, requires.walks),
-                    requires.longest,
-                    requires.total,
-                ),
-            )
-        }
-        if (number == PERMITS.size) Quiet(stringResource(R.string.last_rank))
     }
 }

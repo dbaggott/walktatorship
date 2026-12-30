@@ -1,0 +1,1 @@
+- On Ranks, each rank now has only its badge, name and description: the lines on what it earns and needs are gone. Home still says what the next rank needs, and the affidavit what a minute will earn. Resident, Citizen, Public Pacesetter and Distinguished Strider have new descriptions.
