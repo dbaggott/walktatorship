@@ -27,6 +27,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.dnbg.walktatorship.counting.Stamp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -115,15 +118,19 @@ private val STRIPE = 7.dp
 
 /**
  * An hour as one bar: the minutes [used] filled from the left, and the [pledged]
- * ones striped at the right, with [first] and [last] written below its ends.
+ * ones striped at the right, with [first] and [last] written below its ends. Of
+ * those in between, the ones [lacking] from the balance are gray, next to the
+ * pledged ones. [said] is what a screen reader is told of the bar, if anything.
  */
 @Composable
-private fun HourBar(used: Int, pledged: Int, first: String, last: String) {
+private fun HourBar(used: Int, pledged: Int, first: String, last: String, lacking: Int = 0, said: String? = null) {
     val ink = MaterialTheme.colorScheme.primary
     val paper = MaterialTheme.colorScheme.tertiaryContainer
     val stripe = goalColor()
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+    val told = if (said == null) Modifier else Modifier.semantics { contentDescription = said }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(BAR).testTag("hour")) {
+        Canvas(Modifier.fillMaxWidth().height(BAR).testTag("hour").then(told)) {
             val minute = size.width / 60
             val zone = minute * (60 - pledged)
             clipRect(left = zone) {
@@ -135,6 +142,7 @@ private fun HourBar(used: Int, pledged: Int, first: String, last: String) {
                     x += STRIPES.toPx()
                 }
             }
+            drawRect(gray, Offset(zone - minute * lacking, 0f), Size(minute * lacking, size.height))
             drawRect(ink, size = Size(minute * used, size.height))
             if (pledged < 60) drawLine(ink, Offset(zone, 0f), Offset(zone, size.height), 3.dp.toPx())
             drawRect(ink, style = Stroke(1.dp.toPx()))
@@ -202,7 +210,7 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
             }
             val length = PLEDGE_LENGTHS[lasting]
             Dials(free, lasting, now, { free = it }, { lasting = it })
-            Gives(gives(ledger, PLEDGE_FREE[free], length, now))
+            Gives(reward(ledger, PLEDGE_FREE[free], length, now))
             val asked = stringResource(R.string.pledge_button, freeMinutes(PLEDGE_FREE[free]), length(length))
             MainButton(asked, Modifier.fillMaxWidth().testTag("give")) { pledge(PLEDGE_FREE[free], length) }
             Quiet(stringResource(R.string.pledge_final), Modifier.fillMaxWidth(), TextAlign.Center)
@@ -211,51 +219,83 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
 }
 
 /**
- * What a pledge of [free] minutes of every hour for [length], made at [now],
- * gives, if it is too short to give rations. Null for one that gives them.
+ * What a pledge gives: so many [rations], or else the virtue it would add,
+ * [given], to the [earned] that pledges have had in the week it ends in. [words]
+ * say it to a screen reader.
  */
+private class Reward(val rations: Int, val earned: Int, val given: Int, val words: String)
+
+/** What a pledge of [free] minutes of every hour for [length], made at [now], gives. */
 @Composable
-private fun givesShort(ledger: Ledger, free: Int, length: Duration, now: Instant): String? {
-    if (pledgeRations(free, length) > 0) return null
+private fun reward(ledger: Ledger, free: Int, length: Duration, now: Instant): Reward {
+    val rations = pledgeRations(free, length)
+    if (rations > 0) {
+        return Reward(rations, 0, 0, pluralStringResource(R.plurals.pledge_gives, rations, rations))
+    }
     val zone = ZoneId.systemDefault()
     val earns = pledgeVirtue(free, length)
+    val end = pledgeEnd(free, length, now, zone)
     // With what a pledge that has just ended gives, which counts toward the same week.
     val virtue = ledger.settlePledge(now, zone).virtue
-    val given = virtue.pledgeWouldGive(earns, pledgeEnd(free, length, now, zone), zone)
-    return when {
+    val given = virtue.pledgeWouldGive(earns, end, zone)
+    val words = when {
         earns == 0 -> stringResource(R.string.pledge_gives_neither)
         given == 0 -> stringResource(R.string.pledge_week_full, PLEDGE_VIRTUE_A_WEEK)
         given < earns -> stringResource(R.string.pledge_gives_rest, given, PLEDGE_VIRTUE_A_WEEK)
         else -> stringResource(R.string.pledge_gives_virtue, given)
     }
-}
-
-/** What the chosen pledge gives, as the card says it. */
-@Composable
-private fun gives(ledger: Ledger, free: Int, length: Duration, now: Instant): String {
-    givesShort(ledger, free, length, now)?.let { return it }
-    val rations = pledgeRations(free, length)
-    return pluralStringResource(R.plurals.pledge_gives, rations, rations)
+    return Reward(0, virtue.fromPledgesInWeek(end.atZone(zone).toLocalDate()), given, words)
 }
 
 /** Whether [broken], which gives no rations anyway, would otherwise have given virtue. */
 private fun lostVirtue(ledger: Ledger, broken: Pledge): Boolean =
     broken.rations == 0 && ledger.virtue.pledgeWouldGive(broken.virtue, broken.until, ZoneId.systemDefault()) > 0
 
-/** What the chosen pledge gives, in a box ruled with dashes. */
+/** With more rations than this, their number is written beside them. */
+private const val COUNTED_AT_A_GLANCE = 3
+
+/** How wide a stamp of a reward is, where there is room. */
+private val REWARD_STAMP = 30.dp
+
+/** A [reward] as a picture, in a box ruled with dashes, which is as high for every reward. */
 @Composable
-private fun Gives(words: String) {
+private fun Gives(reward: Reward) {
     val ink = MaterialTheme.colorScheme.primary
-    Text(
-        words,
-        Modifier.fillMaxWidth().testTag("gives").drawBehind {
-            val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-            drawRect(ink, style = Stroke(2.dp.toPx(), pathEffect = dashes))
-        }.padding(horizontal = 12.dp, vertical = 12.dp),
-        color = ink,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-    )
+    val number = figures().copy(fontSize = 32.sp, lineHeight = 40.sp)
+    // As high as the number is with the size of text on the phone, and no lower than a stamp.
+    val high = with(LocalDensity.current) { maxOf(40.dp, number.lineHeight.toDp()) }
+    Row(
+        Modifier.fillMaxWidth().testTag("gives").clearAndSetSemantics { contentDescription = reward.words }
+            .drawBehind {
+                val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                drawRect(ink, style = Stroke(2.dp.toPx(), pathEffect = dashes))
+            }.padding(horizontal = 8.dp, vertical = 12.dp).height(high),
+        Arrangement.spacedBy(if (reward.rations > 0) 4.dp else 12.dp, Alignment.CenterHorizontally),
+        Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun Number(words: String) = Text(words, color = ink, maxLines = 1, softWrap = false, style = number)
+
+        if (reward.rations > 0) {
+            // They share what the number leaves them.
+            repeat(reward.rations) {
+                LooseStamp(Stamp.CHALLENGE, Modifier.weight(1f, fill = false).widthIn(max = REWARD_STAMP))
+            }
+            if (reward.rations > COUNTED_AT_A_GLANCE) Number("${reward.rations}")
+        } else {
+            // The most that pledges earn in a week, those earned first.
+            repeat(PLEDGE_VIRTUE_A_WEEK) {
+                LeafPair(
+                    when {
+                        it < reward.earned -> Leaves.EARNED
+                        it < reward.earned + reward.given -> Leaves.GIVEN
+                        else -> Leaves.TO_COME
+                    },
+                )
+            }
+            if (reward.given > 0) Number("+${reward.given}")
+        }
+    }
 }
 
 /** "until today, 5:30 PM", in [words]. The time of day is never split over two lines. */
@@ -442,23 +482,25 @@ private fun ThisHour(balance: Int, going: Pledge, hour: PledgeHour) {
     val left = minOf(hour.left, balance)
     // Clear of the icon on the right, and as far in on the left.
     val beside = Modifier.padding(horizontal = CLEAR_OF_RING)
+    // What the balance is short of what the hour still allows.
+    val lacking = hour.left - left
     Column(Modifier.fillMaxWidth()) {
-        if (hour.left == 0) {
+        // With no minutes, apps stay blocked when the next hour begins, so nothing is said of it.
+        if (hour.left == 0 && balance > 0) {
             Large(stringResource(R.string.pledge_min_used, used), beside, smallUnit = true)
             Under(stringResource(R.string.pledge_apps_open, clockTime(context, hour.ends)))
-            if (balance == 0) Under(stringResource(R.string.pledge_no_minutes))
         } else {
             Large(stringResource(R.string.pledge_min_left, left), beside, smallUnit = true)
-            Under(
-                when {
-                    left == 0 -> stringResource(R.string.pledge_no_minutes)
-                    left < hour.left -> stringResource(R.string.pledge_all_minutes)
+            if (balance > 0) {
+                Under(
                     // A pledge made before hours began on the clock has to say when this one ends.
-                    hour.ends.atZone(ZoneId.systemDefault()).minute != 0 ->
+                    if (hour.ends.atZone(ZoneId.systemDefault()).minute != 0) {
                         stringResource(R.string.pledge_this_hour_until, clockTime(context, hour.ends))
-                    else -> stringResource(R.string.pledge_this_hour)
-                },
-            )
+                    } else {
+                        stringResource(R.string.pledge_this_hour)
+                    },
+                )
+            }
         }
     }
     HourBar(
@@ -466,6 +508,12 @@ private fun ThisHour(balance: Int, going: Pledge, hour: PledgeHour) {
         going.free,
         stringResource(R.string.pledge_used, used),
         stringResource(R.string.pledge_pledged, going.free),
+        lacking,
+        when {
+            balance == 0 -> stringResource(R.string.pledge_no_minutes)
+            lacking > 0 -> stringResource(R.string.pledge_all_minutes)
+            else -> null
+        },
     )
 }
 
@@ -578,15 +626,16 @@ fun PledgeDialog(
     } else {
         stringResource(R.string.pledge_text, end, freeMinutes(60 - free))
     }
-    val rations = pledgeRations(free, length)
-    val gives = givesShort(ledger, free, length, now)
-        ?: pluralStringResource(R.plurals.pledge_at_end, rations, rations)
+    val reward = reward(ledger, free, length, now)
     AskDialog(
         title = stringResource(R.string.pledge_title, freeMinutes(free), length(length)),
-        text = "$does\n\n$gives ${stringResource(R.string.pledge_final)}",
         confirm = stringResource(R.string.pledge),
         close = close,
         destructive = true,
         act = pledge,
-    )
+    ) {
+        Text(does)
+        Gives(reward)
+        Text(stringResource(R.string.pledge_final))
+    }
 }
