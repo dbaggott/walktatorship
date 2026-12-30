@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.33.0 — 2026-12-30
+
+- Ranks: locked ranks are laid out like your current rank, with a lock and "locked" at the bottom, and long rank names stay on one line.
+
 ## 1.32.0 — 2026-12-30
 
 - The graph on Home is now only bars: the star over your starting minutes and the ration stamp over minutes from rations are gone.
