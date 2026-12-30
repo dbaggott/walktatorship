@@ -90,6 +90,9 @@ private fun DrawScope.ruled(ink: Color, top: Boolean, bottom: Boolean) {
     }
 }
 
+/** How far in from the edges of a form what is on it is. */
+val FORM_EDGE = 18.dp
+
 /** A form on its own paper. */
 @Composable
 fun Form(
@@ -101,7 +104,7 @@ fun Form(
     val ink = MaterialTheme.colorScheme.outline
     Surface(modifier.fillMaxWidth(), color = paper, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(
-            Modifier.drawBehind { ruled(ink, top = true, bottom = true) }.padding(18.dp),
+            Modifier.drawBehind { ruled(ink, top = true, bottom = true) }.padding(FORM_EDGE),
             Arrangement.spacedBy(spacing),
             content = content,
         )

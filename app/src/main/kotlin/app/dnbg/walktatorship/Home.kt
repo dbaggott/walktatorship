@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -41,16 +43,21 @@ import androidx.compose.ui.unit.sp
 import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.permit
+import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.shut
 import app.dnbg.walktatorship.counting.walking
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
 
 /** The pin on Home, how far its laurel reaches into the margin, and the room beside it. */
 private val HOME_PIN = 64.dp
 private val BLEED = 8.dp
 private val BESIDE_PIN = 9.dp
+
+/** The room between the name of the rank and the icon of a pledge. */
+private val BEFORE_RING = 2.dp
 
 /** The room before the arrow after the rank, and before the words after the minutes. */
 private val BEFORE_ARROW = 4.dp
@@ -73,6 +80,7 @@ fun Home(
     apply: (Int) -> Unit,
     start: (Challenge) -> Unit,
     openRank: () -> Unit,
+    openPledge: () -> Unit,
     application: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -103,7 +111,13 @@ fun Home(
                 val shut = ledger.shut(now)?.takeIf { balance > 0 }
                 Stamped(ledger, shut, now) { faded, stamp ->
                     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                        Standing(rank(ledger.permit), ledger.virtue.step, openRank) { Balance(balance, faded) }
+                        // The stamp says more than the icon, so the two are never both there.
+                        val icon: (@Composable () -> Unit)? = if (shut == null && ledger.pledging(now) != null) {
+                            { PledgeButton(ledger, now, openPledge) }
+                        } else {
+                            null
+                        }
+                        Standing(rank(ledger.permit), ledger.virtue.step, openRank, icon) { Balance(balance, faded) }
                         Box {
                             Box(faded) { WalkTimeline(remember(ledger, minute) { timeline(ledger, minute) }) }
                             // Over the faded timeline, below the minutes, so that those stay readable.
@@ -111,8 +125,8 @@ fun Home(
                         }
                     }
                 }
-                pledgeStands(ledger, now)?.let {
-                    Text(it, Modifier.testTag("pledged"), style = MaterialTheme.typography.bodyMedium)
+                sacrificeStands(ledger, now)?.let {
+                    Text(it, Modifier.testTag("sacrificed"), style = MaterialTheme.typography.bodyMedium)
                 }
                 DoubleRule(Modifier.padding(vertical = 6.dp))
                 TodaysWalking(remember(ledger, today, zone) { ledger.walking(now, zone) })
@@ -130,13 +144,22 @@ fun Home(
  * [minutes]. Where text is so large that a word of the name wouldn't fit beside
  * the pin, both go below it.
  *
+ * The [corner] is laid over the top right, so that it takes no room of its own,
+ * and the name keeps clear of it.
+ *
  * A tap on the pin or the rank leads to the ranks. The name is a button, which
  * takes touches on more than its height, as Compose gives anything that can be
  * tapped at least 48 dp of them. A screen reader has that one button, and is told
  * of the laurel apart from it.
  */
 @Composable
-private fun Standing(rank: Rank, laurel: Int, open: () -> Unit, minutes: @Composable () -> Unit) {
+private fun Standing(
+    rank: Rank,
+    laurel: Int,
+    open: () -> Unit,
+    corner: (@Composable () -> Unit)?,
+    minutes: @Composable () -> Unit,
+) {
     val opens by rememberUpdatedState(open)
     val title = stringResource(rank.title)
     val name = MaterialTheme.typography.titleMedium
@@ -148,15 +171,15 @@ private fun Standing(rank: Rank, laurel: Int, open: () -> Unit, minutes: @Compos
         LaurelPin(rank, laurel, HOME_PIN, Modifier.bleed(BLEED).pointerInput(Unit) { detectTapGestures { opens() } })
 
     @Composable
-    fun Words(modifier: Modifier) = Column(modifier, Arrangement.spacedBy(2.dp)) {
+    fun Words(modifier: Modifier, clear: Dp, widestLine: Dp) = Column(modifier, Arrangement.spacedBy(2.dp)) {
         Row(
-            Modifier.testTag("rank")
+            Modifier.padding(end = clear).testTag("rank")
                 .clickable(onClickLabel = stringResource(R.string.open_ranks), role = Role.Button, onClick = open),
             horizontalArrangement = Arrangement.spacedBy(BEFORE_ARROW),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Leaves the arrow its room, also where large text has the name on two lines.
-            Text(title, Modifier.weight(1f, fill = false), style = name)
+            Text(title, Modifier.weight(1f, fill = false).widthIn(max = widestLine), style = name)
             // Only for the eye, as a screen reader is told that this is a button. As high as the name's line.
             Text(
                 "›",
@@ -168,25 +191,38 @@ private fun Standing(rank: Rank, laurel: Int, open: () -> Unit, minutes: @Compos
         minutes()
     }
 
+    val clear = if (corner == null) 0.dp else RING + BEFORE_RING
+
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val beside = constraints.maxWidth - with(LocalDensity.current) {
-            (laurelWidth(HOME_PIN) - BLEED + BESIDE_PIN + BEFORE_ARROW).roundToPx()
+            (laurelWidth(HOME_PIN) - BLEED + BESIDE_PIN + BEFORE_ARROW + clear).roundToPx()
         }
         val widest = title.split(' ').maxOf { measurer.measure(it, name, softWrap = false).size.width }
-        if (widest + measurer.measure("›", arrow).size.width <= beside) {
+        val pointer = measurer.measure("›", arrow).size.width
+        if (widest + pointer <= beside) {
+            // As wide as its longest line, so that the arrow stays by a name on two.
+            val lines = measurer.measure(title, name, constraints = Constraints(maxWidth = beside - pointer))
+            val longest = if (lines.lineCount == 1) {
+                Dp.Infinity
+            } else {
+                val across = (0 until lines.lineCount).maxOf { ceil(lines.getLineRight(it)).toInt() }
+                with(LocalDensity.current) { across.toDp() }
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(BESIDE_PIN),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pinned()
-                Words(Modifier.weight(1f))
+                Words(Modifier.weight(1f), clear, longest)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pinned()
-                Words(Modifier.fillMaxWidth())
+                // Below the pin, the name is far enough down to be clear of the corner.
+                Words(Modifier.fillMaxWidth(), 0.dp, Dp.Infinity)
             }
         }
+        corner?.let { Box(Modifier.align(Alignment.TopEnd)) { it() } }
     }
 }
 

@@ -38,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -888,7 +889,8 @@ class MainActivityTest {
         open(Tab.HOME)
         compose.onNodeWithTag("blocked").assertDoesNotExist()
         balanceIs(60)
-        compose.onNodeWithTag("pledged").assertTextContains("40 min may still be used", substring = true)
+        compose.onNodeWithTag("pledged")
+            .assertContentDescriptionContains("Pledged: 40 minutes may still be used before", substring = true)
         assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
     }
 
@@ -1081,7 +1083,31 @@ class MainActivityTest {
 
         balanceIs(0)
         compose.onNodeWithTag("blocked").assertDoesNotExist()
-        compose.onNodeWithTag("pledged").assertExists()
+        compose.onNodeWithTag("pledged").assertContentDescriptionEquals(said(R.string.pledge_home_no_minutes))
+    }
+
+    @Test
+    fun aTapOnTheIconOfAPledgeOpensItInTheCommonwealth() {
+        change { it.makePledge(20, Duration.ofDays(2), Instant.now()) }
+        // Left further down, so that it has to be scrolled back.
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToIndex(COMMONWEALTH + 4)
+        open(Tab.HOME)
+
+        compose.onNodeWithTag("pledged").performClick()
+
+        isOn(Tab.STAMPS)
+        compose.onNodeWithText(text(R.string.common_wealth)).assertIsDisplayed()
+        compose.onNodeWithTag("card ring", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun thereIsNoIconOnHomeWithoutAPledgeButOneOnItsCard() {
+        compose.onNodeWithTag("pledged").assertDoesNotExist()
+
+        toPledge()
+
+        compose.onNodeWithTag("card ring", useUnmergedTree = true).assertExists()
     }
 
     @Test

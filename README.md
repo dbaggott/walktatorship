@@ -82,7 +82,7 @@ A day of a challenge is 24 hours from when it was started. Only walks that start
 
 On the Rations tab, under the Commonwealth and above the challenges, part of every hour can be pledged for the good of the Commonwealth: 10, 15, 20, 30, 45 or 60 minutes without apps, every hour, for 1 to 24 hours, or 2, 3 or 7 days. One goes on at a time, it can't be taken back, and it is only taken while apps can be blocked. No app can be added to App Exemptions meanwhile.
 
-It is a limit for each hour on the clock. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. The limit applies at once, in full until the next hour begins, and the chosen length counts from then: two days pledged at 2:10 end at 3:00. Only the chosen length earns rations or virtue. The card shows the hour as a bar with the pledged minutes striped, filled by what has been used. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
+It is a limit for each hour on the clock. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. The limit applies at once, in full until the next hour begins, and the chosen length counts from then: two days pledged at 2:10 end at 3:00. Only the chosen length earns rations or virtue. The card shows the hour as a bar with the pledged minutes striped, filled by what has been used. In its corner, as on Home while a pledge goes on, a raised hand in a ring shows the same hour: clockwise from the top, the minutes used fill it from the start, the pledged ones are at its end, and what may still be used is the thin line between. Before a pledge is made, it shows the chosen minutes. A tap on it on Home opens the pledge. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
 
 With all 60 pledged, the pledge starts and ends to the minute it was made, and it is as with no minutes until the end: the apps that use them are blocked and rations can't be used.
 
@@ -102,7 +102,7 @@ A shorter pledge gives no ration, but can earn [virtue](#virtue). Before it is m
 
 ## Blocked while there are minutes
 
-A pledge of the whole hour, a pledge's limit for an hour and a compulsory rest block apps in one way. No minutes are used meanwhile and none run out: they run out that much later, also those earned by walking then. Home shows the minutes as always, faded under a red "Blocked" stamp with when apps open again, and a tap on it says why. The screen over a blocked app counts down to the same time. With several reasons, each is named, and the time is when apps really open. With no minutes left, Home has no stamp.
+A pledge of the whole hour, a pledge's limit for an hour and a compulsory rest block apps in one way. No minutes are used meanwhile and none run out: they run out that much later, also those earned by walking then. Home shows the minutes as always, faded under a red "Blocked" stamp with when apps open again, and a tap on it says why. The screen over a blocked app counts down to the same time. With several reasons, each is named, and the time is when apps really open. With no minutes left, Home has no stamp. The stamp also takes the place of the icon of a pledge.
 
 ## Compulsory rest
 

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.performClick
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.Virtue
+import app.dnbg.walktatorship.counting.makePledge
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
@@ -89,6 +91,49 @@ class HomeLayoutTest {
         assertTrue(!bounds("balance").overlaps(bounds("unit")))
         assertTrue(bounds("timeline").top >= bounds("unit").bottom)
         assertTrue(bounds("unit").right <= 360 - 34)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp")
+    fun theIconOfAPledgeTakesNoRoomAndLeavesTheNameOnOneLine() {
+        strider()
+        val before = bounds("timeline")
+
+        pledged()
+
+        assertEquals(before, bounds("timeline"))
+        assertTrue(bounds("rank").height <= 30)
+        assertTrue(!bounds("pledged").overlaps(bounds("rank")))
+        assertTrue(!bounds("pledged").overlaps(bounds("unit")))
+    }
+
+    @Test
+    fun onANarrowPhoneTheLongestNameKeepsClearOfTheIcon() {
+        strider()
+
+        pledged()
+
+        assertTrue(!bounds("pledged").overlaps(bounds("rank")))
+    }
+
+    @Test
+    fun withLargeTextTheIconOfAPledgeOverlapsNothing() {
+        for (scale in listOf(1.15f, 1.3f, 1.5f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            compose.activityRule.scenario.recreate()
+            strider()
+            minutes(2260)
+            pledged()
+
+            for (other in listOf("laurel", "rank", "balance", "unit")) {
+                assertTrue("$other at $scale", !bounds("pledged").overlaps(bounds(other)))
+            }
+        }
+    }
+
+    private fun pledged() {
+        change { it.makePledge(20, Duration.ofDays(2), Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
     }
 
     @Test
