@@ -874,11 +874,11 @@ class MainActivityTest {
         toPledge()
         compose.onNodeWithTag("free").assertTextEquals("20 min")
         compose.onNodeWithTag("length").assertTextEquals("24 hours")
-        compose.onNodeWithTag("gives").assertTextEquals(compose.activity.getString(R.string.pledge_gives_virtue, 2))
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals(compose.activity.getString(R.string.pledge_gives_virtue, 2))
         press("more length")
         compose.onNodeWithTag("length").assertTextEquals("2 days")
         compose.onNodeWithTag("length words").assertTextContains("until", substring = true)
-        compose.onNodeWithTag("gives").assertTextEquals("Gives 1 ration at the end")
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals("Gives 1 ration at the end")
 
         compose.onNodeWithText("Pledge 20 minutes an hour for 2 days").performScrollTo().performClick()
         compose.onNodeWithText("Pledge 20 minutes an hour for 2 days?").assertExists()
@@ -920,9 +920,9 @@ class MainActivityTest {
     fun aShortPledgeSaysWhatVirtueItGives() {
         canBlock()
         toPledge()
-        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_virtue, 2))
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals(said(R.string.pledge_gives_virtue, 2))
         press("less length", 7)
-        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_neither))
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals(said(R.string.pledge_gives_neither))
     }
 
     @Test
@@ -937,12 +937,12 @@ class MainActivityTest {
         given(1)
         toPledge()
         if (weekOf(today) != weekOf(today.plusDays(1))) return
-        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_gives_rest, 1, 2))
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals(said(R.string.pledge_gives_rest, 1, 2))
         given(2)
-        compose.onNodeWithTag("gives").assertTextEquals(said(R.string.pledge_week_full, 2))
+        compose.onNodeWithTag("gives").assertContentDescriptionEquals(said(R.string.pledge_week_full, 2))
         compose.onNodeWithTag("give").performScrollTo().performClick()
         // On the card, and in the question before it is final.
-        compose.onAllNodesWithText(said(R.string.pledge_week_full, 2), substring = true).assertCountEquals(2)
+        compose.onAllNodesWithContentDescription(said(R.string.pledge_week_full, 2)).assertCountEquals(2)
     }
 
     @Test
@@ -1004,14 +1004,32 @@ class MainActivityTest {
     }
 
     @Test
-    fun withFewerMinutesThanTheHourAllowsTheCardSaysWhy() {
+    fun withFewerMinutesThanTheHourAllowsOnlyAScreenReaderIsToldWhy() {
         canBlock()
         change { it.use(48, Instant.now()).makePledge(20, Duration.ofDays(1), Instant.now()) }
         compose.mainClock.advanceTimeBy(1500)
 
         toPledge()
         compose.onNodeWithTag("left").assertTextEquals("12 min left")
-        compose.onNodeWithTag("ends").assertTextEquals(said(R.string.pledge_all_minutes))
+        compose.onNodeWithTag("ends").assertTextEquals(said(R.string.pledge_this_hour))
+        compose.onNodeWithTag("hour").assertContentDescriptionEquals(said(R.string.pledge_all_minutes))
+        compose.onNodeWithText(said(R.string.pledge_all_minutes)).assertDoesNotExist()
+    }
+
+    @Test
+    fun withNoMinutesTheCardSaysNoneAreLeftAndNothingOfWhenAppsOpen() {
+        canBlock()
+        change { it.use(60, Instant.now()).makePledge(20, Duration.ofDays(1), Instant.now()) }
+        // Both with the hour's limit still to use, and with it used.
+        for (inHour in listOf(0, 40)) {
+            change { it.copy(pledge = it.pledge!!.copy(used = inHour)) }
+            compose.mainClock.advanceTimeBy(1500)
+
+            toPledge()
+            compose.onNodeWithTag("left").assertTextEquals("0 min left")
+            compose.onNodeWithTag("ends").assertDoesNotExist()
+            compose.onNodeWithTag("hour").assertContentDescriptionEquals(said(R.string.pledge_no_minutes))
+        }
     }
 
     @Test

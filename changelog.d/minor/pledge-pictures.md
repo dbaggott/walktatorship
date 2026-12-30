@@ -1,0 +1,1 @@
+- The Commonwealth shows what a pledge gives as a picture, of ration stamps or leaves of virtue, and grays out the part of the hour you have no minutes for, instead of saying both in sentences. With no minutes left, it no longer says when apps open.
