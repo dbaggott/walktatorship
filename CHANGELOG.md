@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.28.0 — 2026-12-30
+
+- While a pledge is going on, Home shows a raised hand in a ring of the hour instead of the "Pledged" line. A tap on it opens the pledge, and the pledge card has the same icon.
+
 ## 1.27.0 — 2026-12-30
 
 - Today's walking now sets a goal from your third day with a walk instead of the seventh. Until the seventh, the goal is blurred and comes into focus day by day, and meeting it counts like any other. The sentences about how many more days it takes are gone.
