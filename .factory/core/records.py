@@ -209,17 +209,23 @@ def maker(r):
     return r.get("by", r["agent"])
 
 
-def last_look(name):
-    """The commit an agent last looked at, or nothing."""
-    seen = [r["looked"] for r in runs() if r["agent"] == name and looked(r)]
-    return seen[-1] if seen and sha(seen[-1]) else ""
+def last_look(name, every=None, order=()):
+    """The commit an agent last looked at, or nothing. `every` and `order` are as `news` takes them."""
+    seen = [r["looked"] for r in (runs() if every is None else every) if r["agent"] == name and looked(r)]
+    return seen[-1] if seen and (seen[-1] in order or sha(seen[-1])) else ""
 
 
-def news(name):
-    """What landed since an agent last looked, leaving out its own work."""
-    since = last_look(name)
-    own = {r.get("commit") for r in runs() if maker(r) == name}
-    landed = mirror("rev-list", "--first-parent", f"{since}..{BASE}" if since else BASE).split()
+def news(name, every=None, order=()):
+    """What landed since an agent last looked, leaving out its own work.
+
+    Who asks about many agents gives all the runs as `every`, and the commits of the base branch, oldest first, as `order`: reading them for each takes long."""
+    every = runs() if every is None else every
+    since = last_look(name, every, order)
+    own = {r.get("commit") for r in every if maker(r) == name}
+    if since in order:
+        landed = order[order.index(since) + 1:][::-1]
+    else:
+        landed = mirror("rev-list", "--first-parent", f"{since}..{BASE}" if since else BASE).split()
     return [c for c in landed if c not in own]
 
 
@@ -229,10 +235,10 @@ def releases():
     return [(line.split()[0], line.split()[2], line.split()[1]) for line in found.splitlines()]
 
 
-def measured():
-    """The measured commits on each machine, in the order they landed: {machine: [(commit, {name: row})]}."""
+def measured(rows=None):
+    """The measured commits on each machine, in the order they landed: {machine: [(commit, {name: row})]}. `rows` are `numbers()`, for who has them."""
     found = {}
-    for row in numbers():
+    for row in numbers() if rows is None else rows:
         found.setdefault(row["machine"], {}).setdefault(row["commit"], {})[row["name"]] = row
     order = {c: n for n, c in enumerate(mirror("rev-list", "--first-parent", "--reverse", BASE).split())}
     return {m: sorted(((c, rows) for c, rows in commits.items() if c in order), key=lambda x: order[x[0]]) for m, commits in found.items()}
@@ -261,12 +267,12 @@ def baseline(rows):
     return next((n for n in reversed(range(len(rows))) if landed(rows[n]) <= before), 0)
 
 
-def compared(upto=""):
+def compared(upto="", seen=None):
     """The newest numbers against those of a week before, on the same machine: [(new row, old row, verdict)]. `upto` is a commit,
-    for how this looked when it was the newest."""
+    for how this looked when it was the newest. `seen` is `measured()`, for who has it."""
     there = set(mirror("rev-list", "--first-parent", upto).split()) if upto else None
     found = []
-    for commits in measured().values():
+    for commits in (measured() if seen is None else seen).values():
         commits = [(c, rows) for c, rows in commits if there is None or c in there]
         if not commits:
             continue

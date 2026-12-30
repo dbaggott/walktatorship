@@ -210,5 +210,5 @@ alone = true          # beside a build, everything seems slow
 [upstream]            # where this copy came from
 source  = "https://github.com/dpeckham/factory"
 version = "0.4.0"
-commit  = "c662217ce3b076acea7d6dfc2cc60de21f33a50d"  # the commit it was copied from
+commit  = "9714345584332e35de4d3eb9a259d0ce54284f86"  # the commit it was copied from
 follow  = "latest"    # what `factory updates` and the dashboard tell you about: "stable" is releases, "latest" is every change, also what nobody has released yet
