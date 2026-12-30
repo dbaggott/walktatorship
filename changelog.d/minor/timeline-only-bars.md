@@ -1,1 +1,0 @@
-- The graph on Home is now only bars: the star over your starting minutes and the ration stamp over minutes from rations are gone.
