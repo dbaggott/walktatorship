@@ -15,4 +15,4 @@
 {"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 35.3668, "n": 15}
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 5.95, "n": 1}
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 0.5478, "n": 1}
-{"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 3.3666, "n": 5}
+{"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 3.5999, "n": 6}
