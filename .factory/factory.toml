@@ -1,6 +1,6 @@
 # The factory for this project. This file and everything beside it is the project's own copy: change what you like.
 # Every setting for all who run it is here. What is only yours or your machine's, such as your GitHub Apps, your logins, whose requests you build and
-# which agents your machine leaves to others, goes in local/machine.toml, which git ignores.
+# which agents your machine leaves to others or runs with another tool or model, goes in local/machine.toml, which git ignores.
 
 [project]
 base       = "main"   # the branch work lands in
@@ -62,6 +62,7 @@ why = "GitHub refuses the factory's pushes that change workflows, so a person up
 #             "main"    something landed, or a time: 30m, 6h, 1d, 1w
 #   tool    = one of the launchers in tools/: claude, codex or pi
 #   model   = the tool's name for it, and effort = how hard it thinks. Without them it is the tool's own choice
+#             A machine can have others of these three, under [agents] in its local/machine.toml: review-changes = { tool = "claude" }
 #   on      = "intel": only on a machine that says it `is` this in local/machine.toml. While there is none, the work waits
 #   label   = "bug": for when = "issue". It takes the issues with this label, and the agents without one take the rest. If none is on for an issue, any other takes it
 #   folder  = "run-all-tests": uses the prompt and scripts of another agent, so that there can be a `run-all-tests-intel` and a `run-all-tests-arm`
@@ -209,5 +210,5 @@ alone = true          # beside a build, everything seems slow
 [upstream]            # where this copy came from
 source  = "https://github.com/dpeckham/factory"
 version = "0.4.0"
-commit  = "617a634c6aa3258768ddf02b203c1672a9b357d9"  # the commit it was copied from
+commit  = "c662217ce3b076acea7d6dfc2cc60de21f33a50d"  # the commit it was copied from
 follow  = "latest"    # what `factory updates` and the dashboard tell you about: "stable" is releases, "latest" is every change, also what nobody has released yet
