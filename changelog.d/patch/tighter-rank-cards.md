@@ -1,1 +1,0 @@
-- Ranks: the rank cards are tighter, and the virtue number sits close above "virtue", centered on the badge.

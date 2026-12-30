@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.33.1 — 2026-12-30
+
+- Ranks: the rank cards are tighter, and the virtue number sits close above "virtue", centered on the badge.
+
 ## 1.33.0 — 2026-12-30
 
 - Ranks: locked ranks are laid out like your current rank, with a lock and "locked" at the bottom, and long rank names stay on one line.
