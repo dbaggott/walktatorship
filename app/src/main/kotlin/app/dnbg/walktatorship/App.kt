@@ -188,6 +188,8 @@ fun App(
     val screens = rememberSaveableStateHolder()
     // Kept here, so that a tap on the rank on Home can move the ranks to it.
     val ranks = rememberLazyListState()
+    // And this, for a tap on the icon of a pledge on Home.
+    val rations = rememberLazyListState()
 
     // A tap on a notification leaves whatever was open for the home screen.
     LaunchedEffect(notified) {
@@ -317,6 +319,10 @@ fun App(
                                 ranks.requestScrollToItem(0)
                                 tab = Tab.PERMITS
                             },
+                            openPledge = {
+                                rations.requestScrollToItem(COMMONWEALTH)
+                                tab = Tab.STAMPS
+                            },
                             application = Modifier.onGloballyPositioned {
                                 application = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
                             },
@@ -325,6 +331,7 @@ fun App(
                         Tab.PERMITS -> AllPermits(ledger, ranks, { honoring = it }) { explainingVirtue = true }
                         Tab.STAMPS -> StampsScreen(
                             ledger,
+                            rations,
                             now,
                             torn,
                             tornOff = { torn = null },

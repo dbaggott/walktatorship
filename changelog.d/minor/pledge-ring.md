@@ -1,0 +1,1 @@
+- While a pledge is going on, Home shows a raised hand in a ring of the hour instead of the "Pledged" line. A tap on it opens the pledge, and the pledge card has the same icon.

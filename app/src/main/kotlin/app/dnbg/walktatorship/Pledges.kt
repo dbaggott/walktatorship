@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -93,31 +94,15 @@ private fun length(length: Duration): String {
 }
 
 /**
- * How things stand with a pledge that is going on, in a line or two, or with a
- * sacrifice made before there were pledges. Null with neither, and while apps
- * are blocked with minutes left, when the stamp on Home says so.
+ * How things stand with a sacrifice made before there were pledges. Null with
+ * none, and while apps are blocked with minutes left, when the stamp on Home
+ * says so.
  */
 @Composable
-fun pledgeStands(ledger: Ledger, now: Instant): String? {
-    val context = LocalContext.current
-    if (ledger.shut(now) != null && ledger.balance(now) > 0) return null
-    val going = ledger.pledging(now)
-    if (going == null) {
-        val until = ledger.sacrificing(now)?.until ?: return null
-        return stringResource(R.string.sacrifice_until, dayAndTime(context, until, now))
-    }
-    val hour = ledger.pledgeHour(now)
-        ?: return stringResource(R.string.pledge_home_whole, dayAndTime(context, going.until, now))
-    val left = minOf(hour.left, ledger.balance(now))
-    return when {
-        hour.left == 0 -> stringResource(R.string.pledge_home_opens, clockTime(context, hour.ends))
-        left == 0 -> stringResource(R.string.pledge_home_no_minutes)
-        else -> stringResource(
-            R.string.pledge_home_may_use,
-            stringResource(R.string.left_minutes, left),
-            clockTime(context, hour.ends),
-        )
-    }
+fun sacrificeStands(ledger: Ledger, now: Instant): String? {
+    if (ledger.pledging(now) != null || ledger.shut(now) != null && ledger.balance(now) > 0) return null
+    val until = ledger.sacrificing(now)?.until ?: return null
+    return stringResource(R.string.sacrifice_until, dayAndTime(LocalContext.current, until, now))
 }
 
 /** The typewriter in bold, which its family in regular can't be made to write. */
@@ -174,44 +159,54 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
     val sacrificed = ledger.sacrificing(now)
     var free by rememberSaveable { mutableIntStateOf(PLEDGE_FREE.indexOf(20)) }
     var lasting by rememberSaveable { mutableIntStateOf(PLEDGE_LENGTHS.indexOf(Duration.ofHours(24))) }
-    Form(Modifier.testTag("pledge"), spacing = 12.dp) {
-        if (going != null) {
-            Standing(ledger, going, now)
-            return@Form
-        }
-        if (sacrificed != null) {
-            Sacrificed(sacrificed, now)
-            return@Form
-        }
-        Text(
-            stringResource(R.string.pledge_asks),
-            Modifier.testTag("asks"),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        val chosen = PLEDGE_FREE[free]
-        val forApps = if (chosen == PLEDGE_FREE.last()) {
-            stringResource(R.string.pledge_no_apps)
-        } else {
-            stringResource(R.string.pledge_for_apps, 60 - chosen)
-        }
-        HourBar(0, chosen, forApps, stringResource(R.string.pledge_pledged, chosen))
-        // Said until the next is made, so that nobody is left to wonder where the rations or the virtue are.
-        ledger.pledge?.takeIf { it.broken }?.let {
-            when {
-                it.rations > 0 -> Quiet(stringResource(R.string.pledge_was_broken))
-                lostVirtue(ledger, it) -> Quiet(stringResource(R.string.pledge_was_broken_virtue))
+    // In the same corner as on Home, so that it is known when seen there. Not with
+    // a sacrifice made before there were pledges.
+    val icon = when {
+        going != null -> ledger.usedOfPledge(now) to going.free
+        sacrificed == null -> 0 to PLEDGE_FREE[free]
+        else -> null
+    }
+    CornerRing(icon) {
+        Form(Modifier.testTag("pledge"), spacing = 12.dp) {
+            if (going != null) {
+                Standing(ledger, going, now)
+                return@Form
             }
+            if (sacrificed != null) {
+                Sacrificed(sacrificed, now)
+                return@Form
+            }
+            Text(
+                stringResource(R.string.pledge_asks),
+                // Beside the icon, and no shorter than it, so that the bar is below it.
+                Modifier.padding(end = CLEAR_OF_RING).heightIn(min = RING).testTag("asks"),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val chosen = PLEDGE_FREE[free]
+            val forApps = if (chosen == PLEDGE_FREE.last()) {
+                stringResource(R.string.pledge_no_apps)
+            } else {
+                stringResource(R.string.pledge_for_apps, 60 - chosen)
+            }
+            HourBar(0, chosen, forApps, stringResource(R.string.pledge_pledged, chosen))
+            // Said until the next is made, so that nobody is left to wonder where the rations or the virtue are.
+            ledger.pledge?.takeIf { it.broken }?.let {
+                when {
+                    it.rations > 0 -> Quiet(stringResource(R.string.pledge_was_broken))
+                    lostVirtue(ledger, it) -> Quiet(stringResource(R.string.pledge_was_broken_virtue))
+                }
+            }
+            if (!enforced) {
+                Quiet(stringResource(R.string.pledge_unenforced))
+                return@Form
+            }
+            val length = PLEDGE_LENGTHS[lasting]
+            Dials(free, lasting, now, { free = it }, { lasting = it })
+            Gives(gives(ledger, PLEDGE_FREE[free], length, now))
+            val asked = stringResource(R.string.pledge_button, freeMinutes(PLEDGE_FREE[free]), length(length))
+            MainButton(asked, Modifier.fillMaxWidth().testTag("give")) { pledge(PLEDGE_FREE[free], length) }
+            Quiet(stringResource(R.string.pledge_final), Modifier.fillMaxWidth(), TextAlign.Center)
         }
-        if (!enforced) {
-            Quiet(stringResource(R.string.pledge_unenforced))
-            return@Form
-        }
-        val length = PLEDGE_LENGTHS[lasting]
-        Dials(free, lasting, now, { free = it }, { lasting = it })
-        Gives(gives(ledger, PLEDGE_FREE[free], length, now))
-        val asked = stringResource(R.string.pledge_button, freeMinutes(PLEDGE_FREE[free]), length(length))
-        MainButton(asked, Modifier.fillMaxWidth().testTag("give")) { pledge(PLEDGE_FREE[free], length) }
-        Quiet(stringResource(R.string.pledge_final), Modifier.fillMaxWidth(), TextAlign.Center)
     }
 }
 
@@ -423,7 +418,8 @@ private fun Standing(ledger: Ledger, going: Pledge, now: Instant) {
         else -> pluralStringResource(R.plurals.pledge_at_end, rations, rations)
     }
     if (hour == null) {
-        Noted(stringResource(R.string.pledge_noted))
+        // As much room on both sides, so that it stays in the middle.
+        Noted(stringResource(R.string.pledge_noted), Modifier.padding(horizontal = CLEAR_OF_RING).heightIn(min = RING))
         Large(timeLeft(Duration.between(now, going.until)))
         Typed(until(R.string.pledge_opens_day, going.until, now))
         Passed(going.from, going.until, now)
@@ -444,13 +440,15 @@ private fun ThisHour(balance: Int, going: Pledge, hour: PledgeHour) {
     val context = LocalContext.current
     val used = going.limit - hour.left
     val left = minOf(hour.left, balance)
+    // Clear of the icon on the right, and as far in on the left.
+    val beside = Modifier.padding(horizontal = CLEAR_OF_RING)
     Column(Modifier.fillMaxWidth()) {
         if (hour.left == 0) {
-            Large(stringResource(R.string.pledge_min_used, used), smallUnit = true)
+            Large(stringResource(R.string.pledge_min_used, used), beside, smallUnit = true)
             Under(stringResource(R.string.pledge_apps_open, clockTime(context, hour.ends)))
             if (balance == 0) Under(stringResource(R.string.pledge_no_minutes))
         } else {
-            Large(stringResource(R.string.pledge_min_left, left), smallUnit = true)
+            Large(stringResource(R.string.pledge_min_left, left), beside, smallUnit = true)
             Under(
                 when {
                     left == 0 -> stringResource(R.string.pledge_no_minutes)
@@ -498,8 +496,8 @@ private fun Sacrificed(going: Sacrifice, now: Instant) {
 }
 
 @Composable
-private fun Noted(words: String) {
-    Text(words, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+private fun Noted(words: String, modifier: Modifier = Modifier) {
+    Text(words, modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
 }
 
 /**
@@ -507,7 +505,7 @@ private fun Noted(words: String) {
  * number is written smaller.
  */
 @Composable
-private fun Large(words: String, smallUnit: Boolean = false) {
+private fun Large(words: String, modifier: Modifier = Modifier, smallUnit: Boolean = false) {
     val large = figures().copy(fontSize = 56.sp)
     val written = buildAnnotatedString {
         append(words)
@@ -515,7 +513,7 @@ private fun Large(words: String, smallUnit: Boolean = false) {
     }
     Text(
         written,
-        Modifier.fillMaxWidth().testTag("left"),
+        modifier.fillMaxWidth().testTag("left"),
         color = MaterialTheme.colorScheme.primary,
         textAlign = TextAlign.Center,
         maxLines = 1,

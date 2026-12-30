@@ -215,9 +215,7 @@
     <string name="pledge_was_broken">Your last pledge gave no ration: blocking or counting was switched off.</string>
     <string name="pledge_broken_virtue">No virtue: blocking or counting was switched off.</string>
     <string name="pledge_was_broken_virtue">Your last pledge gave no virtue: blocking or counting was switched off.</string>
-    <string name="pledge_home_may_use">Pledged: %1$s may still be used before %2$s.</string>
-    <string name="pledge_home_opens">This hour\'s limit is used. Apps open at %1$s.</string>
-    <string name="pledge_home_whole">Pledged: apps open %1$s.</string>
+    <string name="open_pledge">open the pledge</string>
     <string name="pledge_home_no_minutes">Pledged: you have no minutes left.</string>
     <string name="no_stamps_in_pledge">No rations are accepted while your pledge blocks apps.</string>
     <string name="named_limited">%1$s is blocked. Apps open again %2$s.</string>
@@ -321,6 +319,10 @@
     <plurals name="pledge_at_end">
         <item quantity="one">%d ration at the end.</item>
         <item quantity="other">%d rations at the end.</item>
+    </plurals>
+    <plurals name="pledge_home_may_use">
+        <item quantity="one">Pledged: %1$d minute may still be used before %2$s</item>
+        <item quantity="other">Pledged: %1$d minutes may still be used before %2$s</item>
     </plurals>
     <plurals name="lasting_minutes">
         <item quantity="one">%d minute</item>
