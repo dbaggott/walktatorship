@@ -1,5 +1,8 @@
 package app.dnbg.walktatorship
 
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -37,7 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -230,6 +236,9 @@ private val RANK_PIN = 48.dp
 private val BLEED = 8.dp
 private val BESIDE = 8.dp
 
+/** Between the foot of the virtue number and the top of the word below it. */
+private val UNDER_NUMBER = 6.sp
+
 /** How small a rank's name gets to stay on one line, with text of normal size. */
 private val SMALLEST_NAME = 12.sp
 
@@ -335,7 +344,7 @@ private fun RankForm(number: Int, rank: Rank, bearer: @Composable () -> Unit, st
         Motto(rank)
         // With large text, what doesn't fit goes on a line of its own.
         FlowRow(
-            Modifier.padding(start = 2.dp, top = 8.dp).heightIn(min = 30.dp),
+            Modifier.padding(start = 2.dp, top = 4.dp).heightIn(min = 24.dp),
             Arrangement.spacedBy(14.dp),
             Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -345,8 +354,7 @@ private fun RankForm(number: Int, rank: Rank, bearer: @Composable () -> Unit, st
 
 /**
  * The badge, the rank's name, and the virtue of the rank held, which is the one
- * that can [explain] it. The others keep its height, so that badge and name stand
- * in the same place on every form. With text of normal size, the name is smaller
+ * that can [explain] it, all on one middle line. With text of normal size, the name is smaller
  * where that keeps it on one line. Where large text leaves no room for a word of
  * it beside the badge, it goes below.
  */
@@ -390,10 +398,9 @@ private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Compo
         val across = constraints.maxWidth
         val beside = across - number - gap -
             with(density) { (laurelWidth(RANK_PIN) - BLEED).roundToPx() }
-        val height = with(density) { (sizeOf("$total", large).height + sizeOf("$unit ›", small).height).toDp() }
         if (title.split(' ').maxOf { widthOf(it, style) } <= beside) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = height),
+                Modifier.fillMaxWidth(),
                 Arrangement.spacedBy(BESIDE),
                 Alignment.CenterVertically,
             ) {
@@ -418,21 +425,42 @@ private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Compo
 private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: TextStyle, explain: () -> Unit) {
     val said = stringResource(R.string.virtue_total, total)
     val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.testTag("virtue")
+    // The arrow says that it opens, as the one beside the rank on Home does.
+    val word = "$unit ›"
+    val resources = LocalResources.current
+    val density = LocalDensity.current
+    /** How far above its baseline the ink of [text] reaches. */
+    fun rise(text: String, face: Typeface, style: TextStyle): Int {
+        val paint = Paint().apply {
+            typeface = face
+            textSize = with(density) { style.fontSize.toPx() }
+        }
+        return -Rect().also { paint.getTextBounds(text, 0, text.length, it) }.top
+    }
+    val numberRise = rise("$total", resources.getFont(R.font.stardos_stencil_bold), large)
+    val wordRise = rise(word, Typeface.SERIF, small)
+    Layout(
+        content = {
+            Text("$total", Modifier.clearAndSetSemantics {}, color = colors.primary, maxLines = 1, style = large)
+            Text(word, Modifier.clearAndSetSemantics {}, color = colors.onSurfaceVariant, maxLines = 1, style = small)
+        },
+        modifier = Modifier.testTag("virtue")
             .clickable(onClickLabel = stringResource(R.string.explain_virtue), role = Role.Button, onClick = explain)
             .semantics { contentDescription = said },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("$total", Modifier.clearAndSetSemantics {}, color = colors.primary, maxLines = 1, style = large)
-        // The arrow says that it opens, as the one beside the rank on Home does.
-        Text(
-            "$unit ›",
-            Modifier.clearAndSetSemantics {},
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-            style = small,
-        )
+    ) { measurables, constraints ->
+        val (number, under) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        // The lines of the two texts have room around their ink, so they are placed by the ink.
+        val baseline = number[FirstBaseline]
+        val wordBaseline = baseline + UNDER_NUMBER.roundToPx() + wordRise
+        val wordTop = wordBaseline - under[FirstBaseline]
+        // As much above the middle of the ink as below it, so that it is centered where this is.
+        val middle = (baseline - numberRise + wordBaseline) / 2
+        val half = max(middle, max(number.height, wordTop + under.height) - middle)
+        val width = max(number.width, under.width)
+        layout(width, 2 * half) {
+            number.place((width - number.width) / 2, half - middle)
+            under.place((width - under.width) / 2, half - middle + wordTop)
+        }
     }
 }
 
@@ -442,8 +470,8 @@ private fun RankToCome(number: Int, ledger: Ledger) {
     val rank = rank(number)
     val bearer = @Composable {
         Bearer(rank, ledger.virtue.total, explain = null) {
-            // As large as the laurel, so that badge and name stand where those of the rank held do.
-            Box(it.size(laurelWidth(RANK_PIN), laurelHeight(RANK_PIN)), Alignment.Center) {
+            // As wide as the laurel, so that badge and name are as far from the left as those of the rank held.
+            Box(it.size(laurelWidth(RANK_PIN), RANK_PIN), Alignment.Center) {
                 Pin(rank, Modifier.size(RANK_PIN).testTag("badge"), faded = true)
             }
         }
