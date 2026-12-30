@@ -1,0 +1,3 @@
+Today's walking now shows goals from your third day with a walk, blurred at first and crisp from the seventh. Before that, a small "Calibrating" sits beside the title, and the day-counting sentences are gone. The picture `.git/show/goals-coming-into-focus.png` shows it with made-up walks.
+
+One thing you might want otherwise: if you've already met a new goal on the day you update, it shows as met, but that day only earns virtue if you walk again before midnight.
