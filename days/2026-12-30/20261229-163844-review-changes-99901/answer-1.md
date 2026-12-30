@@ -1,0 +1,7 @@
+The change does what was asked, apart from one layout problem. I found nothing that could lose data, let someone in, or change when apps are blocked. The build, unit tests and lint pass.
+
+The problem is that, for Distinguished Strider on a small screen or with larger text, starting a pledge moves the pin above the name and pushes the card's contents down. I measured this in test renders, not on a phone. The note about narrow phones mentions only a name wrapping onto two lines, not this larger jump.
+
+I didn't commit anything. I used a temporary test to take the measurements and removed it afterwards.
+
+{"problems": [{"title": "A pledge can move the pin above the rank and push Home down", "what": "For the rank Distinguished Strider, starting a pledge switches the top card on Home from 'pin beside the rank' to 'pin above the rank'. The cause is that `Standing` in Home.kt now subtracts the icon's width before deciding whether the longest word of the name fits beside the pin. Test renders showed it in two cases: a 320 dp wide screen at normal text size (the timeline moves from y=341 to y=416, about 75 dp down), and a 360 dp wide screen at 1.3x text (from y=387 to y=455). The layout switches back when the pledge ends. The request says the icon takes no room of its own and nothing below moves down. The builder's note only mentions a long name taking two lines and moving things 'a little', not this. To see it, set the rank to Distinguished Strider at either size and compare Home before and after making a pledge.", "serious": false, "take_out": false}]}
