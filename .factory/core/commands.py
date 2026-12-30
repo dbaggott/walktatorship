@@ -3,8 +3,9 @@ import re
 import subprocess
 import sys
 
-from . import apps, dashboard, flow, phases, records, trials
-from .basics import BASE, HERE, LOCAL, PROJECT, Stuck, agents, alive, app, as_app, folder, machine, mirror, needs, off, out, refresh, settings, sha
+from . import apps, dashboard, flow, phases, records, trials, updates
+from .basics import BASE, HERE, LOCAL, PROJECT, TAKEN, Stuck, agents, alive, app, as_app, builder, folder, machine, mirror, not_here, off, out, refresh, settings, sha
+from .github import SERVER
 from .loop import Loop
 from .run import Run, summary
 from .work import Work
@@ -63,9 +64,12 @@ def show_agents(names=""):
         print(f"{name:<{wide}} {setup['when']:<6} {setup.get('tool') or 'script':<7} {setup['about']}" + (f"\n{'':<{wide}} last: {last['at']} {last['outcome']}" if last else ""))
     if off():
         print(f"Off, until .factory/factory.toml turns them on: {', '.join(off())}")
+    if not names and not_here():  # with --names a mistake in machine.toml would count as one of the new factory
+        print(f"Off on this machine only, in .factory/local/machine.toml: {', '.join(sorted(not_here()))}")
 
 
 def status():
+    not_here()  # with a mistake there nothing starts, so what comes next wouldn't be true
     for path in sorted((LOCAL / "runs").glob("*/pid")):
         if alive(path.read_text()):
             print("running", path.parent.name)
@@ -79,23 +83,10 @@ def status():
         print(f"{r['at']}  {r['outcome']:<8} {summary(r)}  {r.get('title') or r.get('said', '').split(chr(10))[0][:80]}")
 
 
-def signs_in():
-    """What is wrong with the factory's apps on GitHub. Better known now than in the middle of a job."""
-    alone = app("approver") is app()
-    for who in ("builder",) if alone else ("builder", "approver"):
-        as_app(who)
-        missing = app(who).lacks(needs(who, alone))
-        if missing:
-            return f"{app(who).name}, the {who}, lacks permissions on GitHub: {', '.join(missing)}. Whoever owns the app adds them, and then accepts them where it is installed"
-    if not alone and app().name == app("approver").name:
-        return "`client_id` and `approver` in factory.toml are the same app, and GitHub lets none approve its own work"
-    return ""
-
-
 def check():
     work = Work("check")
     try:
-        wrong = signs_in()
+        wrong = flow.signs_in()
         if wrong:
             work.say(wrong)
             return 1
@@ -103,6 +94,11 @@ def check():
             work.say("GitHub names nobody who can write to the repository, so nobody can ask for work. INSTALL.md says who counts")
             return 1
         refresh()
+        for name in flow.unrecognised():
+            work.say(f"{name}[bot] works as a factory here too, and isn't listened to, because its owner can't write to the repository. If it shouldn't work here any more, whoever has the "
+                     f"repository uninstalls it, and then runs git push origin --delete {flow.ANNOUNCED}{name}")
+        for name in sorted({*machine().get("agents", {})} - {"*", *agents()}):
+            work.say(f"{name} is under [agents] in .factory/local/machine.toml, and that does nothing: the project doesn't have that agent on. .factory/factory.toml says that for everybody. If it has another name now, use that")
         work.checkout(BASE)
         wrong = work.fast_check()
         work.say(wrong or "the check passes here")
@@ -194,14 +190,41 @@ def show_trials():
         print(f"{t['name']}: {t['hunch']}\n  {t['decision']}")
 
 
-def updates():
-    up = settings()["upstream"]
-    tags = re.findall(r"refs/tags/v(\d+(?:\.\d+)*)$", out(["git", "ls-remote", "--tags", "--refs", up["source"]]), re.M)
-    order = lambda v: [int(n) for n in v.split(".")]
-    newest = max(tags, key=order, default=up["version"])
-    print(f"There is a newer factory: {newest}. This project has {up['version']}." if order(newest) > order(up["version"])
-          else f"This is the newest factory: {up['version']}.")
+def find_updates(how=""):
+    """With --apply, typing it is a person's yes to the version it shows."""
+    if how not in ("", "--apply"):
+        raise Stuck(f"`factory updates` takes only --apply, and not {how}")
+    said, new = updates.look()
+    print(said)
+    if new and not how:
+        print("\nTo bring it in, run `.factory/factory updates --apply`. It opens a pull request, which is checked and reviewed like any change to the factory.")
+    return bring_in(new) if new and how else 0
+
+
+def bring_in(new):
+    """From the issue to the pull request, here and now. The gates do the rest, on whichever machine."""
+    number, issue = updates.start(new)
+    address = f"{SERVER}/{app().repository}/pull/"
+    where = f"{SERVER}/{app().repository}/issues/{number}"
+    under_way = flow.proposed(flow.everybodys("pr", "open", "number,headRefName,isCrossRepository", "--head", f"factory/issue-{number}")).get(f"factory/issue-{number}")
+    if under_way:
+        print(f"\nIt is in a pull request already: {address}{under_way['number']}")
+        return 0
+    if issue and not issue.wanted:
+        print(f"\nIt waits for a person, and {where} says why. Answer there in a comment, also when you repaired what was wrong, and it goes on.")
+        return 1
+    print(f"\nIt is asked for in {where}", flush=True)
+    run = Run(builder(), number)
+    try:
+        code = run.execute()
+    except SystemExit as done:
+        if done.code != TAKEN:
+            raise
+        print("\nA factory that runs has begun with it already. The issue says how it goes on.")
+        return 0
+    print(f"\nThe pull request: {address}{run.record['pull']}" if "pull" in run.record else f"\nIt wasn't brought in. {where} says why, and what to do.")
+    return code
 
 
 COMMANDS = {"agents": show_agents, "status": status, "check": check, "try": try_it, "release": release, "trials": show_trials,
-            "updates": updates, "apps": apps.make_apps, "dashboard": dashboard.serve}
+            "updates": find_updates, "apps": apps.make_apps, "dashboard": dashboard.serve}

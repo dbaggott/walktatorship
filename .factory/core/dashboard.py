@@ -1,7 +1,7 @@
 """The page that says what needs a person, what is being worked on and what is done, with the numbers behind it. It keeps nothing: everything is worked out
 from GitHub, git and the records, again and again while somebody looks.
 
-The one thing a person can do on it is press Run now, which leaves a request for the factory that runs here."""
+A person can do two things on it: press Run now, which leaves a request for the factory that runs here, and Update, which asks for a newer factory."""
 import contextlib
 import datetime
 import hashlib
@@ -14,8 +14,8 @@ import time
 import urllib.parse
 import webbrowser
 
-from . import asking, flow, loop, phases, records, trials
-from .basics import BASE, HERE, MACHINE, MIRROR, OURS, PROJECT, Stuck, agents, base, machine, mirror, off, refresh, settings, sha, web
+from . import asking, flow, loop, outdated, phases, records, trials, updates
+from .basics import BASE, HERE, MACHINE, MIRROR, OURS, PROJECT, Stuck, agents, base, machine, mirror, not_here, off, refresh, settings, sha, web
 from .server import Server
 
 # Read when the factory starts, so that they fit this code also after a newer one landed. The second is the page as it was before, for who prefers it.
@@ -28,22 +28,25 @@ RECENT = 60  # seconds that the page still opens with the last answer. What need
 
 WHEN = {"issue": ("when asked", "On new issue"), "pull": ("every pull request", "On pull request"), "failed": ("when one is sent back", "On sent back"),
         "ready": ("when every check passed", "On checks passed"), "merged": ("after merge", "After merge"), "main": ("when something lands", "On land")}
+newest = updates.Watch()
 
 
-def gather(github=True):
+def gather(github=True, fetched=True):
     """`month` in a graph is every value of the last 30 days as it was seen. `day` and `week` are averages.
 
-    Without `github` it is only what this machine knows already, and nothing waits for the network. Then there is no board."""
+    Without `github` it is only what this machine knows already, and nothing waits for the network. Then there is no board.
+    `fetched` says whether the mirror has what is on GitHub now."""
     month = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(records.FULL)).strftime("%Y-%m-%dT%H:%M:%SZ")
     wanted = {p.name for p in loop.asked()}  # before what runs: one that starts in between is in the second
     state = loop.live()
     every, measured, releases, weights = records.runs(), records.measured(), records.releases(), settings().get("numbers", {})
     runs = [r for r in every if r["at"] >= month]
     by_commit = {r["commit"]: r for r in runs if r.get("commit")}
-    now = None
+    now = shown = None
     if github:
         with contextlib.suppress(Stuck):  # GitHub is away: the numbers are still worth showing
-            now = flow.now()
+            found = flow.now()
+            now, shown = found, board(found)
     reviewed = {p.merged: all(p.result(name) == "success" for name in flow.reviewers()) for p in now.merged} if now else {}
     history = [line.split("\0") for line in mirror("log", "--first-parent", "--reverse", "--format=%H%x00%s", BASE).splitlines()]
     titles = dict(history)
@@ -77,17 +80,36 @@ def gather(github=True):
     worse = [g for g in graphs.values() if g.get("verdict") == "worse"]
     full, head = settings()["project"].get("full_check"), sha(BASE)
     untested = head[:9] if full and records.untested(head, full) else ""
-    return {"version": VERSION, "project": PROJECT.name, "board": board(now) if now else None, "before": None, "repairs": repairs(runs, undone),
+    idle = turned_off()
+    return {"version": VERSION, "project": PROJECT.name, "board": shown, "before": None, "repairs": repairs(runs, undone),
             "may_fix": any(s.get("may_fix") == "trivial" for s in agents().values()), "web": web(), "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "releases": [{"name": n, "commit": c, "at": at} for n, c, at in releases],
             "measured": [c for c in order if c in seen], "changes": changes[::-1], "graphs": list(graphs.values()), "advice": advise(worse, changes, seen, untested, unheard=not now and bool(flow.reviewers())),
-            "live": bool(state), "machine": MACHINE, "others": sorted(name for name, m in flow.hosts().items() if name != MACHINE and m["old"] < flow.AWAY),
-            "at_once": machine().get("at_once", 2), "merges": bool(flow.of_kind("ready")), "base": base(), "off": off(), "done": done(every, undone), "agents": [{**about(name, setup, runs, undone), **schedule(name, setup, every, state, wanted, now)} for name, setup in agents().items()],
+            "live": bool(state), "outdated": outdated.notice(state) if github and fetched else None, "factory": factory(state), "update": update(now) if now and fetched else None, "machine": MACHINE, "others": sorted(name for name, m in flow.hosts().items() if name != MACHINE and m["old"] < flow.AWAY),
+            "at_once": machine().get("at_once", 2), "merges": bool(flow.of_kind("ready")), "base": base(), "off": off(), "done": done(every, undone), "agents": [{**about(name, setup, runs, undone), "idle": idle.get(name, ""), **schedule(name, setup, every, state, wanted, now, idle.get(name, ""))} for name, setup in agents().items()],
             "delivered": sum(r["outcome"] == "landed" and bool(r.get("asked")) and not r.get("trial") for r in runs),
             "trials": trials.running(), "finished": trials.finished(), "phases": phases.PHASES,
             "runs": [{**{k: r.get(k) for k in ("at", "agent", "folder", "title", "url", "outcome", "seconds", "cost_usd", "said", "trial", "commit", "phases", "checks", "pull", "tidied", "found")},
                       "turns": [{k: t.get(k) for k in ("seconds", "phases", "tokens_in", "tokens_cached", "tokens_out", "cost_usd")} for t in r.get("turns", [])]}
                      for r in runs[::-1]]}
+
+
+def factory(state):
+    """Which version runs here, and why it isn't known whether there is a newer one."""
+    up = updates.running(state)
+    return {"version": up.get("version", ""), "commit": up.get("commit", ""), "unknown": newest.wrong}
+
+
+def update(now):
+    """The newer factory that a person can bring in, and the one that is on its way."""
+    issue, (new, _) = updates.open_one(now.issues.values()), newest.now()
+    if updates.on_base() != settings().get("upstream", {}).get("commit", ""):  # one just landed, or somebody works on it here, so what is offered isn't about what the project has
+        new = None
+    if not new and not issue:
+        return None
+    return {"new": new and {"name": new["name"], "commit": new["commit"], "news": new["news"], "notes": [{"version": v, "text": text} for v, text in new["notes"]]},
+            "coming": issue and {"number": issue.number, "title": issue.title, "url": issue.url, "commit": updates.asked_for(issue)},
+            "cannot": updates.cannot(), "by_hand": updates.by_hand()}
 
 
 def advise(worse, changes, seen, untested="", unheard=False):
@@ -175,6 +197,8 @@ def board(now):
     machines, need, claimed = flow.hosts(), lambda name: agents()[name].get("on"), flow.branches()
     hidden = flow.branches(flow.CLAIMS)
     claimed.update(hidden)
+    if all(m["old"] >= flow.AWAY for m in machines.values()):  # before any runs, it says how it would be with this one
+        machines[MACHINE] = {**flow.this_one(), "old": 0}
 
     def release(name):
         if name in hidden:
@@ -208,7 +232,11 @@ def board(now):
         working = [name for name in held if not (several and keys[name] == name)]
         silent = [name for name in held if gone(at[name])]
         busy = ", ".join(sorted({at[name] for name in at if at[name]}))
-        absent = [f"{name} needs {missing}" for name in stage.jobs if not at[name] and (missing := away(need(name), machines))]
+        asked = lambda name: (now.issues.get(pull.issue) or pull) if agents()[name]["when"] == "failed" else None  # the rest is done for everybody
+        reasons = [f"{name} needs {missing}" if (missing := away(need(name), machines)) else nobody_for(asked(name), machines, {need(name)} - {None}, name) for name in stage.jobs if not at[name]]
+        absent = [reason for reason in reasons if reason]
+        if len(absent) < len(reasons) and agents()[stage.jobs[0]]["when"] in ("failed", "ready"):  # every gate is needed, but only one of these
+            absent = []
         if silent and silent == held:
             by, branch = at[silent[0]], keys[silent[0]]
             add("waiting", pull, f"{silent[0]} was at work on {'it' if silent[0] in working else 'one of these'} on {by}, last seen {ago(machines[by]['old'])}. {release(branch)}", by, stuck=True, stage=stage)
@@ -232,6 +260,8 @@ def board(now):
             key = next(key for key in active if now.claims[key] == owners[0])
             add("waiting" if silent else "moving", item, f"It was being built on {by}, last seen {ago(machines[by]['old'])}. {release(key)}"
                 if silent else f"Being built on {by}.", by, stuck=silent, busy=() if silent else busy[:len(active)])
+        elif f"factory/{resource}" in now.unknown:
+            add("waiting", item, f"There is a pull request for it by somebody the factory doesn't know: {now.unknown[f'factory/{resource}']}. `.factory/factory check` says which apps those are.", stuck=True)
         elif item.held:
             add("waiting", item, f"On hold. Take the label {flow.HOLD} off to go on with it.", pending=True, held=True)
         elif item.altered:
@@ -241,8 +271,11 @@ def board(now):
         elif not flow.of_kind("issue"):
             add("waiting", item, "No agent that builds is turned on.", stuck=True, pending=True)
         else:
-            absent = [a for a in (away(kind, machines) for kind in sorted({*item.needs, *(need(b) for b in flow.builders(item) if need(b))})) if a]
-            add("waiting" if absent else "moving", item, f"Building it needs {', and '.join(absent)}." if absent else "Next to be built.", stuck=bool(absent), pending=True)
+            kinds = {b: {*item.needs, *({need(b)} - {None})} for b in flow.builders(item)}  # one of these is enough
+            absent = [a for a in (away(kind, machines) for kind in sorted(set().union(*kinds.values()))) if a]
+            nobody = not absent and min((nobody_for(item, machines, each, name) for name, each in kinds.items()), key=len)
+            say = f"Building it needs {', and '.join(absent)}." if absent else f"{nobody}." if nobody else "Next to be built."
+            add("waiting" if nobody or absent else "moving", item, say, stuck=bool(nobody or absent), pending=True)
     names = {"you": "Needs you", "moving": "Moving", "waiting": "Waiting"}
     return [{"key": key, "name": names[key], "items": items} for key, items in groups.items()]
 
@@ -250,6 +283,22 @@ def board(now):
 def ago(seconds):
     hours = seconds / 3600
     return f"{hours / 24:.0f} days ago" if hours >= 48 else f"{hours:.0f} hours ago" if hours >= 2 else f"{hours * 60:.0f} minutes ago"
+
+
+def nobody_for(item, machines, kinds, name):
+    """Why no machine that is there takes this, when none is all of these kinds, builds for who asked and has the agent on. Without an `item` it is done for everybody.
+    An older factory doesn't say for whom it builds or what is off, and does it all for everybody."""
+    there = [m for m in machines.values() if m["old"] < flow.AWAY]
+    ours = [m for m in there if not item or flow.for_us(item, m.get("for", ""))]
+    able = [m for m in ours if kinds <= {*m["is"]}]
+    if any(name not in m.get("off", []) for m in able):
+        return ""
+    if able:
+        return f"{name} is turned off on every machine that could do it. To have one do it, turn it on under [agents] in the .factory/local/machine.toml there"
+    if ours:
+        return f"It needs one machine that is {' and '.join(f'“{kind}”' for kind in sorted(kinds))}" + (f" and builds for {item.requested_by}" if item.requested_by else "") + ", and none is there"
+    return (f"{item.requested_by} asked for it, and each factory that runs builds only for the person who runs it. It starts when {item.requested_by}'s runs, or when another one has "
+            'builds_for = "anyone" at the top of its .factory/local/machine.toml')
 
 
 def away(kind, machines):
@@ -293,7 +342,19 @@ def about(name, setup, runs, undone):
             "timed": len(timed), "phases": {kind: round(sum(p.get(kind, 0) for p in timed), 1) for kind in phases.PHASES} if timed else None}
 
 
-def schedule(name, setup, every, state, wanted, now):
+def turned_off():
+    """{agent: where it doesn't start by itself}: "here", or "everywhere" if that is so on each machine that is there and that it can run on. Without any, it is about this one."""
+    idle = not_here()
+    there = [m for m in flow.hosts().values() if m["old"] < flow.AWAY] or [{"is": machine().get("is", []), "off": idle}]
+    found = dict.fromkeys(idle, "here")
+    for name, setup in agents().items():
+        fit = [name in m.get("off", []) for m in there if flow.runs_on(setup, {*m["is"]})]
+        if fit and all(fit):
+            found[name] = "everywhere"
+    return found
+
+
+def schedule(name, setup, every, state, wanted, now, idle=""):
     """When an agent runs, and for one that runs by the clock, when next. `state` is what the factory here says, if one runs."""
     when, started = setup["when"], (state or {}).get("started", {})
     words, trigger = WHEN.get(when, (f"every {when}", ""))
@@ -312,6 +373,8 @@ def schedule(name, setup, every, state, wanted, now):
             found["next"] = {"state": "running"}
         elif state and name in wanted:
             found["next"] = {"state": "queued"}
+        elif idle == "everywhere":
+            found["next"] = {"state": "off"}
         elif time.time() >= due:
             found["next"] = {"state": "due", "overdue": round(time.time() - due) if before else None}
         else:
@@ -334,6 +397,34 @@ def run_now(name):
     return 202, "queued"
 
 
+def from_here(command, there, here, headers, own):
+    """Was this asked by somebody at this machine? A new factory is code that runs here, so not everybody who can look may bring one in.
+
+    `there` and `here` are the addresses of who asks and who answers, and `own` is what this machine calls itself. Behind a proxy every address is this
+    machine's, and it can give any name for this one. So where the browser says that the page is from counts too."""
+    if there != here or any(headers.get(name) for name in ("Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP", "Via")):
+        return False
+    page = headers.get("Origin") or headers.get("Referer")
+    if page is None and command == "POST":  # a browser gives it with every one
+        return False
+    places = [headers.get("Host", ""), *([urllib.parse.urlsplit(page).netloc] if page else [])]
+    return all(place.rsplit(":", 1)[0] in own for place in places)
+
+
+def bring_in(commit):
+    """Asks for the version that a page showed. Returns why not, or nothing."""
+    new = newest.offered.get(commit)
+    if not new:
+        return 409, "the dashboard started again, or its settings changed, since this page showed that version. Look at what it shows now, and try again"
+    if not loop.live():
+        return 409, f"no factory runs on {MACHINE}, so nobody would bring it in"
+    try:
+        updates.start(new)
+    except Stuck as stuck:
+        return 409, str(stuck)
+    return 202, "asked for"
+
+
 def page(data, path="/"):
     # "<" is written another way, so that nothing in the records can end the script it sits in
     return PAGES[path].replace("/*VERSION*/", VERSION).replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
@@ -352,6 +443,7 @@ def answer(path, data):
 def serve(*args):
     if args[:1] == ("--file",):
         refresh()
+        newest.look()
         path = Path(args[1] if len(args) > 1 else "factory-dashboard.html").resolve()
         path.write_text(page({**gather(), "live": False}))  # a file can't ask for anything
         print(path)
@@ -359,18 +451,21 @@ def serve(*args):
     mine = machine().get("dashboard", {})  # `host` is the address others reach this machine at. Without it, only this machine can look
     host, port = mine.get("host", "127.0.0.1"), mine.get("port", 8700)
     names = {"localhost", "127.0.0.1", host, *mine.get("names", [])}
+    own = {"localhost", "127.0.0.1", host} - {*mine.get("names", [])}  # what this machine calls itself. A name under `names` can be a proxy's, which passes on what others ask
     kept, one = {"at": 0.0, "data": None, "clicks": 0, "before": None}, threading.Lock()  # `before` is the last board there was, for when GitHub is away
 
     def latest(oldest):
         """What the page shows, worked out once for all who look at about the same time."""
         with one:
             if time.time() - kept["at"] > oldest:
+                fetched = True
                 try:
                     refresh()
                 except Stuck:  # GitHub is away: what is known here is still worth showing
                     if not sha(BASE):  # nothing is, and this says why
                         raise
-                clicks, data = kept["clicks"], gather()
+                    fetched = False
+                clicks, data = kept["clicks"], gather(fetched=fetched)
                 if data["board"] is None:
                     data["before"] = kept["before"]
                 else:
@@ -392,6 +487,12 @@ def serve(*args):
                 return True
             self.send_error(403, "add this name to `names` under [dashboard] in .factory/local/machine.toml")
 
+        def may_update(self):
+            with contextlib.suppress(Stuck):  # settings that are half written allow nothing. They are read each time, so that a change counts at once
+                if machine().get("dashboard", {}).get("others_may_update") is True:
+                    return True
+            return from_here(self.command, self.client_address[0], self.connection.getsockname()[0], self.headers, own)
+
         def do_POST(self):
             if not self.known():
                 return
@@ -399,9 +500,15 @@ def serve(*args):
             if self.headers.get("X-Factory") != "run":
                 return self.send_error(403)
             parts = self.path.strip("/").split("/")
-            code, why = run_now(urllib.parse.unquote(parts[2])) if len(parts) == 3 and parts[:2] == ["api", "run"] else (404, "nothing is there")
-            if code != 202:
-                return self.send_error(code, why)
+            what = parts[1] if len(parts) == 3 and parts[0] == "api" else ""
+            if what == "update":
+                code, why = bring_in(parts[2]) if self.may_update() else (403, f"only somebody at {MACHINE} itself can do this")
+                if code != 202:
+                    return self.give(code, "text/plain", why)  # it can be long, which has no place in the first line of an answer
+            else:
+                code, why = run_now(urllib.parse.unquote(parts[2])) if what == "run" else (404, "nothing is there")
+                if code != 202:
+                    return self.send_error(code, why)
             kept["clicks"] += 1
             kept["at"] = 0.0  # so that the next look has it
             self.send_response(code)
@@ -421,7 +528,7 @@ def serve(*args):
                     if path in PAGES:
                         return self.give(503, "text/plain", f"What needs you isn't known. Load this page again to try once more. {stuck}")
                     return self.give(503, "application/json", json.dumps({"stuck": str(stuck)}))
-            found = answer(path, data)
+            found = answer(path, data and {**data, "may_update": self.may_update()})  # about who looks, so it isn't kept with the rest
             if not found:
                 return self.send_error(404)
             self.give(200, *found)

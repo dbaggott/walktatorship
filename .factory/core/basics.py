@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 import subprocess
 import tomllib
@@ -30,11 +31,24 @@ class Stuck(Exception):
     """The work can't go on. The message is for the person who asked."""
 
 
-def out(command, cwd=None, env=None, check=True, feed=None):
-    done = subprocess.run([str(c) for c in command], cwd=cwd, env=env, text=True, capture_output=True, input=feed)
+def out(command, cwd=None, env=None, check=True, feed=None, patience=None):
+    """What a command prints. With `patience` it gets that many seconds, and no terminal on which it could ask for something."""
+    done = (hurried(command, cwd, env, feed, patience) if patience else
+            subprocess.run([str(c) for c in command], cwd=cwd, env=env, text=True, capture_output=True, input=feed))
     if check and done.returncode:
         raise Stuck(f"`{' '.join(str(c) for c in command[:5])}` failed: {last(done.stderr or done.stdout, 1500)}")
     return done.stdout.strip() if check else done
+
+
+def hurried(command, cwd, env, feed, patience):
+    child = subprocess.Popen([str(c) for c in command], cwd=cwd, env=env, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    try:
+        said, wrong = child.communicate(feed, patience)
+        return subprocess.CompletedProcess(command, child.returncode, said, wrong)
+    except subprocess.TimeoutExpired:
+        os.killpg(child.pid, signal.SIGKILL)  # with what it started, such as ssh, which would keep it waiting
+        child.communicate()
+        raise Stuck(f"`{' '.join(str(c) for c in command[:5])}` gave no answer in {patience} seconds")
 
 
 def read_toml(path):
@@ -84,6 +98,26 @@ def off():
     return sorted(known - {folder(name).name for name in agents()})
 
 
+def not_here():
+    """The agents that this machine doesn't start by itself, because [agents] in machine.toml says so. "*" is for each that isn't named there.
+
+    The project has them all the same: a gate that is off here still has to say yes, on another machine. And a person can run any of them here by hand."""
+    said = machine().get("agents", {})
+    if not isinstance(said, dict) or not all(isinstance(on, bool) for on in said.values()):
+        raise Stuck("[agents] in .factory/local/machine.toml is a table, in which each agent is true or false")
+    known = {"*", *agents(), *off(), *re.findall(r"^[ \t]*#[ \t]*\[agents\.([\w-]+)\]", (HERE / "factory.toml").read_text(), re.M)}  # also those that the project has off
+    unknown = sorted(name for name, on in said.items() if not on and name not in known and not was_agent(name))
+    if unknown:  # with a slip in its name, or a new one, an agent that was meant to be off would run
+        raise Stuck(f"{', '.join(unknown)} is off under [agents] in .factory/local/machine.toml, and there is no such agent. Give its right name, or take it out. Until then nothing starts here")
+    return {name for name in agents() if not said.get(name, said.get("*", True))}
+
+
+@functools.cache
+def was_agent(name):
+    """Did the project have an agent of this name once? Then a person didn't misspell it."""
+    return MIRROR.is_dir() and bool(mirror("log", "-1", "--format=%h", "-S", f"[agents.{name}]", BASE, "--", ".factory/factory.toml", check=False).stdout.strip())
+
+
 def with_setting(text, table, key, value):
     """The text of a TOML file with one setting changed, and everything a person wrote around it kept."""
     lines = text.splitlines()
@@ -122,7 +156,7 @@ def origin():
     return out(["git", "config", "--get", "remote.origin.url"], PROJECT)
 
 
-APPS = {"builder": "client_id", "approver": "approver"}  # the factory's two apps, and the setting under [github] that names each
+APPS = {"builder": "client_id", "approver": "approver"}  # the factory's two apps, and the setting under [github] in machine.toml that names each
 
 
 def repository():
@@ -133,10 +167,25 @@ def repository():
     return found[1]
 
 
-def key_of(who):
-    """Where the private key of an app is on this machine."""
+def key_of(who, here=HERE):
+    """Where the private key of an app is on this machine. `here` is the .factory that uses it."""
     setting, name = {"builder": ("private_key", "github-app.pem"), "approver": ("approver_key", "github-approver.pem")}[who]
-    return Path(machine().get("github", {}).get(setting) or LOCAL / name).expanduser()
+    return Path(read_toml(here / "local/machine.toml").get("github", {}).get(setting) or here / "local" / name).expanduser()
+
+
+def client_id(who, here=HERE):
+    """The app of whoever runs the factory here."""
+    return read_toml(here / "local/machine.toml").get("github", {}).get(APPS[who], "")
+
+
+def nameless():
+    """What a person has to do about keys that are here without the name of their app, or nothing."""
+    found = [who for who in APPS if key_of(who).is_file() and not client_id(who)]
+    if not found:
+        return ""
+    lines = "".join(f'\n  {APPS[who]} = "..."   # the {who}, whose key is {key_of(who)}' for who in found)
+    return (f"nothing says which GitHub App these keys belong to. Put this under [github] in {LOCAL / 'machine.toml'}, with the client ID that the app's page on GitHub shows:"
+            f"{lines}\nOlder factories had them under [github] in .factory/factory.toml, which isn't read for this any more. To work without an approver, move its key away.")
 
 
 def needs(who, alone=False):
@@ -145,13 +194,22 @@ def needs(who, alone=False):
             **({"actions": "read"} if who == "builder" else {})}  # it lists pull requests, and GitHub refuses that where a check came from a workflow it can't read
 
 
-@functools.cache
 def app(who="builder"):
+    return the_app(who)
+
+
+@functools.cache
+def the_app(who):
     """The builder writes: branches, pull requests, comments. The approver judges: results of checks, approvals, merges.
 
     They are two because GitHub lets nobody approve their own pull request. Without an approver the builder does both, and approves nothing."""
-    name = settings().get("github", {}).get(APPS[who], "")
-    return app() if who == "approver" and not name else App(name, key_of(who), repository())
+    if nameless():  # an approver that is left out without a word would mean that nothing is approved
+        raise Stuck(nameless())
+    if who == "approver" and not client_id(who):
+        return the_app("builder")
+    if not client_id(who):
+        raise Stuck("the factory works as a GitHub App of its own, and `client_id` under [github] in .factory/local/machine.toml doesn't name one yet. `.factory/factory apps` makes it")
+    return App(client_id(who), key_of(who), repository())
 
 
 def as_app(who="builder"):
@@ -159,7 +217,23 @@ def as_app(who="builder"):
     try:
         return app(who).env()
     except Refused as refused:
-        raise Stuck(str(refused))
+        raise Stuck(str(refused)) from refused
+
+
+PERSONS = "FACTORY_PERSON"  # how an agent's script, which works as the app, still finds the git setup of whoever runs the factory
+
+
+def persons_git():
+    """Where that setup is, to hand on. Only that, and no token: a script has the app's, which reaches nothing but this project."""
+    return dumps({k: os.environ[k] for k in ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_SSH", "GIT_SSH_COMMAND") if k in os.environ})
+
+
+def as_person():
+    """The environment for reading what isn't this project's, where the factory's app has no business. It never waits for a password."""
+    env = dict(os.environ)
+    if PERSONS in env:
+        env = {**{k: v for k, v in env.items() if not k.startswith(("GIT_", "GH_", "GITHUB_"))}, **json.loads(env[PERSONS])}
+    return {**env, "GIT_TERMINAL_PROMPT": "0"}
 
 
 @contextlib.contextmanager
@@ -198,7 +272,7 @@ def refresh():
         mirror("config", "remote.origin.url", f"{SERVER}/{app().repository}.git")
         mirror("fetch", "-q", "--atomic", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*", "+refs/pull/*/head:refs/pull/*", "+refs/tags/*:refs/tags/*",
                "+refs/factory-hosts/*:refs/factory-hosts/*", "+refs/factory-claims/*:refs/factory-claims/*",
-               "+refs/factory-locks/*:refs/factory-locks/*")
+               "+refs/factory-locks/*:refs/factory-locks/*", "+refs/factory-apps/*:refs/factory-apps/*")
     if mirror("rev-parse", "-q", "--verify", BASE, check=False).returncode:
         raise Stuck(f"there is no branch `{base()}` on GitHub; `base` in factory.toml should name the one work lands in")
 
