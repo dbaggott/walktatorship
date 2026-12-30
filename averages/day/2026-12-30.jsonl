@@ -16,3 +16,5 @@
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 5.95, "n": 1}
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 0.5478, "n": 1}
 {"of": "agent", "name": "minutes", "agent": "check-pr", "sum": 3.5999, "n": 6}
+{"of": "agent", "name": "minutes", "agent": "tidy-up", "sum": 2.9667, "n": 1}
+{"of": "agent", "name": "cost", "agent": "tidy-up", "sum": 0.5955, "n": 1}
