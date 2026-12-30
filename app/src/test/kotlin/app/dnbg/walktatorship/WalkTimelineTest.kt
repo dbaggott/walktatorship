@@ -20,6 +20,7 @@ import app.dnbg.walktatorship.counting.addWalk
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.abs
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +37,7 @@ class WalkTimelineTest {
 
     private val now = Instant.parse("2026-12-27T12:00:00Z")
     private var barColor = 0
-    private var markColor = 0
+    private var surfaceColor = 0
 
     private fun Ledger.stamped(count: Int, at: Instant = now): Ledger =
         (1..count).fold(copy(stamps = stamps + List(count) { Stamp.PERMIT })) { ledger, _ -> ledger.useStamp(at) }
@@ -47,7 +48,7 @@ class WalkTimelineTest {
         compose.setContent {
             AppTheme {
                 barColor = MaterialTheme.colorScheme.primary.toArgb()
-                markColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+                surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
                 Box(Modifier.width(WIDTH.dp).background(MaterialTheme.colorScheme.surface).testTag("drawn")) {
                     WalkTimeline(timeline)
                 }
@@ -109,25 +110,33 @@ class WalkTimelineTest {
     }
 
     @Test
-    fun stampsUsedAtOnceHaveOneMark() {
-        val drawn = walkAndStamps(4)
-        val rows = (0 until FLOOR).filter { drawn.getPixel(column(5), it) == markColor }
-        assertTrue("no mark", rows.isNotEmpty())
-        assertTrue("marks from ${rows.first()} to ${rows.last()}", rows.last() - rows.first() < 9)
+    fun barsHaveNothingAboveThemWhereverTheirMinutesCameFrom() {
+        val bars = Source.entries.mapIndexed { i, source ->
+            Bar(Duration.ofDays(i + 1L), 60, 60, source)
+        }
+        val drawn = draw(Timeline(Duration.ofHours(120), bars))
+        // Each is as high as the scale, and above it is only the paper.
+        for (days in 1..3) {
+            val rows = drawn.barRows(column(days))
+            assertTrue("the bar at day $days is $rows", rows.first() <= 5 && rows.size >= 55)
+            for (y in 0 until rows.first() - 1) {
+                for (x in column(days) - BAR..column(days) + BAR) {
+                    assertEquals("something above the bar at $x, $y", surfaceColor, drawn.getPixel(x, y))
+                }
+            }
+        }
     }
 
     @Test
     fun aClimbOfPileUponPileStaysInTheGraph() {
-        // Every other bar is a stamp, too far from the one before to share its mark. Each bar
-        // overlaps the one before and is too high to fit under it, so they climb.
+        // Each bar overlaps the one before and is too high to fit under it, so they climb.
         var below = 0
         var top = 0
         val bars = (0 until 30).map { i ->
             val earned = below + 1
             below = top
             top += earned
-            val source = if (i % 2 == 0) Source.STAMP else Source.WALK
-            Bar(Duration.ofHours(3L * i + 3), earned, earned, source)
+            Bar(Duration.ofHours(3L * i + 3), earned, earned, Source.WALK)
         }
         val drawn = draw(Timeline(Duration.ofHours(120), bars))
         nothingIsBelowTheFloor(drawn)
