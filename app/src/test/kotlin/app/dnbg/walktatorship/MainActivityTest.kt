@@ -269,12 +269,12 @@ class MainActivityTest {
     fun theRankHeldIsNamedBesideTheMinutesAndItsLineOnlyOnTheRanks() {
         holding(3)
         compose.onNodeWithTag("rank").assertTextEquals("Citizen")
-        compose.onNodeWithText("Entitled to standard rations.").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.rank_citizen_line)).assertDoesNotExist()
 
         open(Tab.PERMITS)
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 3"))
 
-        compose.onNodeWithText("Entitled to standard rations.").assertExists()
+        compose.onNodeWithText(text(R.string.rank_citizen_line)).assertExists()
         compose.onNodeWithText(text(R.string.current_rank)).assertExists()
     }
 
@@ -472,9 +472,7 @@ class MainActivityTest {
         open(Tab.PERMITS)
         compose.onAllNodesWithText("GRANTED").assertCountEquals(1)
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
-        compose.onNodeWithText(
-            "Needs, within 7 days: 2 walks, one of them 10+ minutes, and 40 minutes of walking.",
-        ).assertExists()
+        compose.onNodeWithText(text(R.string.rank_resident_line)).assertExists()
         compose.onAllNodesWithContentDescription(text(R.string.locked))[0].assertExists()
         compose.onNodeWithTag("start HALF_PAY").assertDoesNotExist()
     }
