@@ -1,7 +1,7 @@
 {"of": "agent", "name": "minutes", "agent": "build-feature", "sum": 65.15, "n": 8}
 {"of": "agent", "name": "cost", "agent": "build-feature", "sum": 6.9915, "n": 8}
-{"of": "agent", "name": "minutes", "agent": "review-changes", "sum": 17.3832, "n": 10}
-{"of": "agent", "name": "cost", "agent": "review-changes", "sum": 3.0915, "n": 10}
+{"of": "agent", "name": "minutes", "agent": "review-changes", "sum": 18.8665, "n": 11}
+{"of": "agent", "name": "cost", "agent": "review-changes", "sum": 3.3474, "n": 11}
 {"of": "agent", "name": "minutes", "agent": "merge-pr", "sum": 2.0168, "n": 7}
 {"of": "request", "name": "minutes", "sum": 82.8167, "n": 7}
 {"of": "request", "name": "cost", "sum": 8.7596, "n": 7}
