@@ -113,6 +113,8 @@ class LedgerStore(context: Context) {
                     getInt("used"),
                     getBoolean("broken"),
                     getBoolean("settled"),
+                    // One made before hours began on the clock counts from when it was made.
+                    Instant.ofEpochMilli(optLong("starts", getLong("from"))),
                 )
             },
             sacrifice = sacrifice,
@@ -199,6 +201,7 @@ class LedgerStore(context: Context) {
                 JSONObject()
                     .put("from", it.from.toEpochMilli())
                     .put("until", it.until.toEpochMilli())
+                    .put("starts", it.starts.toEpochMilli())
                     .put("free", it.free)
                     .put("hour", it.hour)
                     .put("used", it.used)
