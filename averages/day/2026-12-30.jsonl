@@ -10,8 +10,8 @@
 {"of": "request", "name": "ai", "sum": 35.8582, "n": 9}
 {"of": "request", "name": "programs", "sum": 66.725, "n": 9}
 {"of": "request", "name": "check", "sum": 7.7067, "n": 9}
-{"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 447.41, "n": 17}
-{"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 366.5, "n": 13}
+{"of": "number", "name": "download size", "machine": "cremini", "unit": "MB", "better": "lower", "group": "Size", "sum": 473.75, "n": 18}
+{"of": "number", "name": "unit tests", "machine": "cremini", "unit": "s", "better": "lower", "group": "Tests", "sum": 398.6, "n": 14}
 {"of": "agent", "name": "minutes", "agent": "measure-it", "sum": 31.3001, "n": 13}
 {"of": "agent", "name": "minutes", "agent": "revise-pr", "sum": 5.95, "n": 1}
 {"of": "agent", "name": "cost", "agent": "revise-pr", "sum": 0.5478, "n": 1}
