@@ -1,0 +1,1 @@
+The dashboard should now load much faster, though I didn't time the speed-up against the old version. It still judges whether a number got worse by comparing it with a week earlier, not with the last release as the newer factory does, because that was your project's choice and it catches slow growth.
