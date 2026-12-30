@@ -196,10 +196,10 @@
     <string name="pledge_text_whole">Until %1$s, apps that use minutes are blocked, the phone\'s settings among them.</string>
     <string name="pledge_final">A pledge can\'t be taken back.</string>
     <string name="pledge">Pledge</string>
-    <string name="pledge_gives_virtue">Gives %1$d virtue at the end, and no ration. A pledge of more than 24 hours gives rations.</string>
-    <string name="pledge_gives_rest">Gives %1$d virtue at the end, which makes the week\'s %2$d from pledges, and no ration. A pledge of more than 24 hours gives rations.</string>
-    <string name="pledge_week_full">Gives no virtue, as the week\'s %1$d from pledges are already reached, and no ration. A pledge of more than 24 hours gives rations.</string>
-    <string name="pledge_gives_neither">Gives neither virtue nor a ration. A pledge of more than 24 hours gives rations.</string>
+    <string name="pledge_gives_virtue">Gives %1$d virtue at the end, and no ration.</string>
+    <string name="pledge_gives_rest">Gives %1$d virtue at the end, which makes the week\'s %2$d from pledges, and no ration.</string>
+    <string name="pledge_week_full">Gives no virtue, as the week\'s %1$d from pledges are already reached, and no ration.</string>
+    <string name="pledge_gives_neither">Gives neither virtue nor a ration.</string>
     <string name="pledge_noted">Your pledge is noted</string>
     <string name="pledge_hour_used">This hour\'s limit is used</string>
     <string name="pledge_min_left">%1$d min left</string>

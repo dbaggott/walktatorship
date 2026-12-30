@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,6 +32,9 @@ import app.dnbg.walktatorship.counting.LAUREL_STEPS
 private const val PIN_UNITS = 48f
 private const val WIDE = 74f
 private const val HIGH = 68f
+
+/** How wide the room of a pair of leaves on its own is, in the same units. */
+private const val PAIR_WIDE = 36f
 
 /** The leaves of the left side, from the bottom up: from the stalk to the tip. The right side mirrors them. */
 private val LEAVES = listOf(
@@ -71,6 +78,41 @@ fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
     ) {
         Canvas(Modifier.matchParentSize()) { laurel(step, colors) }
         Pin(rank, Modifier.size(pin))
+    }
+}
+
+/** A pair of leaves of virtue: earned before now, about to be given, or neither. */
+enum class Leaves { EARNED, GIVEN, TO_COME }
+
+/** Two leaves of the laurel on their own, side by side. Those [earned][Leaves.EARNED] are faded, with a tick. */
+@Composable
+fun LeafPair(leaves: Leaves, modifier: Modifier = Modifier) {
+    val colors = if (isSystemInDarkTheme()) BY_NIGHT else BY_DAY
+    val faded = if (leaves == Leaves.EARNED) 0.5f else 1f
+    Box(modifier.size(48.dp, 24.dp), Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val unit = size.width / PAIR_WIDE
+            scale(unit, unit, center) {
+                for (side in listOf(1f, -1f)) {
+                    leaf(
+                        center + Offset(0f, 2f),
+                        center + Offset(17f * side, -2f),
+                        fill = colors.green.copy(alpha = faded).takeIf { leaves != Leaves.TO_COME },
+                        edge = if (leaves == Leaves.TO_COME) colors.toCome else colors.edge.copy(alpha = faded),
+                        border = if (leaves == Leaves.TO_COME) 1f else 0.7f,
+                        vein = null,
+                    )
+                }
+            }
+        }
+        if (leaves == Leaves.EARNED) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                null,
+                Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

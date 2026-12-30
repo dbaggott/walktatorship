@@ -1,5 +1,6 @@
 package app.dnbg.walktatorship
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,6 +33,20 @@ fun AskDialog(
     dismiss: String = stringResource(R.string.cancel),
     act: () -> Unit,
 ) {
+    AskDialog(title, confirm, close, destructive, dismiss, act) { Text(text) }
+}
+
+/** The same, asked with more than words. */
+@Composable
+fun AskDialog(
+    title: String,
+    confirm: String,
+    close: () -> Unit,
+    destructive: Boolean = false,
+    dismiss: String = stringResource(R.string.cancel),
+    act: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     PaperDialog(
         title,
         close,
@@ -39,5 +54,6 @@ fun AskDialog(
             QuietButton(dismiss, act = close)
             ConfirmButton(confirm, Modifier.testTag("confirm"), destructive, act)
         },
-    ) { Text(text) }
+        content = content,
+    )
 }

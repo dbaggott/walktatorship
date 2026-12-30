@@ -213,6 +213,13 @@ private fun Perforated(print: Print, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** A ration stamp by itself, off the sheet, on its paper. */
+@Composable
+fun LooseStamp(stamp: Stamp, modifier: Modifier = Modifier) {
+    val print = print()
+    Box(modifier.aspectRatio(SHAPE).background(print.paper).padding(1.5.dp)) { RationStamp(stamp, 'A', print) }
+}
+
 /** The stamp that was just used, falling off the sheet. */
 @Composable
 private fun Tearing(torn: Torn, print: Print, tornOff: () -> Unit) {
