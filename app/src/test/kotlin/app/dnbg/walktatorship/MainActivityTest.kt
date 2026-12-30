@@ -38,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -336,34 +337,37 @@ class MainActivityTest {
     }
 
     @Test
-    fun homeSaysThatThereIsNoGoalYet() {
-        walk(10, daysAgo = 1, steps = 1000)
+    fun homeSaysThatItIsCalibratingBeforeTheThirdDay() {
+        for (day in 1L..2) walk(10, daysAgo = day, steps = 1000)
         scrollTo("walking")
 
-        compose.onNodeWithText("Your goals will be set after 6 more days with a walk.").assertExists()
+        compose.onNodeWithText("Calibrating").assertExists()
         compose.onNodeWithContentDescription("Minutes walked: 0. Calibrating, no goal yet.").assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertDoesNotExist()
         compose.onNodeWithText("EXEMPLARY").assertDoesNotExist()
     }
 
     @Test
-    fun homeSaysThatTheStepsGoalTakesLonger() {
+    fun homeSaysThatAGoalOfFewDaysIsStillSettling() {
+        for (day in 1L..3) walk(20, daysAgo = day)
+        scrollTo("walking")
+
+        compose.onNodeWithContentDescription("Longest walk: 0. Goal 20–22, not met. The goal is still settling.")
+            .assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
+        compose.onNodeWithText("Calibrating").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeGivesEachMeterItsGoalByItsOwnDays() {
         walk(20, daysAgo = 1)
         for (day in 2L..3) walk(20, daysAgo = day, steps = 2000)
         scrollTo("walking")
 
-        compose.onNodeWithText("Your goals will be set after 4 more days with a walk, but the one for steps after 5.")
-            .assertExists()
-    }
-
-    @Test
-    fun homeSaysWhenOnlyTheStepsGoalIsStillToCome() {
-        walk(20, daysAgo = 1)
-        for (day in 2L..7) walk(20, daysAgo = day, steps = 2000)
-        scrollTo("walking")
-
         compose.onNodeWithContentDescription("Steps on walks: 0. Calibrating, no goal yet.").assertExists()
-        compose.onNodeWithText("Your steps goal will be set after 1 more day with a walk.").assertExists()
-        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
+        compose.onNodeWithContentDescription("Minutes walked: 0. Goal 20–22, not met. The goal is still settling.")
+            .assertExists()
+        compose.onNodeWithText("Calibrating").assertDoesNotExist()
     }
 
     @Test
@@ -888,7 +892,8 @@ class MainActivityTest {
         open(Tab.HOME)
         compose.onNodeWithTag("blocked").assertDoesNotExist()
         balanceIs(60)
-        compose.onNodeWithTag("pledged").assertTextContains("40 min may still be used", substring = true)
+        compose.onNodeWithTag("pledged")
+            .assertContentDescriptionContains("Pledged: 40 minutes may still be used before", substring = true)
         assertEquals(ledger(), ledger().also { LedgerStore(compose.activity).save(it) })
     }
 
@@ -1081,7 +1086,31 @@ class MainActivityTest {
 
         balanceIs(0)
         compose.onNodeWithTag("blocked").assertDoesNotExist()
-        compose.onNodeWithTag("pledged").assertExists()
+        compose.onNodeWithTag("pledged").assertContentDescriptionEquals(said(R.string.pledge_home_no_minutes))
+    }
+
+    @Test
+    fun aTapOnTheIconOfAPledgeOpensItInTheCommonwealth() {
+        change { it.makePledge(20, Duration.ofDays(2), Instant.now()) }
+        // Left further down, so that it has to be scrolled back.
+        open(Tab.STAMPS)
+        compose.onNodeWithTag("stamps").performScrollToIndex(COMMONWEALTH + 4)
+        open(Tab.HOME)
+
+        compose.onNodeWithTag("pledged").performClick()
+
+        isOn(Tab.STAMPS)
+        compose.onNodeWithText(text(R.string.common_wealth)).assertIsDisplayed()
+        compose.onNodeWithTag("card ring", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun thereIsNoIconOnHomeWithoutAPledgeButOneOnItsCard() {
+        compose.onNodeWithTag("pledged").assertDoesNotExist()
+
+        toPledge()
+
+        compose.onNodeWithTag("card ring", useUnmergedTree = true).assertExists()
     }
 
     @Test

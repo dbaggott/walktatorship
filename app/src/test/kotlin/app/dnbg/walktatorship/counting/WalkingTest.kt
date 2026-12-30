@@ -46,7 +46,8 @@ class WalkingTest {
         assertEquals(15, walking.longest.today)
         assertEquals(listOf(20), walking.minutes.past)
         assertNull(walking.minutes.goal)
-        assertEquals(25f, walking.minutes.scale)
+        // Room past the best day.
+        assertEquals(40f, walking.minutes.scale)
     }
 
     @Test
@@ -84,20 +85,37 @@ class WalkingTest {
 
     @Test
     fun nothingOlderThan90DaysIsLookedAt() {
-        val walking = walking((85L..96).map { walk(it, 20) })
+        val walking = walking((89L..96).map { walk(it, 20) })
 
-        assertEquals(6, walking.minutes.past.size)
+        assertEquals(2, walking.minutes.past.size)
         assertNull(walking.minutes.goal)
     }
 
     @Test
     fun daysWithStepsNotKeptAreLeftOutForTheStepsAlone() {
-        val walking = walking(days(20, 20, 20, 20, 20, 20, 20) + walk(1, 10, steps = null, id = 1))
+        val walking = walking(days(20, 20, 20) + walk(1, 10, steps = null, id = 1))
 
-        assertEquals(6, walking.steps.past.size)
+        assertEquals(2, walking.steps.past.size)
         assertNull(walking.steps.goal)
-        assertEquals(7, walking.minutes.past.size)
+        assertEquals(3, walking.minutes.past.size)
         assertEquals(Goal(20, 22), walking.longest.goal)
+    }
+
+    @Test
+    fun aGoalComesWithTheThirdDayAndSettlesByTheSeventh() {
+        assertNull(walking(days(20, 20)).minutes.goal)
+        assertEquals(0, walking(days(20, 20)).minutes.unsettled)
+        for (count in 3..8) {
+            val minutes = walking(days(*IntArray(count) { 20 })).minutes
+
+            assertEquals(Goal(20, 22), minutes.goal)
+            assertEquals(maxOf(0, 7 - count), minutes.unsettled)
+        }
+    }
+
+    @Test
+    fun aGoalStillSettlingIsMetLikeAnyOther() {
+        assertTrue(walking(days(20, 20, 20) + walk(0, 20)).allMet)
     }
 
     @Test

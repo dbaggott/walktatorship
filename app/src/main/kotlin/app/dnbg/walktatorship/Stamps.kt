@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,10 +83,14 @@ private fun print(): Print {
     }
 }
 
+/** Where on the screen the Commonwealth is headed, counted in items from the top. */
+const val COMMONWEALTH = 3
+
 /** The sheet of stamps, the button to use one, the challenges and the pledge. */
 @Composable
 fun StampsScreen(
     ledger: Ledger,
+    list: LazyListState,
     now: Instant,
     torn: Torn?,
     tornOff: () -> Unit,
@@ -106,6 +111,7 @@ fun StampsScreen(
     }
     LazyColumn(
         Modifier.fillMaxSize().testTag("stamps"),
+        state = list,
         contentPadding = PaddingValues(start = SCREEN_EDGE, end = SCREEN_EDGE, bottom = 24.dp),
     ) {
         item { Title(stringResource(R.string.stamps)) }

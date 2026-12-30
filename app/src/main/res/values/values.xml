@@ -215,9 +215,7 @@
     <string name="pledge_was_broken">Your last pledge gave no ration: blocking or counting was switched off.</string>
     <string name="pledge_broken_virtue">No virtue: blocking or counting was switched off.</string>
     <string name="pledge_was_broken_virtue">Your last pledge gave no virtue: blocking or counting was switched off.</string>
-    <string name="pledge_home_may_use">Pledged: %1$s may still be used before %2$s.</string>
-    <string name="pledge_home_opens">This hour\'s limit is used. Apps open at %1$s.</string>
-    <string name="pledge_home_whole">Pledged: apps open %1$s.</string>
+    <string name="open_pledge">open the pledge</string>
     <string name="pledge_home_no_minutes">Pledged: you have no minutes left.</string>
     <string name="no_stamps_in_pledge">No rations are accepted while your pledge blocks apps.</string>
     <string name="named_limited">%1$s is blocked. Apps open again %2$s.</string>
@@ -245,21 +243,10 @@
     <string name="meter_met">%1$s: %2$s. %3$s, met.</string>
     <string name="meter_beyond">%1$s: %2$s. %3$s, met and passed.</string>
     <string name="meter_no_goal">%1$s: %2$s. Calibrating, no goal yet.</string>
+    <string name="meter_settling">%1$s The goal is still settling.</string>
     <string name="walking_none">Nothing on record yet today. The Walktatorship is waiting.</string>
     <string name="walking_met">Enough minutes walked. The Walktatorship is pleased.</string>
     <string name="walking_beyond">Beyond the goal. This has been noted in your file.</string>
-    <plurals name="goals_later">
-        <item quantity="one">Your goals will be set after %d more day with a walk.</item>
-        <item quantity="other">Your goals will be set after %d more days with a walk.</item>
-    </plurals>
-    <plurals name="goals_later_steps_after">
-        <item quantity="one">Your goals will be set after %1$d more day with a walk, but the one for steps after %2$d.</item>
-        <item quantity="other">Your goals will be set after %1$d more days with a walk, but the one for steps after %2$d.</item>
-    </plurals>
-    <plurals name="steps_goal_later">
-        <item quantity="one">Your steps goal will be set after %d more day with a walk.</item>
-        <item quantity="other">Your steps goal will be set after %d more days with a walk.</item>
-    </plurals>
     <string name="report_minutes">Minutes</string>
     <string name="report_attendance">Attendance</string>
     <string name="report_hours">Hours</string>
@@ -332,6 +319,10 @@
     <plurals name="pledge_at_end">
         <item quantity="one">%d ration at the end.</item>
         <item quantity="other">%d rations at the end.</item>
+    </plurals>
+    <plurals name="pledge_home_may_use">
+        <item quantity="one">Pledged: %1$d minute may still be used before %2$s</item>
+        <item quantity="other">Pledged: %1$d minutes may still be used before %2$s</item>
     </plurals>
     <plurals name="lasting_minutes">
         <item quantity="one">%d minute</item>
