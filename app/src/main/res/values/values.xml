@@ -123,7 +123,7 @@
     <string name="held">held</string>
     <string name="show_motto">show its motto</string>
     <string name="virtue_unit">virtue</string>
-    <string name="explain_virtue">open its explanation</string>
+    <string name="explain_virtue">show what earned it</string>
     <string name="requires_in_short">Needs, within 7 days: %1$s, one of them %2$d+ minutes, and %3$d minutes of walking.</string>
     <string name="last_rank">The last rank. It opens the challenges.</string>
     <string name="stamps">Rations</string>
@@ -146,14 +146,6 @@
     <string name="virtue_from_rations">Rations donated: %1$d</string>
     <string name="virtue_from_days">Days with all goals met: %1$d</string>
     <string name="virtue_from_pledges">Pledges kept</string>
-    <string name="virtue_first">The first leaves grow at %1$d virtue.</string>
-    <string name="virtue_next">The laurel grows again at %1$d virtue.</string>
-    <string name="virtue_full">The laurel is complete. Songs may follow.</string>
-    <string name="virtue_earns">Virtue buys nothing, and is never lost. More is earned by:</string>
-    <string name="virtue_earn_donation">Donating a ration: %1$d.</string>
-    <string name="virtue_earn_day">Meeting all three goals of Today\'s walking: 1 a day.</string>
-    <string name="virtue_earn_pledge">Keeping a pledge of 24 hours or less: 1 for each full %1$d hours given up, at most %2$d a week.</string>
-    <string name="virtue_week_full">This week\'s %1$d from pledges are reached.</string>
     <string name="green_stamp">Green ration for %1$d minutes, for a rank</string>
     <string name="black_stamp">Black ration for %1$d minutes, for a challenge or a pledge</string>
     <string name="screen">SCREEN</string>

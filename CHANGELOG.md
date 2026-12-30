@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.29.0 — 2026-12-30
+
+- The box that opens from your virtue number on Ranks now shows your badge in a large laurel, which rewinds from complete to where you are and ends on a glimmer of what comes next. Tap it to see it again. The text about how virtue is earned is gone from the box.
+
 ## 1.28.0 — 2026-12-30
 
 - While a pledge is going on, Home shows a raised hand in a ring of the hour instead of the "Pledged" line. A tap on it opens the pledge, and the pledge card has the same icon.

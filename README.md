@@ -114,7 +114,7 @@ From the warning until the rest is over, rations aren't accepted for minutes (th
 
 ## Virtue
 
-Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks shows how much there is as a number, and a tap on it says what earned it, when the laurel grows next and what earns more.
+Virtue is what was given up, beside the rank, which is how hard the walking was. It shows as a laurel around the rank's pin on Home and on Ranks. Ranks shows how much there is as a number, and a tap on it says what earned it, under the rank's pin in a large laurel. That laurel is first complete, then rewinds step by step to where it is, and what the next step brings glimmers twice; a tap on it plays this again. With the phone's animations off, it shows where it is at once.
 
 | Deed | Virtue |
 | --- | --- |

@@ -19,11 +19,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
 import app.dnbg.walktatorship.counting.LAUREL_STEPS
 
 // The laurel of virtue around the pin of the rank held. It is drawn in the units
@@ -62,9 +64,18 @@ fun laurelWidth(pin: Dp): Dp = pin * (WIDE / PIN_UNITS)
 /**
  * The pin of [rank] with a laurel that has grown [step] of its steps. The leaves
  * still to grow are outlined, so that it has its full size from the start.
+ *
+ * What is [drawn] can differ for a while from the [step] that is said: it is how
+ * much of each step shows, from 0 to 1, counted from 0. It is asked while drawing.
  */
 @Composable
-fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
+fun LaurelPin(
+    rank: Rank,
+    step: Int,
+    pin: Dp,
+    modifier: Modifier = Modifier,
+    drawn: (Int) -> Float = { if (it < step) 1f else 0f },
+) {
     val said = if (step == 0) {
         stringResource(R.string.laurel_none)
     } else {
@@ -76,7 +87,7 @@ fun LaurelPin(rank: Rank, step: Int, pin: Dp, modifier: Modifier = Modifier) {
             .semantics { contentDescription = said },
         Alignment.Center,
     ) {
-        Canvas(Modifier.matchParentSize()) { laurel(step, colors) }
+        Canvas(Modifier.matchParentSize()) { laurel(drawn, colors) }
         Pin(rank, Modifier.size(pin))
     }
 }
@@ -118,43 +129,32 @@ fun LeafPair(leaves: Leaves, modifier: Modifier = Modifier) {
 
 /**
  * A pair of leaves grows with each of the first steps, then gets its veins, and
- * then turns brass. Of a pair that is still to grow, only the outline shows.
+ * then turns brass. Of a pair that is still to grow, only the outline shows. A
+ * step that [shows] in part is between the two looks.
  */
-private fun DrawScope.laurel(step: Int, colors: Leafage) {
+private fun DrawScope.laurel(shows: (Int) -> Float, colors: Leafage) {
     val unit = size.width / WIDE
     val middle = center
     scale(unit, unit, middle) {
         LEAVES.forEachIndexed { pair, (stalk, tip) ->
-            val grown = step > pair
-            val veined = step > LEAVES.size + pair
-            val brass = step > 2 * LEAVES.size + pair
+            val grown = shows(pair)
+            val veined = shows(LEAVES.size + pair)
+            val brass = shows(2 * LEAVES.size + pair)
             for (side in listOf(1f, -1f)) {
                 leaf(
                     middle + Offset(stalk.x * side, stalk.y),
                     middle + Offset(tip.x * side, tip.y),
-                    fill = when {
-                        !grown -> null
-                        brass -> BRASS
-                        else -> colors.green
-                    },
-                    edge = when {
-                        !grown -> colors.toCome
-                        brass -> colors.brassEdge
-                        else -> colors.edge
-                    },
-                    border = if (brass) 1.7f else 0.7f,
-                    vein = when {
-                        brass -> BRASS_VEIN
-                        veined -> GOLD
-                        else -> null
-                    },
+                    fill = lerp(colors.green, BRASS, brass).copy(alpha = grown),
+                    edge = lerp(lerp(colors.toCome, colors.edge, grown), colors.brassEdge, brass),
+                    border = lerp(0.7f, 1.7f, brass),
+                    vein = lerp(GOLD, BRASS_VEIN, brass).copy(alpha = maxOf(veined, brass)),
                 )
             }
         }
     }
 }
 
-private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color?, edge: Color, border: Float, vein: Color?) {
+private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color, edge: Color, border: Float, vein: Color) {
     val along = tip - stalk
     val across = Offset(-along.y, along.x) / along.getDistance()
     // How far out the curves are pulled. A leaf is three quarters of this to each side.
@@ -167,9 +167,9 @@ private fun DrawScope.leaf(stalk: Offset, tip: Offset, fill: Color?, edge: Color
         (second - bulge).let { a -> (first - bulge).let { b -> cubicTo(a.x, a.y, b.x, b.y, stalk.x, stalk.y) } }
         close()
     }
-    if (fill != null) drawPath(outline, fill)
+    if (fill.alpha > 0f) drawPath(outline, fill)
     drawPath(outline, edge, style = Stroke(border, join = StrokeJoin.Round))
-    if (vein == null) return
+    if (vein.alpha == 0f) return
     drawLine(vein, stalk + along * 0.08f, stalk + along * 0.9f, 1.1f, StrokeCap.Round)
     for (part in listOf(0.3f, 0.54f)) {
         val from = stalk + along * part

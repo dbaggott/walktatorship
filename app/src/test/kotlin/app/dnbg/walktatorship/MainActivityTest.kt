@@ -219,18 +219,21 @@ class MainActivityTest {
     }
 
     @Test
-    fun theVirtueNumberIsAButtonThatOpensItsExplanation() {
+    fun theVirtueNumberIsAButtonThatShowsWhatEarnedIt() {
         open(Tab.PERMITS)
         val number = compose.onNodeWithTag("virtue")
         number.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        number.assert(SemanticsMatcher("opens it") { it.config[SemanticsActions.OnClick].label == "open its explanation" })
-        compose.onNodeWithText(text(R.string.virtue_earns)).assertDoesNotExist()
+        number.assert(SemanticsMatcher("opens it") { it.config[SemanticsActions.OnClick].label == "show what earned it" })
+        compose.onNodeWithText("Pledges kept").assertDoesNotExist()
 
         number.performClick()
-        compose.onNodeWithText(text(R.string.virtue_earns)).assertExists()
+        compose.onNodeWithText("Virtue: 0").assertExists()
+        compose.onNodeWithText("Pledges kept").assertExists()
+        // The one among the ranks, and the one in the box.
+        compose.onAllNodesWithContentDescription("Laurel of virtue: no leaves yet.").assertCountEquals(2)
         compose.onNodeWithTag("understood").performClick()
 
-        compose.onNodeWithText(text(R.string.virtue_earns)).assertDoesNotExist()
+        compose.onNodeWithText("Pledges kept").assertDoesNotExist()
     }
 
     @Test
