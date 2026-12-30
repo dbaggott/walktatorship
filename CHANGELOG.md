@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.30.0 — 2026-12-30
+
+- On Ranks, each rank now has only its badge, name and description: the lines on what it earns and needs are gone. Home still says what the next rank needs, and the affidavit what a minute will earn. Resident, Citizen, Public Pacesetter and Distinguished Strider have new descriptions.
+
 ## 1.29.0 — 2026-12-30
 
 - The box that opens from your virtue number on Ranks now shows your badge in a large laurel, which rewinds from complete to where you are and ends on a glimmer of what comes next. Tap it to see it again. The text about how virtue is earned is gone from the box.
