@@ -6,3 +6,5 @@
 {"name": "unit tests", "value": 25.4, "unit": "s", "better": "lower", "noise": 3, "group": "Tests", "probe": "unit-tests", "commit": "fb81e3e25bc7ac1da1292de19e278eb60bef40e4", "machine": "cremini", "at": "2026-12-30T00:37:36Z"}
 {"name": "download size", "value": 26.29, "unit": "MB", "better": "lower", "noise": 0.1, "group": "Size", "probe": "download-size", "commit": "a69fc013a3c4497b408dffcf53041cc57f056a32", "machine": "cremini", "at": "2026-12-30T00:38:55Z"}
 {"name": "unit tests", "value": 25.9, "unit": "s", "better": "lower", "noise": 3, "group": "Tests", "probe": "unit-tests", "commit": "a69fc013a3c4497b408dffcf53041cc57f056a32", "machine": "cremini", "at": "2026-12-30T00:38:55Z"}
+{"name": "download size", "value": 26.31, "unit": "MB", "better": "lower", "noise": 0.1, "group": "Size", "probe": "download-size", "commit": "193a80d874ea63f46138cc2c6f000b9215a73dd0", "machine": "cremini", "at": "2026-12-30T00:54:15Z"}
+{"name": "unit tests", "value": 28.8, "unit": "s", "better": "lower", "noise": 3, "group": "Tests", "probe": "unit-tests", "commit": "193a80d874ea63f46138cc2c6f000b9215a73dd0", "machine": "cremini", "at": "2026-12-30T00:54:15Z"}
