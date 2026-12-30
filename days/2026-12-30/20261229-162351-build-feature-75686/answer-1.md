@@ -1,0 +1,6 @@
+While a pledge is going on, Home now shows the raised hand in its ring instead of the "Pledged" line. A tap on it opens the pledge under the Commonwealth, and the pledge card has the same icon in its corner. The tests pass, and I made pictures of Home, the pledge card and a narrow phone from test renders; I didn't try it on a real phone.
+
+- **The ring:** to make the three parts easy to tell apart, what you may still use is a thin grey line, while the used and pledged parts are thick. Your mockup had all three the same width.
+- **Narrow phones:** the two longest rank names, Public Pacesetter and Distinguished Strider, can take two lines beside the icon, which moves what's below down a little. You asked for nothing to move, so this one is for you to decide. On a wider phone like the one in your mockup, Distinguished Strider fits on one line.
+
+{"decisions": [{"name": "Long names on narrow phones", "problem": "On narrow phones, Public Pacesetter and Distinguished Strider don't fit on one line beside the icon. The name takes two lines during a pledge, and what's below moves down a little.", "options": [{"what": "Keep the name on two lines, as built", "pros": "Name stays full size", "cons": "Content below shifts slightly"}, {"what": "Shrink the name's letters until it fits on one line", "pros": "Nothing below moves", "cons": "Name gets noticeably smaller"}]}]}
