@@ -337,34 +337,37 @@ class MainActivityTest {
     }
 
     @Test
-    fun homeSaysThatThereIsNoGoalYet() {
-        walk(10, daysAgo = 1, steps = 1000)
+    fun homeSaysThatItIsCalibratingBeforeTheThirdDay() {
+        for (day in 1L..2) walk(10, daysAgo = day, steps = 1000)
         scrollTo("walking")
 
-        compose.onNodeWithText("Your goals will be set after 6 more days with a walk.").assertExists()
+        compose.onNodeWithText("Calibrating").assertExists()
         compose.onNodeWithContentDescription("Minutes walked: 0. Calibrating, no goal yet.").assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertDoesNotExist()
         compose.onNodeWithText("EXEMPLARY").assertDoesNotExist()
     }
 
     @Test
-    fun homeSaysThatTheStepsGoalTakesLonger() {
+    fun homeSaysThatAGoalOfFewDaysIsStillSettling() {
+        for (day in 1L..3) walk(20, daysAgo = day)
+        scrollTo("walking")
+
+        compose.onNodeWithContentDescription("Longest walk: 0. Goal 20–22, not met. The goal is still settling.")
+            .assertExists()
+        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
+        compose.onNodeWithText("Calibrating").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeGivesEachMeterItsGoalByItsOwnDays() {
         walk(20, daysAgo = 1)
         for (day in 2L..3) walk(20, daysAgo = day, steps = 2000)
         scrollTo("walking")
 
-        compose.onNodeWithText("Your goals will be set after 4 more days with a walk, but the one for steps after 5.")
-            .assertExists()
-    }
-
-    @Test
-    fun homeSaysWhenOnlyTheStepsGoalIsStillToCome() {
-        walk(20, daysAgo = 1)
-        for (day in 2L..7) walk(20, daysAgo = day, steps = 2000)
-        scrollTo("walking")
-
         compose.onNodeWithContentDescription("Steps on walks: 0. Calibrating, no goal yet.").assertExists()
-        compose.onNodeWithText("Your steps goal will be set after 1 more day with a walk.").assertExists()
-        compose.onNodeWithText("Nothing on record yet today. The Walktatorship is waiting.").assertExists()
+        compose.onNodeWithContentDescription("Minutes walked: 0. Goal 20–22, not met. The goal is still settling.")
+            .assertExists()
+        compose.onNodeWithText("Calibrating").assertDoesNotExist()
     }
 
     @Test
