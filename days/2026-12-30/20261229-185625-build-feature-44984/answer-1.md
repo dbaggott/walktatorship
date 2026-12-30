@@ -1,0 +1,3 @@
+The graph on Home is now only bars: the star over the starting minutes and the ration stamp over ration minutes are gone. Bars no longer make room for icons, so some may stand a little taller or lower than before. The screen reader wording and the icons elsewhere in the app are unchanged.
+
+There are before and after pictures of the graph, with made-up minutes, in `.git/show`. I listed this as a change in how the app works rather than as a fix in the release notes.
