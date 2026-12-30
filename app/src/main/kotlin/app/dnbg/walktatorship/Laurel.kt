@@ -108,10 +108,10 @@ fun LeafPair(leaves: Leaves, modifier: Modifier = Modifier) {
                     leaf(
                         center + Offset(0f, 2f),
                         center + Offset(17f * side, -2f),
-                        fill = colors.green.copy(alpha = faded).takeIf { leaves != Leaves.TO_COME },
+                        fill = if (leaves == Leaves.TO_COME) Color.Transparent else colors.green.copy(alpha = faded),
                         edge = if (leaves == Leaves.TO_COME) colors.toCome else colors.edge.copy(alpha = faded),
                         border = if (leaves == Leaves.TO_COME) 1f else 0.7f,
-                        vein = null,
+                        vein = Color.Transparent,
                     )
                 }
             }
