@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -144,8 +145,9 @@ fun Home(
  * [minutes]. Where text is so large that a word of the name wouldn't fit beside
  * the pin, both go below it.
  *
- * The [corner] is laid over the top right, so that it takes no room of its own,
- * and the name keeps clear of it.
+ * The [corner] is laid over the top right, so that it takes no room of its own.
+ * The name keeps clear of it by being smaller where it has to, on no more lines
+ * than without, so that nothing moves when it comes or goes.
  *
  * A tap on the pin or the rank leads to the ranks. The name is a button, which
  * takes touches on more than its height, as Compose gives anything that can be
@@ -171,7 +173,7 @@ private fun Standing(
         LaurelPin(rank, laurel, HOME_PIN, Modifier.bleed(BLEED).pointerInput(Unit) { detectTapGestures { opens() } })
 
     @Composable
-    fun Words(modifier: Modifier, clear: Dp, widestLine: Dp) = Column(modifier, Arrangement.spacedBy(2.dp)) {
+    fun Words(modifier: Modifier, style: TextStyle, clear: Dp, widestLine: Dp, high: Dp) = Column(modifier, Arrangement.spacedBy(2.dp)) {
         Row(
             Modifier.padding(end = clear).testTag("rank")
                 .clickable(onClickLabel = stringResource(R.string.open_ranks), role = Role.Button, onClick = open),
@@ -179,7 +181,7 @@ private fun Standing(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Leaves the arrow its room, also where large text has the name on two lines.
-            Text(title, Modifier.weight(1f, fill = false).widthIn(max = widestLine), style = name)
+            Text(title, Modifier.weight(1f, fill = false).widthIn(max = widestLine).height(high), style = style)
             // Only for the eye, as a screen reader is told that this is a button. As high as the name's line.
             Text(
                 "›",
@@ -191,17 +193,27 @@ private fun Standing(
         minutes()
     }
 
-    val clear = if (corner == null) 0.dp else RING + BEFORE_RING
-
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val beside = constraints.maxWidth - with(LocalDensity.current) {
-            (laurelWidth(HOME_PIN) - BLEED + BESIDE_PIN + BEFORE_ARROW + clear).roundToPx()
+            (laurelWidth(HOME_PIN) - BLEED + BESIDE_PIN + BEFORE_ARROW).roundToPx()
         }
-        val widest = title.split(' ').maxOf { measurer.measure(it, name, softWrap = false).size.width }
+        fun widest(style: TextStyle) =
+            title.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
         val pointer = measurer.measure("›", arrow).size.width
-        if (widest + pointer <= beside) {
+        // Decided without the corner, so that the pin stays where it is when that comes.
+        if (widest(name) + pointer <= beside) {
+            fun lines(style: TextStyle, room: Int) =
+                measurer.measure(title, style, constraints = Constraints(maxWidth = room - pointer))
+            val clear = if (corner == null) 0.dp else RING + BEFORE_RING
+            val room = beside - with(LocalDensity.current) { clear.roundToPx() }
+            val natural = lines(name, beside)
+            val most = natural.lineCount
+            // Kept as high as at full size, as large text also has a smaller line lower.
+            val high = with(LocalDensity.current) { natural.size.height.toDp() }
+            val fitted = generateSequence(name) { it.copy(fontSize = it.fontSize * 0.97f) }
+                .first { widest(it) + pointer <= room && lines(it, room).lineCount <= most }
             // As wide as its longest line, so that the arrow stays by a name on two.
-            val lines = measurer.measure(title, name, constraints = Constraints(maxWidth = beside - pointer))
+            val lines = lines(fitted, room)
             val longest = if (lines.lineCount == 1) {
                 Dp.Infinity
             } else {
@@ -213,13 +225,13 @@ private fun Standing(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pinned()
-                Words(Modifier.weight(1f), clear, longest)
+                Words(Modifier.weight(1f), fitted, clear, longest, high)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pinned()
                 // Below the pin, the name is far enough down to be clear of the corner.
-                Words(Modifier.fillMaxWidth(), 0.dp, Dp.Infinity)
+                Words(Modifier.fillMaxWidth(), name, 0.dp, Dp.Infinity, Dp.Unspecified)
             }
         }
         corner?.let { Box(Modifier.align(Alignment.TopEnd)) { it() } }

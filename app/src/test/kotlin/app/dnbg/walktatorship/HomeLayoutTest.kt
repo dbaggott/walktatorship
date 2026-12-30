@@ -38,9 +38,9 @@ class HomeLayoutTest {
     private fun bounds(tag: String): Rect =
         compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
-    /** As a Distinguished Strider, who has the longest name that is to fit on one line. */
-    private fun strider() = change {
-        it.copy(permitsSince = List(7) { Instant.now().minus(10, ChronoUnit.DAYS) }, virtue = Virtue(daysMet = 1))
+    /** As a Distinguished Strider, who has the longest name that is to fit on one line, or with fewer [permits]. */
+    private fun strider(permits: Int = 7) = change {
+        it.copy(permitsSince = List(permits) { Instant.now().minus(10, ChronoUnit.DAYS) }, virtue = Virtue(daysMet = 1))
     }
 
     private fun minutes(total: Int) = change {
@@ -94,39 +94,39 @@ class HomeLayoutTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp")
-    fun theIconOfAPledgeTakesNoRoomAndLeavesTheNameOnOneLine() {
-        strider()
-        val before = bounds("timeline")
-
-        pledged()
-
-        assertEquals(before, bounds("timeline"))
-        assertTrue(bounds("rank").height <= 30)
-        assertTrue(!bounds("pledged").overlaps(bounds("rank")))
-        assertTrue(!bounds("pledged").overlaps(bounds("unit")))
-    }
+    fun aPledgeMovesNothingAndItsIconOverlapsNothing() = pledgeAt(360)
 
     @Test
-    fun onANarrowPhoneTheLongestNameKeepsClearOfTheIcon() {
-        strider()
-
-        pledged()
-
-        assertTrue(!bounds("pledged").overlaps(bounds("rank")))
-    }
+    @Config(qualifiers = "w320dp-h1600dp-mdpi")
+    fun aPledgeMovesNothingOnANarrowPhone() = pledgeAt(320)
 
     @Test
-    fun withLargeTextTheIconOfAPledgeOverlapsNothing() {
-        for (scale in listOf(1.15f, 1.3f, 1.5f, 2f)) {
+    @Config(qualifiers = "w411dp-h1600dp-mdpi")
+    fun aPledgeMovesNothingOnAWidePhone() = pledgeAt(411)
+
+    /** For the two longest names, at several sizes of text. */
+    private fun pledgeAt(width: Int) {
+        for (scale in listOf(1f, 1.15f, 1.3f, 1.5f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             compose.activityRule.scenario.recreate()
-            strider()
-            minutes(2260)
-            pledged()
+            for (permits in listOf(6, 7)) {
+                val at = "with $permits permits at $width and $scale"
+                change { Ledger(walks = it.walks) }
+                strider(permits)
+                minutes(2260)
+                compose.mainClock.advanceTimeBy(1500)
+                val before = listOf("laurel", "rank", "balance", "unit", "timeline").associateWith(::bounds)
 
-            for (other in listOf("laurel", "rank", "balance", "unit")) {
-                assertTrue("$other at $scale", !bounds("pledged").overlaps(bounds(other)))
+                pledged()
+
+                for ((tag, was) in before) {
+                    val now = bounds(tag)
+                    assertEquals("$tag $at", was.top, now.top, 0f)
+                    assertEquals("$tag $at", was.height, now.height, 0f)
+                    // Large letters leave some room above them in their line, which the box of the icon may reach into.
+                    val letters = if (tag == "unit") Rect(now.left, now.top + 4, now.right, now.bottom) else now
+                    if (tag != "timeline") assertTrue("$tag $at", !bounds("pledged").overlaps(letters))
+                }
             }
         }
     }
