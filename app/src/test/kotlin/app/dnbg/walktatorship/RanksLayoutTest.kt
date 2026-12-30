@@ -1,9 +1,12 @@
 package app.dnbg.walktatorship
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import app.dnbg.walktatorship.counting.Virtue
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -45,13 +48,52 @@ class RanksLayoutTest {
         open(7)
 
         val laurel = bounds("laurel")
-        val name = bounds("name")
+        val name = within(7, "name").translate(bounds("permit 7").topLeft)
         val virtue = bounds("virtue")
         assertTrue(laurel.right <= name.left)
         assertTrue(name.right <= virtue.left)
         assertTrue(virtue.right <= 360 - 34)
-        assertTrue("the name is ${name.height} high", name.height <= 60)
+        assertTrue("the name is ${name.height} high", name.height <= 32)
         assertTrue(virtue.top < laurel.bottom)
+    }
+
+    /** Where [tag] is on the form of the rank of [permit], from its top left. */
+    private fun within(permit: Int, tag: String): Rect {
+        val form = "permit $permit"
+        val node = compose.onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag(form)), useUnmergedTree = true)
+        val origin = bounds(form).topLeft
+        return node.fetchSemanticsNode().boundsInRoot.translate(-origin.x, -origin.y)
+    }
+
+    @Test
+    fun aLockedRankHasItsBadgeAndNameWhereTheRankHeldDoes() {
+        open(5)
+
+        val laurel = within(5, "laurel")
+        val name = within(5, "name")
+        for (number in 6..8) {
+            val badge = within(number, "badge")
+            val other = within(number, "name")
+            assertEquals(laurel.center, badge.center)
+            assertEquals(name.left, other.left)
+            assertEquals(name.center.y, other.center.y)
+            assertTrue("name $number is ${other.height} high", other.height <= 32)
+        }
+    }
+
+    @Test
+    fun withLargeTextTheLockedRanksDoNotOverlap() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.activityRule.scenario.recreate()
+        open(5)
+
+        for (number in 6..8) {
+            compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit $number"))
+            val badge = within(number, "badge")
+            val name = within(number, "name")
+            assertTrue(!name.overlaps(badge))
+            assertTrue(within(number, "locked").top >= maxOf(name.bottom, badge.bottom))
+        }
     }
 
     @Test
@@ -70,7 +112,7 @@ class RanksLayoutTest {
         compose.activityRule.scenario.recreate()
         open(7)
 
-        val name = bounds("name")
+        val name = within(7, "name").translate(bounds("permit 7").topLeft)
         assertTrue(!name.overlaps(bounds("laurel")))
         assertTrue(!name.overlaps(bounds("virtue")))
         assertTrue(!bounds("virtue").overlaps(bounds("laurel")))

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -57,7 +56,6 @@ import app.dnbg.walktatorship.counting.Challenge
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.PERMITS
 import app.dnbg.walktatorship.counting.Requirements
-import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.permit
 import app.dnbg.walktatorship.counting.progress
@@ -232,6 +230,9 @@ private val RANK_PIN = 48.dp
 private val BLEED = 8.dp
 private val BESIDE = 8.dp
 
+/** How small a rank's name gets to stay on one line, with text of normal size. */
+private val SMALLEST_NAME = 12.sp
+
 /**
  * The ranks: those passed as a row of badges, then the current one, and those to
  * come. A tap on a passed badge asks to [honor] it, and one on the number of
@@ -315,63 +316,98 @@ private fun CurrentRank(ledger: Ledger, explain: () -> Unit) {
     val number = ledger.permit
     val rank = rank(number)
     val colors = MaterialTheme.colorScheme
+    val virtue = ledger.virtue
+    RankForm(number, rank, { Bearer(rank, virtue.total, explain) { LaurelPin(rank, virtue.step, RANK_PIN, it) } }) {
+        Text(
+            stringResource(R.string.current_rank),
+            color = colors.primary,
+            style = MaterialTheme.typography.bodyLarge.typed(),
+        )
+        RubberStamp(stringResource(R.string.granted), colors.primary)
+    }
+}
+
+/** The form of a rank: whose it is at the top, what is said of it, and how it stands. */
+@Composable
+private fun RankForm(number: Int, rank: Rank, bearer: @Composable () -> Unit, standing: @Composable () -> Unit) {
     Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
-        Bearer(rank, ledger.virtue, explain)
+        bearer()
         Motto(rank)
+        // With large text, what doesn't fit goes on a line of its own.
         FlowRow(
-            Modifier.padding(start = 2.dp, top = 8.dp),
+            Modifier.padding(start = 2.dp, top = 8.dp).heightIn(min = 30.dp),
             Arrangement.spacedBy(14.dp),
-            Arrangement.spacedBy(8.dp),
+            Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            RubberStamp(stringResource(R.string.granted), colors.primary)
-            Text(
-                stringResource(R.string.current_rank),
-                color = colors.primary,
-                style = MaterialTheme.typography.bodyLarge.typed(),
-            )
-        }
+        ) { standing() }
     }
 }
 
 /**
- * The badge in its laurel, the rank's name, and the virtue. Where large text
- * leaves no room for a word of the name between the two, it goes below them.
+ * The badge, the rank's name, and the virtue of the rank held, which is the one
+ * that can [explain] it. The others keep its height, so that badge and name stand
+ * in the same place on every form. With text of normal size, the name is smaller
+ * where that keeps it on one line. Where large text leaves no room for a word of
+ * it beside the badge, it goes below.
  */
 @Composable
-private fun Bearer(rank: Rank, virtue: Virtue, explain: () -> Unit) {
+private fun Bearer(rank: Rank, total: Int, explain: (() -> Unit)?, badge: @Composable (Modifier) -> Unit) {
     val title = stringResource(rank.title)
     val style = MaterialTheme.typography.titleLarge
     val large = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp, lineHeight = 44.sp)
     val small = MaterialTheme.typography.bodyMedium
     val unit = stringResource(R.string.virtue_unit)
     val measurer = rememberTextMeasurer()
-    fun widthOf(words: String, style: TextStyle) = measurer.measure(words, style, softWrap = false).size.width
+    fun sizeOf(words: String, style: TextStyle) = measurer.measure(words, style, softWrap = false).size
+    fun widthOf(words: String, style: TextStyle) = sizeOf(words, style).width
 
     @Composable
-    fun Laurel() = LaurelPin(rank, virtue.step, RANK_PIN, Modifier.bleed(BLEED))
+    fun Badge() = badge(Modifier.bleed(BLEED))
 
     @Composable
-    fun Name(modifier: Modifier) = Text(title, modifier.testTag("name"), style = style)
+    fun Name(modifier: Modifier, room: Int) {
+        // Large text was asked for, so there the name keeps its size and takes the lines it needs.
+        val smallest = if (LocalDensity.current.fontScale > 1f) style.fontSize else SMALLEST_NAME
+        val oneLine = widthOf(title, style.copy(fontSize = smallest)) <= room
+        Text(
+            title,
+            modifier.testTag("name"),
+            maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+            style = style,
+            autoSize = if (oneLine) TextAutoSize.StepBased(smallest, style.fontSize) else null,
+        )
+    }
+
+    @Composable
+    fun Number() {
+        if (explain != null) VirtueNumber(total, unit, large, small, explain)
+    }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val number = max(widthOf("${virtue.total}", large), widthOf("$unit ›", small))
-        val beside = constraints.maxWidth - number - with(LocalDensity.current) {
-            (laurelWidth(RANK_PIN) - BLEED + BESIDE * 2).roundToPx()
-        }
+        val density = LocalDensity.current
+        val gap = with(density) { BESIDE.roundToPx() }
+        val number = if (explain == null) 0 else max(widthOf("$total", large), widthOf("$unit ›", small)) + gap
+        val across = constraints.maxWidth
+        val beside = across - number - gap -
+            with(density) { (laurelWidth(RANK_PIN) - BLEED).roundToPx() }
+        val height = with(density) { (sizeOf("$total", large).height + sizeOf("$unit ›", small).height).toDp() }
         if (title.split(' ').maxOf { widthOf(it, style) } <= beside) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(BESIDE), Alignment.CenterVertically) {
-                Laurel()
-                Name(Modifier.weight(1f))
-                VirtueNumber(virtue.total, unit, large, small, explain)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = height),
+                Arrangement.spacedBy(BESIDE),
+                Alignment.CenterVertically,
+            ) {
+                Badge()
+                Name(Modifier.weight(1f), beside)
+                Number()
             }
         } else {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Laurel()
-                    VirtueNumber(virtue.total, unit, large, small, explain)
+                    Badge()
+                    Number()
                 }
-                Name(Modifier)
+                Name(Modifier, across)
             }
         }
     }
@@ -404,40 +440,24 @@ private fun VirtueNumber(total: Int, unit: String, large: TextStyle, small: Text
 private fun RankToCome(number: Int, ledger: Ledger) {
     val colors = MaterialTheme.colorScheme
     val rank = rank(number)
-    Form(Modifier.padding(bottom = 10.dp).testTag("permit $number"), spacing = 4.dp) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            // As wide as the one with the laurel, so that the names line up.
-            Box(Modifier.width(laurelWidth(RANK_PIN)), Alignment.Center) {
-                Pin(rank, Modifier.size(RANK_PIN), faded = true)
-            }
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                val title = MaterialTheme.typography.titleLarge
-                // The name has a line to itself, and is smaller where that is too narrow.
-                Text(
-                    stringResource(rank.title),
-                    maxLines = 1,
-                    style = title,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = title.fontSize),
-                )
-                // Below the name, so that the stamp takes no room from it. With large text, what
-                // doesn't fit goes on a line of its own.
-                FlowRow(
-                    Modifier.heightIn(min = 30.dp).padding(start = 2.dp),
-                    Arrangement.spacedBy(14.dp),
-                    Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (number == ledger.denied) RubberStamp(stringResource(R.string.denied), colors.error)
-                    val locked = stringResource(R.string.locked)
-                    Icon(
-                        painterResource(R.drawable.ic_lock),
-                        null,
-                        Modifier.size(22.dp).semantics { contentDescription = locked },
-                        tint = colors.onSurfaceVariant,
-                    )
-                }
+    val bearer = @Composable {
+        Bearer(rank, ledger.virtue.total, explain = null) {
+            // As large as the laurel, so that badge and name stand where those of the rank held do.
+            Box(it.size(laurelWidth(RANK_PIN), laurelHeight(RANK_PIN)), Alignment.Center) {
+                Pin(rank, Modifier.size(RANK_PIN).testTag("badge"), faded = true)
             }
         }
-        Motto(rank)
+    }
+    RankForm(number, rank, bearer) {
+        Row(Modifier.testTag("locked"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            // The word beside it says what it shows.
+            Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.locked_rank),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge.typed(),
+            )
+        }
+        if (number == ledger.denied) RubberStamp(stringResource(R.string.denied), colors.error)
     }
 }

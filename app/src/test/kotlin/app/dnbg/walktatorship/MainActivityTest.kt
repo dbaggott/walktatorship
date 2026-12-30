@@ -473,7 +473,7 @@ class MainActivityTest {
         compose.onAllNodesWithText("GRANTED").assertCountEquals(1)
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
         compose.onNodeWithText(text(R.string.rank_resident_line)).assertExists()
-        compose.onAllNodesWithContentDescription(text(R.string.locked))[0].assertExists()
+        compose.onAllNodesWithText(text(R.string.locked_rank))[0].assertExists()
         compose.onNodeWithTag("start HALF_PAY").assertDoesNotExist()
     }
 
