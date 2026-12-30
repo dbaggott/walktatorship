@@ -51,14 +51,6 @@ data class Virtue(
     val step: Int
         get() = if (total < FIRST_STEP_VIRTUE) 0 else (total / VIRTUE_A_STEP).coerceIn(1, LAUREL_STEPS)
 
-    /** The virtue at which the laurel grows next, or null once it has grown all it can. */
-    val nextStepAt: Int?
-        get() = when {
-            step == 0 -> FIRST_STEP_VIRTUE
-            step < LAUREL_STEPS -> (step + 1) * VIRTUE_A_STEP
-            else -> null
-        }
-
     /** What pledges have given in the week that [date] is in. */
     fun fromPledgesInWeek(date: LocalDate): Int = if (weekOf(date) == pledgeWeek) inPledgeWeek else 0
 
