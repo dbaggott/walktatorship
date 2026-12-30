@@ -61,6 +61,9 @@ private val BY_NIGHT = Leafage(Color(0xFF326F49), Color(0xFF9DC7A4), Color(0xFF4
 /** How wide the room of a laurel is around a pin of [pin]. */
 fun laurelWidth(pin: Dp): Dp = pin * (WIDE / PIN_UNITS)
 
+/** And how high. */
+fun laurelHeight(pin: Dp): Dp = pin * (HIGH / PIN_UNITS)
+
 /**
  * The pin of [rank] with a laurel that has grown [step] of its steps. The leaves
  * still to grow are outlined, so that it has its full size from the start.
@@ -83,7 +86,7 @@ fun LaurelPin(
     }
     val colors = if (isSystemInDarkTheme()) BY_NIGHT else BY_DAY
     Box(
-        modifier.size(laurelWidth(pin), pin * (HIGH / PIN_UNITS)).testTag("laurel")
+        modifier.size(laurelWidth(pin), laurelHeight(pin)).testTag("laurel")
             .semantics { contentDescription = said },
         Alignment.Center,
     ) {

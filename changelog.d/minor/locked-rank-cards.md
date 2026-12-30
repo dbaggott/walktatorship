@@ -1,0 +1,1 @@
+- Ranks: locked ranks are laid out like your current rank, with a lock and "locked" at the bottom, and long rank names stay on one line.
