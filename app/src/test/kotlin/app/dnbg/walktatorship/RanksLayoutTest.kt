@@ -1,6 +1,8 @@
 package app.dnbg.walktatorship
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -66,7 +68,7 @@ class RanksLayoutTest {
     }
 
     @Test
-    fun aLockedRankHasItsBadgeAndNameWhereTheRankHeldDoes() {
+    fun aLockedRankHasItsBadgeAndNameAsFarLeftAsTheRankHeld() {
         open(5)
 
         val laurel = within(5, "laurel")
@@ -74,11 +76,43 @@ class RanksLayoutTest {
         for (number in 6..8) {
             val badge = within(number, "badge")
             val other = within(number, "name")
-            assertEquals(laurel.center, badge.center)
+            assertEquals(laurel.center.x, badge.center.x)
             assertEquals(name.left, other.left)
-            assertEquals(name.center.y, other.center.y)
+            assertEquals(badge.center.y, other.center.y, 1f)
             assertTrue("name $number is ${other.height} high", other.height <= 32)
         }
+    }
+
+    @Test
+    fun aLockedRankWithOneLineSaidOfItIsAbout140High() {
+        open(5)
+
+        val high = bounds("permit 8").height
+        assertTrue("it is $high high", high in 134f..146f)
+    }
+
+    /** The middle of what is printed on [tag], from the top of the screen. */
+    private fun inkMiddle(tag: String): Float {
+        val image = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        val paper = image.getPixel(0, 0)
+        val rows = (0 until image.height).filter { y -> (0 until image.width).any { image.getPixel(it, y) != paper } }
+        return bounds(tag).top + (rows.first() + rows.last() + 1) / 2f
+    }
+
+    @Test
+    fun theVirtueNumberAndItsWordAreCenteredOnTheBadge() {
+        open(5)
+
+        assertEquals(bounds("laurel").center.y, inkMiddle("virtue"), 1.5f)
+    }
+
+    @Test
+    fun withLargeTextTheVirtueNumberStaysCenteredOnTheBadge() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.activityRule.scenario.recreate()
+        open(5)
+
+        assertEquals(bounds("laurel").center.y, inkMiddle("virtue"), 2f)
     }
 
     @Test
