@@ -20,8 +20,13 @@ class VirtueTest {
         return count(Stretch(first, last, minutes, steps = minutes * 100, zone = zone)).noteGoals(this, zone)
     }
 
-    /** Seven days of 10 minutes, which make the goals 11 minutes, 1100 steps and a longest walk of 11. */
-    private fun history() = (0L..6L).fold(Ledger()) { ledger, day -> ledger.walked(day, 10) }
+    private fun days(count: Int) = (0L until count).fold(Ledger()) { ledger, day -> ledger.walked(day, 10) }
+
+    /**
+     * Seven days of 10 minutes, which make the goals 10 to 11 minutes, 1000 to
+     * 1100 steps and a longest walk of 10 to 11. The last four have goals, and meet them.
+     */
+    private fun history() = days(7)
 
     private fun Ledger.pledged(free: Int, hours: Long, at: Instant): Ledger {
         val length = Duration.ofHours(hours)
@@ -31,16 +36,18 @@ class VirtueTest {
     @Test
     fun aDayWithAllGoalsMetCountsOnce() {
         val met = history().walked(7, 20)
-        assertEquals(1, met.virtue.total)
+        assertEquals(5, met.virtue.total)
 
         val more = met.walked(7, 40)
-        assertEquals(1, more.virtue.total)
+        assertEquals(5, more.virtue.total)
     }
 
     @Test
     fun aDayShortOfAGoalOrWithoutGoalsGivesNothing() {
-        assertEquals(0, history().virtue.total)
-        assertEquals(0, history().walked(7, 9).virtue.total)
+        // The fourth day is the first with goals.
+        assertEquals(1, days(4).virtue.total)
+        assertEquals(0, days(3).virtue.total)
+        assertEquals(4, history().walked(7, 9).virtue.total)
     }
 
     @Test
@@ -50,7 +57,7 @@ class VirtueTest {
             val first = monday.plus(7, ChronoUnit.DAYS).plus(2, ChronoUnit.HOURS)
             left.count(Stretch(first, first.plusSeconds(29 * 60), 30, 3000, zone)).noteGoals(left, zone)
         }
-        assertEquals(1, again.virtue.total)
+        assertEquals(5, again.virtue.total)
     }
 
     @Test

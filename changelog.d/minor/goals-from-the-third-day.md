@@ -1,0 +1,1 @@
+- Today's walking now sets a goal from your third day with a walk instead of the seventh. Until the seventh, the goal is blurred and comes into focus day by day, and meeting it counts like any other. The sentences about how many more days it takes are gone.
