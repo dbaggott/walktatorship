@@ -1,0 +1,3 @@
+On Ranks, each rank now shows only its badge, name and description. The lines about what it earns and needs are gone, and so is the sentence about the last rank. Resident, Citizen, Public Pacesetter and Distinguished Strider have your new descriptions, also when you tap a passed badge.
+
+Home and the affidavit say what they did before, and what a rank earns and needs hasn't changed. The tests pass, and `ranks-before.png` and `ranks-after.png` in `.git/show` show the screen before and after.
