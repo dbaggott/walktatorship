@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 1.26.0 — 2026-12-30
+
+- A pledge is now shown as one hour: a bar with the pledged minutes striped, filled by the minutes you use. A pledge's hours now start on the clock, so a new one has its full limit until the next hour and counts its length from there. A pledge already going on keeps its hours and its end.
+
 ## 1.25.0 — 2026-12-29
 
 - A meter in Today's walking that has no goal yet is now grey and says "Calibrating", and one line below says how many more days with a walk it takes to set your goals.
