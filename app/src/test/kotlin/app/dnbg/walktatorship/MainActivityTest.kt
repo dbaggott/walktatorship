@@ -879,9 +879,11 @@ class MainActivityTest {
         compose.onNodeWithText("Pledge 20 minutes an hour for 2 days?").assertExists()
         confirm()
 
-        compose.onNodeWithTag("left").assertTextEquals("40 min")
-        compose.onNodeWithTag("ends").assertTextContains("may still be used before", substring = true)
-        compose.onNodeWithTag("standing words").assertTextEquals("2 d 0 h left. 1 ration at the end.")
+        compose.onNodeWithTag("left").assertTextEquals("40 min left")
+        compose.onNodeWithTag("ends").assertTextEquals("this hour")
+        hourSays("0 used", "20 pledged")
+        compose.onNodeWithTag("standing words")
+            .assertTextContains("1 ration at the end.\nPledge ends", substring = true)
         // The minutes are there to use.
         open(Tab.HOME)
         compose.onNodeWithTag("blocked").assertDoesNotExist()
@@ -898,8 +900,9 @@ class MainActivityTest {
         compose.mainClock.advanceTimeBy(1500)
 
         toPledge()
-        compose.onNodeWithText(text(R.string.pledge_hour_used)).assertExists()
-        compose.onNodeWithTag("ends").assertTextContains("until apps open", substring = true)
+        compose.onNodeWithTag("left").assertTextEquals("15 min used")
+        compose.onNodeWithTag("ends").assertTextContains("Apps open at", substring = true)
+        hourSays("15 used", "45 pledged")
         compose.onNodeWithTag("stamps").performScrollToNode(hasTestTag("use"))
         compose.onNodeWithTag("use").assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.no_stamps_in_pledge)).assertExists()
@@ -978,16 +981,31 @@ class MainActivityTest {
     }
 
     @Test
-    fun aPledgeSaysWhatItDoesWithTheChosenMinutes() {
+    fun theBarShowsTheChosenMinutesOfAnHour() {
         canBlock()
         toPledge()
-        fun asks(does: String) =
-            compose.onNodeWithTag("asks").assertTextEquals("${said(R.string.pledge_asks)} $does")
-        asks(said(R.string.pledge_asks_hour, 20, 40))
+        compose.onNodeWithTag("asks").assertTextEquals(said(R.string.pledge_asks))
+        hourSays("40 for apps", "20 pledged")
         press("less free")
-        asks(said(R.string.pledge_asks_hour, 15, 45))
+        hourSays("45 for apps", "15 pledged")
         press("more free", PLEDGE_FREE.lastIndex - 1)
-        asks(said(R.string.pledge_asks_whole))
+        hourSays("No apps", "60 pledged")
+    }
+
+    private fun hourSays(first: String, last: String) {
+        compose.onNodeWithTag("hour first").assertTextEquals(first)
+        compose.onNodeWithTag("hour last").assertTextEquals(last)
+    }
+
+    @Test
+    fun withFewerMinutesThanTheHourAllowsTheCardSaysWhy() {
+        canBlock()
+        change { it.use(48, Instant.now()).makePledge(20, Duration.ofDays(1), Instant.now()) }
+        compose.mainClock.advanceTimeBy(1500)
+
+        toPledge()
+        compose.onNodeWithTag("left").assertTextEquals("12 min left")
+        compose.onNodeWithTag("ends").assertTextEquals(said(R.string.pledge_all_minutes))
     }
 
     @Test

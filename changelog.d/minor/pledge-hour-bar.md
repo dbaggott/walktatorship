@@ -1,0 +1,1 @@
+- A pledge is now shown as one hour: a bar with the pledged minutes striped, filled by the minutes you use. A pledge's hours now start on the clock, so a new one has its full limit until the next hour and counts its length from there. A pledge already going on keeps its hours and its end.

@@ -82,9 +82,9 @@ A day of a challenge is 24 hours from when it was started. Only walks that start
 
 On the Rations tab, under the Commonwealth and above the challenges, part of every hour can be pledged for the good of the Commonwealth: 10, 15, 20, 30, 45 or 60 minutes without apps, every hour, for 1 to 24 hours, or 2, 3 or 7 days. One goes on at a time, it can't be taken back, and it is only taken while apps can be blocked. No app can be added to App Exemptions meanwhile.
 
-It is a limit for each hour, counted from when the pledge is made. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
+It is a limit for each hour on the clock. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. The limit applies at once, in full until the next hour begins, and the chosen length counts from then: two days pledged at 2:10 end at 3:00. Only the chosen length earns rations or virtue. The card shows the hour as a bar with the pledged minutes striped, filled by what has been used. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
 
-With all 60 pledged it is as with no minutes until the end: the apps that use them are blocked and rations can't be used.
+With all 60 pledged, the pledge starts and ends to the minute it was made, and it is as with no minutes until the end: the apps that use them are blocked and rations can't be used.
 
 A pledge of more than 24 hours gives black rations at its end, at any rank: one for each full 24 hours given up in all, and at least one.
 

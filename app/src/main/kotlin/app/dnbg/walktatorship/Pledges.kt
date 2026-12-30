@@ -1,17 +1,18 @@
 package app.dnbg.walktatorship
 
+import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.text.TextAutoSize
@@ -25,42 +26,48 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Typeface as ComposeTypeface
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import app.dnbg.walktatorship.counting.Ledger
-import app.dnbg.walktatorship.counting.PLEDGE_FREE
-import app.dnbg.walktatorship.counting.PLEDGE_LENGTHS
-import app.dnbg.walktatorship.counting.PLEDGE_VIRTUE_A_WEEK
 import app.dnbg.walktatorship.counting.Pledge
-import app.dnbg.walktatorship.counting.Sacrifice
+import app.dnbg.walktatorship.counting.pledgeEnd
+import app.dnbg.walktatorship.counting.PledgeHour
 import app.dnbg.walktatorship.counting.pledgeHour
 import app.dnbg.walktatorship.counting.pledgeRations
 import app.dnbg.walktatorship.counting.pledgeVirtue
+import app.dnbg.walktatorship.counting.PLEDGE_FREE
+import app.dnbg.walktatorship.counting.PLEDGE_LENGTHS
+import app.dnbg.walktatorship.counting.PLEDGE_VIRTUE_A_WEEK
 import app.dnbg.walktatorship.counting.pledging
-import app.dnbg.walktatorship.counting.sacrificeEnd
+import app.dnbg.walktatorship.counting.Sacrifice
 import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.settlePledge
 import app.dnbg.walktatorship.counting.shut
@@ -113,6 +120,49 @@ fun pledgeStands(ledger: Ledger, now: Instant): String? {
     }
 }
 
+/** The typewriter in bold, which its family in regular can't be made to write. */
+private val TypedBold = FontFamily(ComposeTypeface(Typeface.create("serif-monospace", Typeface.BOLD)))
+
+/** How tall the bar of an hour is, and how far apart and how wide its stripes are. */
+private val BAR = 46.dp
+private val STRIPES = 14.dp
+private val STRIPE = 7.dp
+
+/**
+ * An hour as one bar: the minutes [used] filled from the left, and the [pledged]
+ * ones striped at the right, with [first] and [last] written below its ends.
+ */
+@Composable
+private fun HourBar(used: Int, pledged: Int, first: String, last: String) {
+    val ink = MaterialTheme.colorScheme.primary
+    val paper = MaterialTheme.colorScheme.tertiaryContainer
+    val stripe = goalColor()
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(BAR).testTag("hour")) {
+            val minute = size.width / 60
+            val zone = minute * (60 - pledged)
+            clipRect(left = zone) {
+                drawRect(paper)
+                // Slanted at 45 degrees, so each starts as far to the left as the bar is high.
+                var x = zone - size.height
+                while (x < size.width + STRIPES.toPx()) {
+                    drawLine(stripe, Offset(x, size.height), Offset(x + size.height, 0f), STRIPE.toPx())
+                    x += STRIPES.toPx()
+                }
+            }
+            drawRect(ink, size = Size(minute * used, size.height))
+            if (pledged < 60) drawLine(ink, Offset(zone, 0f), Offset(zone, size.height), 3.dp.toPx())
+            drawRect(ink, style = Stroke(1.dp.toPx()))
+        }
+        // The second goes below the first where large text leaves no room beside it.
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            val style = MaterialTheme.typography.bodyMedium.typed().copy(fontFamily = TypedBold)
+            Text(first, Modifier.testTag("hour first"), style = style)
+            Text(last, Modifier.testTag("hour last"), style = style)
+        }
+    }
+}
+
 /**
  * How much of every hour to pledge and for how long, and the button to do it, or
  * how the pledge that is going on stands. None is taken unless blocking would
@@ -133,7 +183,18 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
             Sacrificed(sacrificed, now)
             return@Form
         }
-        Asks(free)
+        Text(
+            stringResource(R.string.pledge_asks),
+            Modifier.testTag("asks"),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val chosen = PLEDGE_FREE[free]
+        val forApps = if (chosen == PLEDGE_FREE.last()) {
+            stringResource(R.string.pledge_no_apps)
+        } else {
+            stringResource(R.string.pledge_for_apps, 60 - chosen)
+        }
+        HourBar(0, chosen, forApps, stringResource(R.string.pledge_pledged, chosen))
         // Said until the next is made, so that nobody is left to wonder where the rations or the virtue are.
         ledger.pledge?.takeIf { it.broken }?.let {
             when {
@@ -155,29 +216,6 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
 }
 
 /**
- * What the pledge at [free] on the dial asks and does. It is as tall as
- * the tallest that any choice makes it, so that the dials below stay put.
- */
-@Composable
-private fun Asks(free: Int) {
-    Box {
-        PLEDGE_FREE.forEach { minutes ->
-            val does = if (minutes == PLEDGE_FREE.last()) {
-                stringResource(R.string.pledge_asks_whole)
-            } else {
-                stringResource(R.string.pledge_asks_hour, minutes, 60 - minutes)
-            }
-            // The others only take up their room: neither seen nor read out.
-            Text(
-                "${stringResource(R.string.pledge_asks)} $does",
-                if (minutes == PLEDGE_FREE[free]) Modifier.testTag("asks") else Modifier.alpha(0f).clearAndSetSemantics {},
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-/**
  * What a pledge of [free] minutes of every hour for [length], made at [now],
  * gives, if it is too short to give rations. Null for one that gives them.
  */
@@ -188,7 +226,7 @@ private fun givesShort(ledger: Ledger, free: Int, length: Duration, now: Instant
     val earns = pledgeVirtue(free, length)
     // With what a pledge that has just ended gives, which counts toward the same week.
     val virtue = ledger.settlePledge(now, zone).virtue
-    val given = virtue.pledgeWouldGive(earns, sacrificeEnd(now, length), zone)
+    val given = virtue.pledgeWouldGive(earns, pledgeEnd(free, length, now, zone), zone)
     return when {
         earns == 0 -> stringResource(R.string.pledge_gives_neither)
         given == 0 -> stringResource(R.string.pledge_week_full, PLEDGE_VIRTUE_A_WEEK)
@@ -253,8 +291,8 @@ private fun Dials(free: Int, lasting: Int, now: Instant, setFree: (Int) -> Unit,
     val minutes = PLEDGE_FREE.map { stringResource(R.string.left_minutes, it) }
     val lengths = PLEDGE_LENGTHS.map { length(it) }
     val everyHour = stringResource(R.string.pledge_of_every_hour)
-    val ends = until(R.string.until_day_time, sacrificeEnd(now, PLEDGE_LENGTHS[lasting]), now)
-    val latest = until(R.string.until_day_time, sacrificeEnd(now, PLEDGE_LENGTHS.last()), now)
+    val ends = until(R.string.until_day_time, pledgeEnd(PLEDGE_FREE[free], PLEDGE_LENGTHS[lasting], now), now)
+    val latest = until(R.string.until_day_time, pledgeEnd(PLEDGE_FREE[free], PLEDGE_LENGTHS.last(), now), now)
     val large = figures()
     val typed = MaterialTheme.typography.bodyMedium.typed()
     val words = MaterialTheme.typography.bodyLarge.fontSize
@@ -373,50 +411,81 @@ private fun Step(sign: String, label: String, tag: String, enabled: Boolean, act
     }
 }
 
-/**
- * How much may still be used this hour, or when apps open again, how much of the
- * pledge has passed, and what it gives.
- */
+/** How the pledge that is going on stands: this hour of it, or the time left of a whole one. */
 @Composable
 private fun Standing(ledger: Ledger, going: Pledge, now: Instant) {
-    val context = LocalContext.current
     val hour = ledger.pledgeHour(now)
-    val shut = hour != null && hour.left == 0
-    Noted(stringResource(if (shut) R.string.pledge_hour_used else R.string.pledge_noted))
-    when {
-        hour == null -> {
-            Large(timeLeft(Duration.between(now, going.until)))
-            Typed(until(R.string.pledge_opens_day, going.until, now))
-        }
-        shut -> {
-            Large(timeLeft(Duration.between(now, hour.ends)))
-            Typed(stringResource(R.string.pledge_opens, clockTime(context, hour.ends)))
-        }
-        else -> {
-            val left = minOf(hour.left, ledger.balance(now))
-            Large(stringResource(R.string.left_minutes, left))
-            Typed(
-                if (left == 0) {
-                    stringResource(R.string.pledge_no_minutes)
-                } else {
-                    stringResource(R.string.pledge_may_use, clockTime(context, hour.ends))
+    val rations = going.rations
+    val rewards = when {
+        going.broken && lostVirtue(ledger, going) -> stringResource(R.string.pledge_broken_virtue)
+        rations == 0 -> null
+        going.broken -> stringResource(R.string.pledge_broken)
+        else -> pluralStringResource(R.plurals.pledge_at_end, rations, rations)
+    }
+    if (hour == null) {
+        Noted(stringResource(R.string.pledge_noted))
+        Large(timeLeft(Duration.between(now, going.until)))
+        Typed(until(R.string.pledge_opens_day, going.until, now))
+        Passed(going.from, going.until, now)
+        rewards?.let { Small(it) }
+        return
+    }
+    ThisHour(ledger.balance(now), going, hour)
+    // When it ends comes last, below what it gives.
+    Small(listOfNotNull(rewards, until(R.string.pledge_ends, going.until, now)).joinToString("\n"))
+}
+
+/**
+ * The minutes that can be used in this [hour] of a pledge, with a [balance] of so
+ * many, or those that were once they are all used, and the hour as a bar.
+ */
+@Composable
+private fun ThisHour(balance: Int, going: Pledge, hour: PledgeHour) {
+    val context = LocalContext.current
+    val used = going.limit - hour.left
+    val left = minOf(hour.left, balance)
+    Column(Modifier.fillMaxWidth()) {
+        if (hour.left == 0) {
+            Large(stringResource(R.string.pledge_min_used, used), smallUnit = true)
+            Under(stringResource(R.string.pledge_apps_open, clockTime(context, hour.ends)))
+            if (balance == 0) Under(stringResource(R.string.pledge_no_minutes))
+        } else {
+            Large(stringResource(R.string.pledge_min_left, left), smallUnit = true)
+            Under(
+                when {
+                    left == 0 -> stringResource(R.string.pledge_no_minutes)
+                    left < hour.left -> stringResource(R.string.pledge_all_minutes)
+                    // A pledge made before hours began on the clock has to say when this one ends.
+                    hour.ends.atZone(ZoneId.systemDefault()).minute != 0 ->
+                        stringResource(R.string.pledge_this_hour_until, clockTime(context, hour.ends))
+                    else -> stringResource(R.string.pledge_this_hour)
                 },
             )
         }
     }
-    Passed(going.from, going.until, now)
-    val rations = going.rations
-    val words = listOfNotNull(
-        // Of a whole hour, the time left is what is written large.
-        hour?.let { stringResource(R.string.pledge_time_left, timeLeft(Duration.between(now, going.until))) },
-        when {
-            going.broken && lostVirtue(ledger, going) -> stringResource(R.string.pledge_broken_virtue)
-            rations == 0 -> null
-            going.broken -> stringResource(R.string.pledge_broken)
-            else -> pluralStringResource(R.plurals.pledge_at_end, rations, rations)
-        },
+    HourBar(
+        used,
+        going.free,
+        stringResource(R.string.pledge_used, used),
+        stringResource(R.string.pledge_pledged, going.free),
     )
-    if (words.isNotEmpty()) Quiet(words.joinToString(" "), Modifier.fillMaxWidth().testTag("standing words"), TextAlign.Center)
+}
+
+/** What the large number of this hour is. */
+@Composable
+private fun Under(words: String) {
+    Text(
+        words,
+        Modifier.fillMaxWidth().testTag("ends"),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** What a pledge that is going on gives, and when it ends. */
+@Composable
+private fun Small(words: String) {
+    Quiet(words, Modifier.fillMaxWidth().testTag("standing words"), TextAlign.Center)
 }
 
 /** How long is left of the sacrifice that is going on, and how much of it has passed. */
@@ -433,12 +502,19 @@ private fun Noted(words: String) {
     Text(words, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
 }
 
-/** A time, as large as the card has room for. */
+/**
+ * A time, as large as the card has room for. With [smallUnit], what follows its
+ * number is written smaller.
+ */
 @Composable
-private fun Large(words: String) {
+private fun Large(words: String, smallUnit: Boolean = false) {
     val large = figures().copy(fontSize = 56.sp)
+    val written = buildAnnotatedString {
+        append(words)
+        if (smallUnit) addStyle(SpanStyle(fontSize = 0.6.em), words.indexOf(' '), words.length)
+    }
     Text(
-        words,
+        written,
         Modifier.fillMaxWidth().testTag("left"),
         color = MaterialTheme.colorScheme.primary,
         textAlign = TextAlign.Center,
@@ -498,7 +574,7 @@ fun PledgeDialog(
     close: () -> Unit,
     pledge: () -> Unit,
 ) {
-    val end = dayAndTime(LocalContext.current, sacrificeEnd(now, length), now)
+    val end = dayAndTime(LocalContext.current, pledgeEnd(free, length, now), now)
     val does = if (free == PLEDGE_FREE.last()) {
         stringResource(R.string.pledge_text_whole, end)
     } else {
