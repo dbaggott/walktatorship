@@ -17,8 +17,8 @@ import subprocess
 import sys
 import time
 
-from . import asking, flow, phases, records, trials
-from .basics import BASE, HERE, LOCAL, MACHINE, MIRROR, NOTHING, OURS, PROJECT, REFUSED, TESTS, Stuck, agents, app, as_app, base, dumps, folder, gh, hidden, last, mirror, objects, off, out, refresh, settings, sha, tell
+from . import asking, flow, phases, records, trials, updates
+from .basics import BASE, HERE, LOCAL, MACHINE, MIRROR, NOTHING, OURS, PERSONS, PROJECT, REFUSED, TESTS, Stuck, agents, app, as_app, base, dumps, folder, gh, hidden, last, mirror, objects, off, out, persons_git, refresh, settings, sha, tell
 from .github import SERVER
 from .work import Work, with_pictures
 
@@ -77,7 +77,7 @@ class Run(Work):
         if not path.is_file():
             return None
         env = {**as_app(), "FACTORY_RUN_DIR": str(self.dir), "FACTORY_PLACE": str(getattr(self, "place", "")), "FACTORY_AGENT": self.name,
-               "FACTORY_START": getattr(self, "start", "")}
+               "FACTORY_START": getattr(self, "start", ""), PERSONS: persons_git()}
         if self.pull:
             env.update(FACTORY_PULL=str(self.pull.number), FACTORY_COMMIT=self.pull.sha)
         self.child = subprocess.Popen([str(path), *args], cwd=PROJECT, env=env, text=True, stdout=subprocess.PIPE,
@@ -112,6 +112,7 @@ class Run(Work):
 
     def about(self, item):
         """What the record says this run was for."""
+        item.requested_by  # looked up now: once the work is paid for, not getting an answer would lose it. Without it this run hasn't begun
         self.item = item
         self.record.update(number=item.number, title=item.words[0], url=item.url)  # other agents are told what was done
         if not self.pull or not self.pull.agent or self.pull.issue:  # what an agent does by itself, nobody asked for
@@ -150,7 +151,11 @@ class Run(Work):
         return self.conversation(self.pull)
 
     def scope(self):
-        """A pattern for the only files that this work may change. Nothing means: the product or the factory, and not both."""
+        """A pattern for the only files that this work may change. Nothing means: the product or the factory, and not both.
+
+        What an agent may change is about its own work, and an update is a person's."""
+        if self.item and updates.asked_for(self.item):
+            return ""
         by = self.pull.agent if self.pull else self.name
         return agents()[by].get("changes", "") if by in agents() else ""
 
@@ -173,6 +178,7 @@ class Run(Work):
 
     def work(self):
         refresh()
+        flow.announce()
         kind = self.setup["when"]
         if self.again:
             return self.compare()
@@ -194,6 +200,29 @@ class Run(Work):
             return False
         self.finish(asked, rules)
         return bool(mirror("diff", "--name-only", f"{self.base}...{self.head}"))  # what was sent back can have been taken out altogether
+
+    def update(self, asked, rules):
+        """Brings in the version of the factory that the issue asks for. git does it, and the agent only settles what git can't."""
+        tree, conflicts = updates.merged(self.start, updates.asked_for(self.item))
+        self.texts["asked.md"], self.record["start"] = asked, self.start
+        with_it = mirror("commit-tree", tree, "-p", self.start, "-m", self.item.title)
+        self.git("fetch", "-q", str(MIRROR), with_it)
+        if conflicts:
+            self.say(f"git can't settle {', '.join(conflicts)}, so the agent does")
+            files = "\n".join(f"- `{path}`: {why}" for path, why in conflicts.items())
+            self.git("read-tree", "-u", "--reset", with_it)
+            self.agent(self.setup, f"{shared('settle-update')}\n\n{files}\n\n{rules}\n\n---\n\n{asked}\n")
+            if self.git("rev-parse", "HEAD") == self.start and (asking.split(self.answer)[1] or not self.git("diff", "--name-only", with_it)):
+                return False  # it asks something, or a person chose to leave it as it is
+        else:
+            self.git("reset", "-q", "--hard", with_it)
+        self.finish(asked, rules)
+        if not self.turns:  # an agent that repaired something says itself what became of it
+            self.answer = "The newer factory is in, and everything this project changed in its own is still there."
+        left = mirror("grep", "-lE", "^(<<<<<<<|>>>>>>>) ", self.head, "--", *conflicts, check=False).stdout.split() if conflicts else []
+        if left:
+            raise Stuck(f"{self.answer}\n\nBoth sides are still in these files, because the agent didn't settle them:\n\n" + "\n".join(f"- {path.split(':', 1)[1]}" for path in left))
+        return bool(mirror("diff", "--name-only", f"{self.base}...{self.head}"))
 
     def unchanged(self, since):
         return self.git("rev-parse", "HEAD") == since and not self.git("status", "--porcelain")
@@ -240,7 +269,12 @@ class Run(Work):
         self.about(item)
         asked = self.conversation(item)
         self.checkout(BASE)
-        if not self.make(asked, shared("every-agent", "needs-human")):
+        version = updates.asked_for(item)
+        if version and updates.has(self.start, version):
+            self.tell_issue("This project has that version already.", item.number)
+            gh("issue", "close", str(item.number))
+            return self.done("nothing")
+        if not (self.update if version else self.make)(asked, shared("every-agent", "needs-human")):
             if re.match(r"\W*go on\b", self.answer, re.I) and any(OURS not in said for _, _, said in item.said):  # a person chose to leave it as it is
                 self.tell_issue("It stays as it is, as you decided.", item.number)
                 gh("issue", "close", str(item.number))
@@ -396,6 +430,7 @@ class Run(Work):
         pull = self.pull
         if mirror("merge-base", "--is-ancestor", BASE, pull.sha, check=False).returncode:
             return self.catch_up()
+        again_for = self.whose_was_taken_out()  # before it is merged, because after that nothing would do this again
         flow.approve(pull)
         title, body = pull.words
         told = "" if body == flow.LEFT_OUT else plain(body.split("<sub>")[0])
@@ -417,7 +452,14 @@ class Run(Work):
             self.say(f"GitHub didn't merge it: {why}")
             raise SystemExit(NOTHING)
         refresh()
-        self.landed(commit)
+        self.landed(commit, again_for)
+
+    def whose_was_taken_out(self):
+        """Who asked for what this pull request takes out, if it takes something out."""
+        commit = self.pull.branch.removeprefix("factory/take-out-")
+        broke = flow.landed_as(commit) if commit != self.pull.branch else None
+        wanted = broke and (broke.issue and self.issue(broke.issue) or broke)
+        return wanted.requested_by if wanted else ""
 
     def catch_up(self):
         """Merges the newest base into the pull request. git does it alone, in the mirror, so nothing in the work can run. The gates then look at the result."""
@@ -439,7 +481,7 @@ class Run(Work):
         self.say(f"{base()} moved on meanwhile, so it is checked again together with that")
         raise SystemExit(NOTHING)
 
-    def landed(self, commit):
+    def landed(self, commit, again_for):
         """The end of the way. The record is of all the work on it, not only of this last step."""
         pull = self.pull
         mine = [r for r in records.runs() if r.get("pull") == pull.number and not r.get("trial")]
@@ -463,7 +505,7 @@ class Run(Work):
         if pull.branch.startswith("factory/take-out-"):  # not before now, or it would be built on top of what is broken
             title, body = pull.words
             flow.ask(f"Build again: {title.split('out: ', 1)[-1]}", f"This broke `{base()}`, so it was taken out. Build it again, so that the check passes with it. `git show` still has the commit.\n\n"
-                     f"{body.replace(OURS, '').replace('<details><summary>', '').replace('</summary>', '').replace('</details>', '')}", (flow.WORK, flow.URGENT))
+                     f"{body.replace(OURS, '').replace('<details><summary>', '').replace('</summary>', '').replace('</details>', '')}", (flow.WORK, flow.URGENT), again_for)
 
     # --- reviews
 
@@ -502,7 +544,7 @@ class Run(Work):
         title, body = story.words
         text = (f"{what}\n\n{'It is better taken out again than repaired.' if problem.get('take_out') else ''}\n\nFound in the review of #{pull.number}, which was merged as {pull.merged}. "
                 f"That was for #{story.number}, {hidden(title)}:\n\n{quoted(hidden(plain(body)))}\n\n<!-- factory: found {depth} -->")
-        url = flow.ask(problem["title"], text, () if asks else (flow.WORK, *([] if problem.get("take_out") else [flow.BUG]), *([flow.URGENT] if problem.get("serious") else [])), story.asker)
+        url = flow.ask(problem["title"], text, () if asks else (flow.WORK, *([] if problem.get("take_out") else [flow.BUG]), *([flow.URGENT] if problem.get("serious") else [])), story.requested_by)
         if asks:
             tell(f"*A repair keeps going wrong:* {hidden(problem['title'])}\n{url}")
         return url

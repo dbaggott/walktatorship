@@ -3,11 +3,12 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _mise import own_mise
 from _tool import EFFORT, HOME, MODEL, RUN, WORKDIR, finish, launch, may_i, nothing_in_login, program, prompt, reach, temporary
+from core.sandbox import own_mise
 
 nothing_in_login("AGENTS.md", "AGENTS.override.md", "hooks.json")  # Codex has no flag for these
 last = RUN / "codex-last.md"
@@ -31,10 +32,14 @@ if extra.get("confine", True):
         files["/run/systemd/resolve"] = "read"
     if os.path.isdir("/opt/homebrew"):  # a Mac's installed programs, often Codex too, which starts itself again for each step
         files["/opt/homebrew"] = "read"
+    if sys.platform == "darwin":  # Apple's git only starts the one that is in the folder of its developer tools
+        tools = subprocess.run(["/usr/bin/xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
+        if tools:
+            files[full(tools)] = "read"
     table = lambda d: "{" + ", ".join(f"{json.dumps(k)} = {v if isinstance(v, str) and v[:1] == '{' else json.dumps(v)}" for k, v in d.items()) + "}"
     # .git is named because Codex otherwise keeps it read-only, and the agent has to commit.
     files[":workspace_roots"] = table({".": "write", ".git": "write"})
-    own.update(own_mise(WORKDIR), TMPDIR=temporary())
+    own.update(own_mise(WORKDIR, os.environ), TMPDIR=temporary())
     command += ["-c", 'default_permissions="factory"', "-c", f"permissions.factory.filesystem={table(files)}",
                 "-c", "permissions.factory.network.enabled=true"]
 else:
