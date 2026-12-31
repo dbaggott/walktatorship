@@ -96,6 +96,17 @@ class BlockingTest {
     }
 
     @Test
+    fun theSettingsStayOpenWithNoMinutesAndInAPledge() {
+        ration("com.android.settings", "com.google.android.youtube")
+        opened("com.android.settings")
+        assertNull(blocked())
+
+        walked(10)
+        LedgerStore(app).update { it.makePledge(60, Duration.ofDays(1), Instant.now()) }
+        assertNull(blocked())
+    }
+
+    @Test
     fun withMinutesLeftNothingIsBlocked() {
         walked(10)
         opened("com.google.android.youtube")

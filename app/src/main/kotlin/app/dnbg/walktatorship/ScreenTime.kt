@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.Happened
@@ -132,16 +131,16 @@ private fun events(context: Context, from: Instant, to: Instant): List<ScreenEve
 
 /** Says that screen time isn't counted, why the app asks, and where to allow it. */
 @Composable
-fun NotCountingCard() {
-    val context = LocalContext.current
+fun NotCountingCard(ask: () -> Unit) {
     AskCard(stringResource(R.string.not_counting), Modifier.testTag("notCounting")) {
         Text(stringResource(R.string.why_usage), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.how_usage), style = MaterialTheme.typography.bodyMedium)
-        MainButton(stringResource(R.string.open_settings)) { openUsageSettings(context) }
+        MainButton(stringResource(R.string.allow_usage), act = ask)
     }
 }
 
-private fun openUsageSettings(context: Context) {
+/** Opens the phone's settings where usage access is allowed. */
+fun openUsageSettings(context: Context) {
     val all = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     try {
         // Some phones go straight to this app's switch when told which.

@@ -8,7 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.os.Process
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Stretch
@@ -98,12 +100,51 @@ class ScreenTimeTest {
             IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME) },
         )
         val always = listOf(app.packageName, "com.google.android.dialer", "some.launcher")
-        ration("some.feed", *always.toTypedArray())
+        ration("some.feed", "com.android.settings", *always.toTypedArray())
 
         val uses = usesMinutes(app)
 
         assertEquals(emptyList<String>(), always.filter(uses))
         val apps = listOf("some.feed", "some.game", "com.android.settings", "com.google.android.youtube")
         assertEquals(listOf("some.feed"), apps.filter(uses))
+    }
+
+    /** Puts an app on the phone that opens for [action], as part of the system or not. */
+    private fun handles(id: String, action: String, system: Boolean, data: String? = null, type: String? = null) {
+        install(id)
+        val packages = shadowOf(app.packageManager)
+        val activity = ComponentName(id, "$id.Handles")
+        val info = packages.addActivityIfNotPresent(activity)
+        if (system) info.applicationInfo.flags = info.applicationInfo.flags or ApplicationInfo.FLAG_SYSTEM
+        packages.addIntentFilterForActivity(
+            activity,
+            IntentFilter(action).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                data?.let(::addDataScheme)
+                type?.let(::addDataType)
+            },
+        )
+    }
+
+    @Test
+    fun theSettingsAndInstallersAreNeverRationed() {
+        val known = listOf("com.android.settings", "com.android.vending", "com.google.android.packageinstaller")
+        known.forEach { install(it) }
+        handles("maker.settings", Settings.ACTION_SETTINGS, system = true)
+        handles("maker.accessibility", Settings.ACTION_ACCESSIBILITY_SETTINGS, system = true)
+        handles("maker.uninstaller", Intent.ACTION_DELETE, system = true, data = "package")
+        @Suppress("DEPRECATION")
+        val install = Intent.ACTION_INSTALL_PACKAGE
+        handles("maker.installer", install, true, "content", "application/vnd.android.package-archive")
+        handles("maker.store", Intent.ACTION_VIEW, system = true, data = "market")
+        // Another app can't free itself by offering to do the same.
+        handles("some.cleaner", Intent.ACTION_DELETE, system = false, data = "package")
+        val free = known +
+            listOf("maker.settings", "maker.accessibility", "maker.uninstaller", "maker.installer", "maker.store")
+        ration("some.cleaner", *free.toTypedArray())
+
+        assertEquals(emptyList<String>(), free.filter(usesMinutes(app)))
+        val offered = rationableApps(app).map { it.id }
+        assertEquals(listOf("some.cleaner"), offered.filter { it in free || it == "some.cleaner" })
     }
 }

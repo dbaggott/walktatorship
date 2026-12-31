@@ -1,5 +1,10 @@
 package app.dnbg.walktatorship
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +44,19 @@ import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.resting
 import app.dnbg.walktatorship.counting.sacrificing
 import java.time.Instant
+
+/** Where the privacy policy is, which Google Play asks the app to link to. */
+const val PRIVACY_POLICY = "https://walktatorship.dnbg.app/privacy"
+
+/** Opens the policy in the browser, which takes no permission to use the internet. */
+private fun openPrivacyPolicy(context: Context) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
+    } catch (_: ActivityNotFoundException) {
+        // A phone without a browser can only be told where it is.
+        Toast.makeText(context, PRIVACY_POLICY, Toast.LENGTH_LONG).show()
+    }
+}
 
 /** How times are written, light or dark, the rationed apps, privacy, and the app's version. */
 @Composable
@@ -174,10 +192,16 @@ private fun Privacy() {
 /** How the Walktatorship treats privacy. */
 @Composable
 private fun PrivacyPaper(close: () -> Unit) {
+    val context = LocalContext.current
     PaperDialog(
         stringResource(R.string.privacy),
         close,
-        buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
+        buttons = {
+            QuietButton(stringResource(R.string.privacy_policy), Modifier.testTag("policy")) {
+                openPrivacyPolicy(context)
+            }
+            ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close)
+        },
     ) {
         Text(stringResource(R.string.privacy_vigilant))
         Text(stringResource(R.string.privacy_recorded))

@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
+import androidx.activity.ComponentDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -75,6 +76,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSensor
 
 @RunWith(RobolectricTestRunner::class)
@@ -687,6 +689,68 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.not_blocking)).assertDoesNotExist()
     }
 
+    private fun sentTo(): String? = shadowOf(compose.activity.application).nextStartedActivity?.action
+
+    @Test
+    fun usageAccessIsAskedForOnlyOnceAgreedTo() {
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notCounting")
+
+        tap(R.string.allow_usage)
+        compose.onNodeWithText(text(R.string.usage_sees)).assertExists()
+        compose.onNodeWithText(text(R.string.accessibility_sees)).assertDoesNotExist()
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        assertNull(sentTo())
+
+        tap(R.string.allow_usage)
+        compose.onNodeWithTag("decline").performClick()
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        assertNull(sentTo())
+
+        // Home still offers it, and says it all again.
+        tap(R.string.allow_usage)
+        compose.onNodeWithText(text(R.string.usage_sees)).assertExists()
+        compose.onNodeWithTag("agree").performClick()
+        assertEquals(Settings.ACTION_USAGE_ACCESS_SETTINGS, sentTo())
+    }
+
+    @Test
+    fun aNotificationClosesWhatIsToBeAgreedTo() {
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notCounting")
+        tap(R.string.allow_usage)
+
+        tapNotification()
+
+        isOn(Tab.HOME)
+        compose.onNodeWithTag("agree").assertDoesNotExist()
+        assertNull(sentTo())
+    }
+
+    @Test
+    fun blockingIsAskedForOnlyOnceAgreedTo() {
+        val context = compose.activity
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        shadowOf(context.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notBlocking")
+        while (sentTo() != null) Unit
+
+        tap(R.string.turn_on_blocking)
+        compose.onNodeWithText(text(R.string.accessibility_sees)).assertExists()
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        compose.onNodeWithTag("decline").performClick()
+        assertNull(sentTo())
+
+        tap(R.string.turn_on_blocking)
+        compose.onNodeWithTag("agree").performClick()
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, sentTo())
+    }
+
     @Test
     fun aPhoneWithoutAStepCounterSaysSo() {
         compose.onNodeWithText(text(R.string.no_step_counter)).assertIsDisplayed()
@@ -749,6 +813,11 @@ class MainActivityTest {
 
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText(text(R.string.privacy_secret)).assertExists()
+
+        compose.onNodeWithTag("policy").performClick()
+        val opened = shadowOf(compose.activity.application).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("https://walktatorship.dnbg.app/privacy", opened.dataString)
 
         tap(R.string.understood)
         compose.onNodeWithText(text(R.string.privacy_secret)).assertDoesNotExist()

@@ -4,7 +4,8 @@ name: release
 # does, is a release: this workflow builds the signed APK from the commit that
 # set VERSION (.github/release-apk.sh) and publishes it as walktatorship.apk
 # in the GitHub Release v<VERSION>, its notes the version's CHANGELOG.md
-# section. Obtainium follows these releases.
+# section. Obtainium follows these releases. Beside it is walktatorship.aab, the
+# same as an app bundle, for Google Play.
 #
 # `gh release create` uploads to a draft and publishes it last, which is also
 # what makes the tag, so after a failure re-running the run is enough. The
@@ -79,7 +80,7 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      - name: Build the signed APK
+      - name: Build the signed APK and app bundle
         if: steps.version.outputs.new == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.WALKTATORSHIP_KEYSTORE }}
@@ -100,7 +101,7 @@ jobs:
           COMMIT: ${{ steps.version.outputs.commit }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" dist/walktatorship.apk --repo "$GITHUB_REPOSITORY" \
+          gh release create "$TAG" dist/walktatorship.apk dist/walktatorship.aab --repo "$GITHUB_REPOSITORY" \
             --target "$COMMIT" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           # A concurrent run for an older version may publish after a newer
           # one, so Latest goes to the newest published version, not this one.

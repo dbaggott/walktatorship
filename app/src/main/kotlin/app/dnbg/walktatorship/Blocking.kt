@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.dnbg.walktatorship.counting.COUNT_APART
@@ -213,13 +212,10 @@ class BlockService : AccessibilityService() {
 
 /** Says that nothing is blocked, why the app asks, and where to turn it on. */
 @Composable
-fun NotBlockingCard() {
-    val context = LocalContext.current
+fun NotBlockingCard(ask: () -> Unit) {
     AskCard(stringResource(R.string.not_blocking), Modifier.testTag("notBlocking")) {
         Text(stringResource(R.string.why_blocking), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.how_blocking), style = MaterialTheme.typography.bodyMedium)
-        MainButton(stringResource(R.string.open_settings)) {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
+        MainButton(stringResource(R.string.turn_on_blocking), act = ask)
     }
 }
