@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the website in the folder given, printing each failure and exiting 1 if there are any.
 
-- Every link, image, style sheet and font that is the site's own is a file in it.
+- Every link, image, video, style sheet and font that is the site's own is a file in it.
 - A page is linked to with the slash at its end, as the server redirects without it.
 - Nothing is loaded from elsewhere, and there are no scripts or styles within a page:
   the server's Content-Security-Policy has the browser refuse them.
@@ -43,13 +43,16 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "style" or "style" in attrs or (tag == "script" and "src" not in attrs):
+        handles = any(name.startswith("on") for name in attrs)
+        if tag == "style" or "style" in attrs or handles or (tag == "script" and "src" not in attrs):
             failures.append(f"{self.path}: <{tag}> has a script or style within the page")
         if "href" in attrs:
             navigates = tag == "a" or attrs.get("rel") == "canonical"
             check(self.path, attrs["href"], loaded=not navigates)
-        if "src" in attrs:
-            check(self.path, attrs["src"], loaded=True)
+        # An <object> loads its data.
+        for name in ("src", "poster", "data"):
+            if name in attrs:
+                check(self.path, attrs[name], loaded=True)
         for candidate in filter(None, attrs.get("srcset", "").split(",")):
             check(self.path, candidate.split()[0], loaded=True)
 
