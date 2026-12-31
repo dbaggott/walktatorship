@@ -1,0 +1,3 @@
+The README now has your new opening with the Home screen picture, then Installing, Building, the new "Finding your way around", Releasing, Website and License. All the descriptions of how the app behaves are gone, and the app and website are unchanged.
+
+I put a picture of the new page in `.git/show/new-readme.png`. It's my own approximation of how GitHub will show it, and it stops just before the unchanged License section.
