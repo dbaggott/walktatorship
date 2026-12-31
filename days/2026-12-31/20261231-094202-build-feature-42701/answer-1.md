@@ -1,0 +1,3 @@
+The website now says at the top that it's a privacy-first app, with a small line under that linking to the privacy page. "Install it" is narrower and more compact, with the numbers beside the steps, the Android note under the heading, and your new Obtainium text and link; the README has the new opening sentence too. Pictures of the computer and phone views are in `.git/show`.
+
+I made the whole small line the link and left the one-tap link's wording as it was.
