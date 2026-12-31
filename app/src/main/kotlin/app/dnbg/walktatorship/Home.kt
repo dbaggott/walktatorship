@@ -95,7 +95,7 @@ fun Home(
         if (!countingScreenTime) {
             item { Box(card) { NotCountingCard() } }
         }
-        // Last, as at zero it blocks the settings that the others lead to.
+        // Last, as at zero it blocks the settings that the others lead to, if they are rationed.
         val othersDone = noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF
         if (othersDone && countingScreenTime && !blocking) {
             item { Box(card) { NotBlockingCard() } }

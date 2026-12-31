@@ -1,0 +1,3 @@
+- Rationed Apps replace App Exemptions: only the apps you choose use minutes and are blocked, and all others are free. An app can be added at any time, and taken off only with more than 60 minutes left. Updating drops your exemptions.
+- A new intro on first start, in which you choose those apps and give the app its permissions.
+- The compulsory rest is now on from the start, after 45 minutes.

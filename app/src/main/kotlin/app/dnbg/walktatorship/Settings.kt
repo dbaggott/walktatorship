@@ -7,15 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -32,22 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.dnbg.walktatorship.counting.FreeChoices
-import app.dnbg.walktatorship.counting.MINUTES_TO_ADD_APPS
-import app.dnbg.walktatorship.counting.mayAddFreeApps
+import app.dnbg.walktatorship.counting.MINUTES_TO_REMOVE_APPS
+import app.dnbg.walktatorship.counting.mayRemoveRationedApps
 import app.dnbg.walktatorship.counting.pledging
 import app.dnbg.walktatorship.counting.resting
 import app.dnbg.walktatorship.counting.sacrificing
 import java.time.Instant
 
-/** How times are written, light or dark, the apps that use no minutes, privacy, and the app's version. */
+/** How times are written, light or dark, the rationed apps, privacy, and the app's version. */
 @Composable
 fun Settings(
     store: LedgerStore,
@@ -58,39 +51,36 @@ fun Settings(
     setRest: (Boolean, Int) -> Unit,
 ) {
     val context = LocalContext.current
-    val apps = remember { installedApps(context) }
-    val freeApps = remember { FreeAppsStore(context) }
-    var choices by remember { mutableStateOf(freeApps.load()) }
+    val apps = remember { rationableApps(context) }
+    val rationedApps = remember { RationedAppsStore(context) }
+    var chosen by remember { mutableStateOf(rationedApps.load()) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    var removing by rememberSaveable { mutableStateOf<String?>(null) }
+    // The app that is about to be added, and couldn't be taken off right away.
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Those that are always free are in neither list.
-    val (using, free) = remember(choices) {
-        val always = alwaysFree(context)
-        val uses = usesMinutes(context)
-        apps.filterNot { always(it.id) }.partition { uses(it.id) }
-    }
-    val mayAdd = pledgedUntil == null && sacrificedUntil == null && rest.lockedUntil == null &&
-        mayAddFreeApps(balance)
-    // Whether to say why an app can't be added, which pressing the button asks.
-    var refused by remember { mutableStateOf(false) }
-    LaunchedEffect(mayAdd) { if (mayAdd) refused = false }
+    val (rationed, others) = remember(chosen) { apps.partition { it.id in chosen } }
+    // The list is never left without an app that is on the phone.
+    val last = rationed.size <= 1
+    val mayRemove = pledgedUntil == null && sacrificedUntil == null && rest.lockedUntil == null &&
+        mayRemoveRationedApps(balance)
+    // Whether to say why an app can't be taken off, which pressing its button asks.
+    var refused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(mayRemove, last) { if (mayRemove && !last) refused = false }
     val locked = stringResource(R.string.locked)
 
-    fun change(changed: (FreeChoices) -> FreeChoices) {
+    fun change(changed: (Set<String>) -> Set<String>) {
         // First, so that the time until now counts as it was.
         countScreenTime(context)
-        choices = changed(freeApps.load()).also(freeApps::save)
+        chosen = changed(rationedApps.load()).also(rationedApps::save)
     }
 
-    fun add(app: String) {
+    fun remove(app: String) {
         countScreenTime(context)
-        // The minutes may have gone down since the list came up.
+        // The minutes may have gone down since the screen was drawn.
         val ledger = store.load()
         val now = Instant.now()
         val blocked = ledger.pledging(now) != null || ledger.sacrificing(now) != null || ledger.resting(now) != null
-        if (!blocked && mayAddFreeApps(ledger.balance(now))) change { it.add(app) }
-        adding = false
+        if (!last && !blocked && mayRemoveRationedApps(ledger.balance(now))) change { it - app } else refused = true
     }
 
     LazyColumn(
@@ -104,55 +94,33 @@ fun Settings(
         item { Theme() }
         item { Heading(stringResource(R.string.public_health)) }
         item { RestCard(rest, setRest) }
-        item { Heading(stringResource(R.string.free_apps)) }
+        item { Heading(stringResource(R.string.rationed_apps)) }
         item {
             Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.always_free),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    { if (mayAdd) adding = true else refused = true },
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add")
-                        .semantics { if (!mayAdd) stateDescription = locked },
-                    shape = RectangleShape,
-                    // Locked, it can still be pressed, so it looks neither on nor off.
-                    colors = if (mayAdd) {
-                        ButtonDefaults.buttonColors()
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                ) {
-                    Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
-                    Text(stringResource(R.string.add_app))
-                }
+                Quiet(stringResource(R.string.rationed_explained))
+                MainButton(stringResource(R.string.add_app), Modifier.fillMaxWidth().testTag("add")) { adding = true }
             }
         }
-        itemsIndexed(free, key = { _, app -> app.id }) { index, app ->
+        itemsIndexed(rationed, key = { _, app -> app.id }) { index, app ->
             Row(
-                Modifier.listRow(index, free.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
+                Modifier.listRow(index, rationed.size).padding(start = 20.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.typed())
+                val open = mayRemove && !last
+                // Locked, it can still be pressed, to say why.
                 IconAction(
-                    R.drawable.ic_delete,
+                    if (open) R.drawable.ic_delete else R.drawable.ic_lock,
                     stringResource(R.string.remove_app, app.name),
-                    Modifier.testTag("remove ${app.id}"),
-                ) {
-                    // Ask first when it couldn't be added back right away.
-                    if (mayAdd) change { it.remove(app.id) } else removing = app.id
-                }
+                    Modifier.testTag("remove ${app.id}").semantics { if (!open) stateDescription = locked },
+                ) { remove(app.id) }
             }
         }
         item { Privacy() }
         item { Version() }
     }
 
-    if (adding && mayAdd) {
+    if (adding) {
         PaperDialog(
             stringResource(R.string.add_app),
             close = { adding = false },
@@ -160,30 +128,36 @@ fun Settings(
             scrolls = false,
         ) {
             LazyColumn {
-                items(using, key = { it.id }) { app ->
+                items(others, key = { it.id }) { app ->
                     Text(
                         app.name,
-                        Modifier.fillMaxWidth().clickable { add(app.id) }.padding(horizontal = 8.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth()
+                            .clickable {
+                                // Ask first when it couldn't be taken off right away.
+                                if (mayRemove) change { it + app.id } else asking = app.id
+                                adding = false
+                            }
+                            .padding(horizontal = 8.dp, vertical = 14.dp),
                         style = MaterialTheme.typography.bodyLarge.typed(),
                     )
                 }
             }
         }
     }
-    if (refused && !mayAdd) {
-        ExemptionDenied(balance, pledgedUntil, sacrificedUntil, rest.lockedUntil) { refused = false }
-    }
-    free.find { it.id == removing }?.let { app ->
+    others.find { it.id == asking }?.let { app ->
         AskDialog(
-            title = stringResource(R.string.remove_title, app.name),
-            text = stringResource(R.string.remove_text, MINUTES_TO_ADD_APPS),
-            confirm = stringResource(R.string.remove),
-            close = { removing = null },
+            title = stringResource(R.string.add_title, app.name),
+            text = stringResource(R.string.add_text, MINUTES_TO_REMOVE_APPS),
+            confirm = stringResource(R.string.add),
+            close = { asking = null },
             destructive = true,
         ) {
-            change { it.remove(app.id) }
-            removing = null
+            change { it + app.id }
+            asking = null
         }
+    }
+    if (refused && (last || !mayRemove)) {
+        RemovalDenied(last, balance, pledgedUntil, sacrificedUntil, rest.lockedUntil) { refused = false }
     }
 }
 
@@ -228,9 +202,10 @@ private fun Version() {
     Quiet(stringResource(R.string.version, version), Modifier.fillMaxWidth().padding(top = 24.dp), TextAlign.Center)
 }
 
-/** Why an app can't be added now. */
+/** Why an app can't be taken off the list now. */
 @Composable
-private fun ExemptionDenied(
+private fun RemovalDenied(
+    last: Boolean,
     balance: Int,
     pledgedUntil: Instant?,
     sacrificedUntil: Instant?,
@@ -238,22 +213,25 @@ private fun ExemptionDenied(
     close: () -> Unit,
 ) {
     PaperDialog(
-        stringResource(R.string.exemption_title),
+        stringResource(R.string.removal_title),
         close,
         buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
     ) {
-        if (restingUntil != null && pledgedUntil == null) {
+        val tagged = Modifier.testTag("removeLocked")
+        if (last) {
+            Text(stringResource(R.string.removal_last), tagged)
+        } else if (restingUntil != null && pledgedUntil == null) {
             val until = endTime(LocalContext.current, restingUntil, Instant.now())
-            Text(stringResource(R.string.exemption_rest, until), Modifier.testTag("addLocked"))
+            Text(stringResource(R.string.removal_rest, until), tagged)
         } else if (pledgedUntil != null) {
             val until = dayAndTime(LocalContext.current, pledgedUntil, Instant.now())
-            Text(stringResource(R.string.exemption_pledge, until), Modifier.testTag("addLocked"))
+            Text(stringResource(R.string.removal_pledge, until), tagged)
         } else if (sacrificedUntil == null) {
-            Text(stringResource(R.string.exemption_text, MINUTES_TO_ADD_APPS, balance), Modifier.testTag("addLocked"))
-            Text(stringResource(R.string.exemption_walk))
+            Text(stringResource(R.string.removal_text, MINUTES_TO_REMOVE_APPS, balance), tagged)
+            Text(stringResource(R.string.walk_suggested))
         } else {
             val until = dayAndTime(LocalContext.current, sacrificedUntil, Instant.now())
-            Text(stringResource(R.string.exemption_sacrifice, until), Modifier.testTag("addLocked"))
+            Text(stringResource(R.string.removal_sacrifice, until), tagged)
         }
         RubberStamp(
             stringResource(R.string.denied),

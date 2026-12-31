@@ -99,6 +99,7 @@ fun StampsScreen(
     start: (Challenge) -> Unit,
     giveUp: () -> Unit,
     enforced: Boolean,
+    rationed: Boolean,
     pledge: (Int, Duration) -> Unit,
 ) {
     // Why rations aren't accepted now, if they aren't.
@@ -142,7 +143,7 @@ fun StampsScreen(
             }
         }
         item { Heading(stringResource(R.string.common_wealth)) }
-        item { PledgeCard(ledger, now, enforced, pledge) }
+        item { PledgeCard(ledger, now, enforced, rationed, pledge) }
         item { Heading(stringResource(R.string.challenges)) }
         if (!ledger.challengesAreOpen) {
             item {

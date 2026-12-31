@@ -79,7 +79,10 @@ import org.robolectric.shadows.ShadowSensor
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val introduced = Introduced()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun text(id: Int) = compose.activity.getString(id)
@@ -709,16 +712,6 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.open_settings)).assertExists()
     }
 
-    private fun install(id: String) {
-        val activity = ComponentName(id, "$id.Main")
-        val packages = shadowOf(compose.activity.packageManager)
-        packages.addActivityIfNotPresent(activity)
-        packages.addIntentFilterForActivity(
-            activity,
-            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
-        )
-    }
-
     private fun scrollSettingsTo(matcher: SemanticsMatcher) =
         compose.onNodeWithTag("settings").performScrollToNode(matcher)
 
@@ -761,47 +754,71 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.privacy_secret)).assertDoesNotExist()
     }
 
-    @Test
-    fun appsCanOnlyBeAddedWithMoreThanAnHourLeft() {
-        install("some.game")
-        // The minutes to start with are not more than an hour.
-        open(Tab.SETTINGS)
+    private fun rationed() = RationedAppsStore(compose.activity).load()
 
-        scrollSettingsTo(hasTestTag("add"))
-        compose.onNodeWithTag("add").assert(isLocked)
-        compose.onNodeWithTag("addLocked").assertDoesNotExist()
-        compose.onNodeWithTag("add").performClick()
-        compose.onNodeWithTag("addLocked")
-            .assertTextEquals("Exemptions are for those with more than 60 minutes of screen time. You have 60.")
-        compose.onNodeWithText("Request for an exemption").assertExists()
-        compose.onNodeWithText("DENIED").assertExists()
-        compose.onNodeWithText("some.game").assertDoesNotExist()
-        tap(R.string.understood)
-        compose.onNodeWithTag("addLocked").assertDoesNotExist()
-
-        walk(10)
-        scrollSettingsTo(hasTestTag("add"))
-        compose.onNodeWithTag("addLocked").assertDoesNotExist()
-        compose.onNodeWithTag("add").assert(!isLocked).performClick()
-        compose.onNodeWithText("some.game").performClick()
-
-        assertEquals(false, usesMinutes(compose.activity)("some.game"))
-        scrollSettingsTo(hasTestTag("remove some.game"))
-        compose.onNodeWithTag("remove some.game").assertContentDescriptionEquals("Remove some.game").performClick()
-        assertEquals(true, usesMinutes(compose.activity)("some.game"))
+    private fun takeOff(app: String) {
+        scrollSettingsTo(hasTestTag("remove $app"))
+        compose.onNodeWithTag("remove $app").performClick()
     }
 
     @Test
-    fun removingAnAppThatCouldNotBeAddedBackAsksFirst() {
-        install("org.thoughtcrime.securesms")
+    fun appsCanOnlyBeTakenOffWithMoreThanAnHourLeft() {
+        install("some.game")
+        ration("some.feed", "some.game")
+        // The minutes to start with are not more than an hour.
         open(Tab.SETTINGS)
-        scrollSettingsTo(hasTestTag("remove org.thoughtcrime.securesms"))
-        compose.onNodeWithTag("remove org.thoughtcrime.securesms").performClick()
-        assertEquals(false, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
+        scrollSettingsTo(hasTestTag("remove some.game"))
+        compose.onNodeWithTag("remove some.game").assert(isLocked)
+        takeOff("some.game")
+
+        compose.onNodeWithTag("removeLocked")
+            .assertTextEquals("Apps leave the list only with more than 60 minutes of screen time. You have 60.")
+        compose.onNodeWithText("DENIED").assertExists()
+        tap(R.string.understood)
+        assertEquals(setOf("some.feed", "some.game"), rationed())
+
+        walk(10)
+        scrollSettingsTo(hasTestTag("remove some.game"))
+        compose.onNodeWithTag("remove some.game").assert(!isLocked)
+            .assertContentDescriptionEquals("Take some.game off the list")
+        takeOff("some.game")
+        assertEquals(setOf("some.feed"), rationed())
+    }
+
+    @Test
+    fun theLastAppStaysOnTheList() {
+        walk(10)
+        open(Tab.SETTINGS)
+        takeOff("some.feed")
+
+        compose.onNodeWithTag("removeLocked").assertTextContains("at least one app", substring = true)
+        assertEquals(setOf("some.feed"), rationed())
+    }
+
+    @Test
+    fun anAppThatCouldNotBeTakenOffRightAwayIsAddedOnlyOnceAsked() {
+        install("some.game")
+        open(Tab.SETTINGS)
+        scrollSettingsTo(hasTestTag("add"))
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithText("some.game").performClick()
+        assertEquals(setOf("some.feed"), rationed())
 
         confirm()
 
-        assertEquals(true, usesMinutes(compose.activity)("org.thoughtcrime.securesms"))
+        assertEquals(setOf("some.feed", "some.game"), rationed())
+    }
+
+    @Test
+    fun anAppIsAddedAtOnceWithMoreThanAnHourLeft() {
+        install("some.game")
+        walk(10)
+        open(Tab.SETTINGS)
+        scrollSettingsTo(hasTestTag("add"))
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithText("some.game").performClick()
+
+        assertEquals(setOf("some.feed", "some.game"), rationed())
     }
 
     @Test
@@ -975,15 +992,26 @@ class MainActivityTest {
     }
 
     @Test
-    fun noAppIsExemptedDuringAPledge() {
+    fun noAppIsTakenOffDuringAPledge() {
+        install("some.game")
+        ration("some.feed", "some.game")
         canBlock()
         change { it.makePledge(10, Duration.ofDays(1), Instant.now()) }
         change { it.copy(walks = it.walks.map { walk -> walk.copy(earned = 600) }) }
         open(Tab.SETTINGS)
-        compose.onNodeWithTag("settings").performScrollToNode(hasTestTag("add"))
-        compose.onNodeWithTag("add").performClick()
+        takeOff("some.game")
 
-        compose.onNodeWithTag("addLocked").assertTextContains("during a pledge", substring = true)
+        compose.onNodeWithTag("removeLocked").assertTextContains("during a pledge", substring = true)
+    }
+
+    @Test
+    fun noPledgeIsTakenWithoutARationedAppOnThePhone() {
+        ration("some.uninstalled")
+        canBlock()
+        toPledge()
+
+        compose.onNodeWithText(text(R.string.pledge_unrationed)).assertExists()
+        compose.onNodeWithTag("give").assertDoesNotExist()
     }
 
     @Test
@@ -1133,15 +1161,14 @@ class MainActivityTest {
     }
 
     @Test
-    fun theRestIsOffUntilSwitchedOnAndLockedOnceWarnedOf() {
+    fun theRestIsOnAt45MinutesAndLockedOnceWarnedOf() {
         canBlock()
         open(Tab.SETTINGS)
         scrollSettingsTo(hasTestTag("rest"))
-        compose.onNodeWithTag("rest switch").assertIsOff().performClick()
         compose.onNodeWithTag("rest switch").assertIsOn()
-        compose.onNodeWithTag("rest after").assertTextEquals("30 min")
+        compose.onNodeWithTag("rest after").assertTextEquals("45 min")
         compose.onNodeWithTag("more rest after").performScrollTo().performClick()
-        assertEquals(40, ledger().restAfter)
+        assertEquals(50, ledger().restAfter)
 
         change { it.startRest(Instant.now()) }
         compose.mainClock.advanceTimeBy(1500)
@@ -1156,7 +1183,9 @@ class MainActivityTest {
         open(Tab.SETTINGS)
         scrollSettingsTo(hasTestTag("rest"))
 
-        compose.onNodeWithTag("rest switch").assertIsNotEnabled()
+        // It can still be switched off, but not set to work.
+        compose.onNodeWithTag("rest switch").performClick()
+        compose.onNodeWithTag("rest switch").assertIsOff().assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.rest_unenforced)).assertExists()
     }
 }

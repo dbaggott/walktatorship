@@ -8,12 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.os.Process
-import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
-import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Stretch
 import java.time.Instant
@@ -60,6 +56,7 @@ class ScreenTimeTest {
     @Test
     fun anAppUsesMinutesAndZeroIsTheEnd() {
         allowUsageAccess(app)
+        ration("com.google.android.youtube")
         walked()
         count(0)
         opened("com.google.android.youtube", 0)
@@ -92,92 +89,21 @@ class ScreenTimeTest {
     }
 
     @Test
-    fun theListedAppsAreFreeAndOthersAreNot() {
+    fun onlyRationedAppsUseMinutesAndNeverThoseAlwaysFree() {
         val packages = shadowOf(app.packageManager)
-        fun install(name: String, kind: Int) = packages.installPackage(
-            PackageInfo().apply {
-                packageName = name
-                applicationInfo = ApplicationInfo().apply {
-                    packageName = name
-                    category = kind
-                }
-            },
+        val home = ComponentName("some.launcher", "some.launcher.Main")
+        packages.addActivityIfNotPresent(home)
+        packages.addIntentFilterForActivity(
+            home,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME) },
         )
-        fun handles(name: String, category: String) {
-            val activity = ComponentName(name, "$name.Main")
-            packages.addActivityIfNotPresent(activity)
-            packages.addIntentFilterForActivity(
-                activity,
-                IntentFilter(Intent.ACTION_MAIN).apply { addCategory(category) },
-            )
-        }
-        install("some.navigation", ApplicationInfo.CATEGORY_MAPS)
-        install("some.player", ApplicationInfo.CATEGORY_AUDIO)
-        install("some.game", ApplicationInfo.CATEGORY_GAME)
-        handles("some.launcher", Intent.CATEGORY_HOME)
-        handles("com.android.settings", Intent.CATEGORY_HOME)
-        fun camera(name: String, installedWith: Int) {
-            packages.installPackage(
-                PackageInfo().apply {
-                    packageName = name
-                    applicationInfo = ApplicationInfo().apply {
-                        packageName = name
-                        flags = installedWith
-                    }
-                },
-            )
-            val activity = ComponentName(name, "$name.Main")
-            packages.addActivityIfNotPresent(activity)
-            packages.addIntentFilterForActivity(activity, IntentFilter(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-        }
-        camera("some.camera", ApplicationInfo.FLAG_SYSTEM)
-        camera("some.filters", 0)
+        val always = listOf(app.packageName, "com.google.android.dialer", "some.launcher")
+        ration("some.feed", *always.toTypedArray())
 
         val uses = usesMinutes(app)
 
-        val free = listOf(
-            app.packageName,
-            "com.google.android.apps.maps",
-            "com.google.android.apps.youtube.music",
-            "org.thoughtcrime.securesms",
-            "com.whatsapp",
-            "com.whatsapp.w4b",
-            "us.zoom.videomeetings",
-            "com.google.android.apps.tachyon",
-            "com.google.android.apps.dynamite",
-            "com.Slack",
-            "com.microsoft.teams",
-            "com.cisco.wx2.android",
-            "com.logmein.gotoconnect",
-            "com.glip.mobile",
-            "com.zoho.meeting",
-            "com.zoho.chat",
-            "org.jitsi.meet",
-            "com.mattermost.rn",
-            "chat.rocket.android",
-            "com.zulipmobile",
-            "com.google.android.apps.messaging",
-            "com.google.android.dialer",
-            "some.navigation",
-            "some.player",
-            "some.launcher",
-            "some.camera",
-            "com.google.android.GoogleCamera",
-        )
-        assertEquals(emptyList<String>(), free.filter(uses))
-        val others = listOf("com.google.android.youtube", "some.game", "com.android.settings", "some.filters") +
-            listOf("org.telegram.messenger", "com.facebook.orca", "com.discord", "com.google.android.gm")
-        assertEquals(others, others.filter(uses))
-
-        // An app that a person took off the list stays off.
-        FreeAppsStore(app).save(FreeChoices().remove("com.Slack"))
-        assertEquals(listOf("com.Slack"), listOf("com.Slack", "com.whatsapp").filter(usesMinutes(app)))
-
-        // What a person chose counts, but not against what is always free.
-        FreeAppsStore(app).save(
-            FreeChoices().add("some.game").remove("some.camera").remove("some.player").remove("some.launcher"),
-        )
-        val changed = listOf("some.game", "some.camera", "some.player", "some.launcher")
-        assertEquals(listOf("some.camera", "some.player"), changed.filter(usesMinutes(app)))
+        assertEquals(emptyList<String>(), always.filter(uses))
+        val apps = listOf("some.feed", "some.game", "com.android.settings", "com.google.android.youtube")
+        assertEquals(listOf("some.feed"), apps.filter(uses))
     }
 }
