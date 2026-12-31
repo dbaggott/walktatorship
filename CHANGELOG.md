@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 2.2.0 — 2026-12-31
+
+- The intro is about getting outside: new words on its first screens, without the “Reborn” stamp, the numbers or talk of apps that harm you.
+
 ## 2.1.0 — 2026-12-31
 
 - The phone's settings, and what installs and uninstalls apps, such as the Play Store, are never blocked, and can't be rationed.
