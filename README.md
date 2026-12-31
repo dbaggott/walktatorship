@@ -148,13 +148,7 @@ What the app records isn't sent anywhere. It doesn't ask Android for permission 
 
 ## Installing it
 
-[Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:
-
-1. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository alone, with **Contents** set to read-only.
-2. In Obtainium, enter it as the **GitHub access token** in the settings.
-3. Add the app `https://github.com/dbaggott/walktatorship`.
-
-When the token expires, updates stop until it has a new one.
+[Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. In Obtainium, add the app `https://github.com/dbaggott/walktatorship`.
 
 ## Building it
 

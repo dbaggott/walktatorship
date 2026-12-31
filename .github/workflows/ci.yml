@@ -11,9 +11,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    # The jobs skip drafts, to save the private repo's Actions minutes;
-    # `ready_for_review` runs them once a draft is marked ready.
-    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -23,10 +20,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Quick checks share a job, because Actions bills each job by the whole
-  # minute. Each runs whatever the one before it found.
+  # Each check runs whatever the one before it found.
   quick:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,8 +53,7 @@ jobs:
 
   app:
     if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-      && github.event.pull_request.user.login != 'walktatorship-dbaggott[bot]'
+      github.event.pull_request.user.login != 'walktatorship-dbaggott[bot]'
       && !startsWith(github.event.head_commit.message, 'auto: release')
     runs-on: ubuntu-latest
     timeout-minutes: 15
