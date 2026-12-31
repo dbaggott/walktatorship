@@ -1,6 +1,6 @@
 # The Walktatorship
 
-An Android app that makes you earn your screen time by going on walks.
+A privacy-first Android app that makes you earn your screen time by going on walks.
 
 I built this to test out a software factory I was working on.
 
