@@ -27,7 +27,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h1600dp-mdpi")
 class HomeLayoutTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val introduced = Introduced()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun change(changed: (Ledger) -> Ledger) {

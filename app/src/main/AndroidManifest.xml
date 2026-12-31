@@ -14,7 +14,7 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- To see what kind of app each one is: home screens, and apps with an icon. -->
+    <!-- To see the apps: home screens, apps with an icon, and web browsers. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -23,6 +23,11 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 

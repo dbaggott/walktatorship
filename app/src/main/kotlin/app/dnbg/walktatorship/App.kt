@@ -158,6 +158,7 @@ fun App(
 
     var countingScreenTime by remember { mutableStateOf(maySeeUsage(context)) }
     var blocking by remember { mutableStateOf(blockingIsOn(context)) }
+    var rationed by remember { mutableStateOf(rationsSomething(context)) }
     // Off in the phone's settings, or to save battery, nothing is to move.
     var moves by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
 
@@ -178,6 +179,7 @@ fun App(
                 noticing = noticing(context)
                 countingScreenTime = maySeeUsage(context)
                 blocking = blockingIsOn(context)
+                rationed = rationsSomething(context)
                 moves = ValueAnimator.areAnimatorsEnabled()
                 delay(1000)
             }
@@ -340,6 +342,7 @@ fun App(
                             start = { starting = it },
                             giveUp = { givingUp = true },
                             enforced = enforced,
+                            rationed = rationed,
                             pledge = { free, length -> pledging = free to length },
                         )
 
@@ -401,7 +404,7 @@ fun App(
             change { old, at -> old.takeOn(challenge, at) }
         }
     }
-    pledging?.takeIf { enforced }?.let { (free, length) ->
+    pledging?.takeIf { enforced && rationed }?.let { (free, length) ->
         PledgeDialog(ledger, free, length, now, { pledging = null }) { pledge(free, length) }
     }
     if (givingUp && ledger.goingOn != null) {

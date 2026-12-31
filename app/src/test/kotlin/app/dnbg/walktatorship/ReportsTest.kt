@@ -25,7 +25,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h2000dp")
 class ReportsTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val introduced = Introduced()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val today = LocalDate.now()

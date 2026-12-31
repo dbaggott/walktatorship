@@ -16,7 +16,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
-import app.dnbg.walktatorship.counting.FreeChoices
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Screen
 import app.dnbg.walktatorship.counting.Stretch
@@ -48,6 +47,7 @@ class BlockingTest {
             .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
         shadowOf(app).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
         allowUsageAccess(app)
+        ration("com.google.android.youtube")
         ScreenStore(app).save(Screen(now.minusSeconds(30)))
         // Without the minutes a person starts with.
         LedgerStore(app).update { it.use(STARTING_MINUTES, Instant.now()) }
@@ -90,7 +90,7 @@ class BlockingTest {
     }
 
     @Test
-    fun appsThatUseNoMinutesStayOpen() {
+    fun appsThatAreNotRationedStayOpen() {
         opened("org.thoughtcrime.securesms")
         assertNull(blocked())
     }
@@ -173,12 +173,12 @@ class BlockingTest {
     }
 
     @Test
-    fun aChangeToTheFreeAppsCountsAtOnce() {
+    fun aChangeToTheRationedAppsCountsAtOnce() {
         opened("com.google.android.youtube")
-        FreeAppsStore(app).save(FreeChoices().add("com.google.android.youtube"))
+        ration()
         connected()
         assertNull(cameUp())
-        FreeAppsStore(app).save(FreeChoices())
+        ration("com.google.android.youtube")
         assertEquals("com.google.android.youtube", cameUp())
     }
 
