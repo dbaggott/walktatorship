@@ -71,12 +71,11 @@ class IntroTest {
     }
 
     @Test
-    fun itComesFirstAndSaysWhatANewSubjectGets() {
-        compose.onNodeWithText(text(R.string.intro_truth)).assertExists()
+    fun itComesFirstAndSendsANewSubjectOutside() {
+        compose.onNodeWithText(text(R.string.intro_welcome)).assertExists()
         compose.onNodeWithTag("tab HOME").assertDoesNotExist()
         next()
-        compose.onNodeWithText("4 minutes").assertExists()
-        compose.onNodeWithText("60 minutes and 1 ration").assertExists()
+        compose.onNodeWithText(text(R.string.intro_how)).assertExists()
         compose.onNodeWithText("After 45 minutes on those apps", substring = true).assertExists()
     }
 
