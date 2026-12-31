@@ -65,6 +65,20 @@
     <string name="why_blocking">To block your rationed apps when you have no minutes left, this app has to be turned on as an accessibility service. It can\'t read what is on your screen. With no minutes, blocking starts at once.</string>
     <string name="how_blocking">In the settings, find this app, which may be under installed or downloaded apps, and turn it on. If the phone says the setting is restricted, open the app\'s info page, tap ⋮ and allow restricted settings first.</string>
     <string name="blocking_description">Blocks your rationed apps when you have no minutes left. It sees when another window comes up, and can\'t read what is in it.</string>
+    <!-- The disclosures Google Play asks for. Plain and exact: no jokes. -->
+    <string name="allow_usage">Allow usage access</string>
+    <string name="turn_on_blocking">Turn on blocking</string>
+    <string name="usage_title">Usage access</string>
+    <string name="usage_sees">What Walktatorship sees: which apps are on the screen and when, when the screen goes on and off, when the phone is locked and unlocked, and when it shuts down and starts. Android notes this also while Walktatorship is closed.</string>
+    <string name="usage_does">What it does with that: it counts the time you spend on your rationed apps, takes it off your minutes, warns you when they run low, and tells when to block a rationed app or start a compulsory rest.</string>
+    <string name="accessibility_title">Accessibility service</string>
+    <string name="accessibility_why">To block apps, Walktatorship has to be turned on as an Android accessibility service.</string>
+    <string name="accessibility_sees">What it sees: it hears when a window comes up, and sees which app is in front. It can\'t read what is on the screen.</string>
+    <string name="accessibility_does">What it does with that: it covers a rationed app with its own screen when the app is to be blocked: with no minutes left, or during a pledge or a compulsory rest. With a split screen, it also goes to the home screen.</string>
+    <string name="stays_on_phone">All of this stays on your phone. It isn\'t sent anywhere.</string>
+    <string name="agree">Agree</string>
+    <string name="decline">Decline</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="not_in_order">Your papers are not in order</string>
     <string name="app_blocked">This app is blocked. The bearer has no screen time left.</string>
     <string name="named_blocked">%1$s is blocked. The bearer has no screen time left.</string>

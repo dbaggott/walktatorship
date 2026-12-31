@@ -9,30 +9,30 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.provider.Settings
+import androidx.activity.ComponentDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -48,24 +49,18 @@ import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.PLEDGE_FREE
 import app.dnbg.walktatorship.counting.PLEDGE_LENGTHS
 import app.dnbg.walktatorship.counting.Sacrifice
-import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Source
+import app.dnbg.walktatorship.counting.Stamp
 import app.dnbg.walktatorship.counting.Steps
-import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.Stretch
-import app.dnbg.walktatorship.counting.weekOf
+import app.dnbg.walktatorship.counting.Virtue
 import app.dnbg.walktatorship.counting.Walk
 import app.dnbg.walktatorship.counting.goingOn
 import app.dnbg.walktatorship.counting.makePledge
-import app.dnbg.walktatorship.counting.startRest
 import app.dnbg.walktatorship.counting.permit
+import app.dnbg.walktatorship.counting.startRest
 import app.dnbg.walktatorship.counting.takeOn
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import java.util.TimeZone
+import app.dnbg.walktatorship.counting.weekOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -75,7 +70,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSensor
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -687,6 +689,54 @@ class MainActivityTest {
         compose.onNodeWithText(text(R.string.not_blocking)).assertDoesNotExist()
     }
 
+    private fun sentTo(): String? = shadowOf(compose.activity.application).nextStartedActivity?.action
+
+    @Test
+    fun usageAccessIsAskedForOnlyOnceAgreedTo() {
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notCounting")
+
+        tap(R.string.allow_usage)
+        compose.onNodeWithText(text(R.string.usage_sees)).assertExists()
+        compose.onNodeWithText(text(R.string.accessibility_sees)).assertDoesNotExist()
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        assertNull(sentTo())
+
+        tap(R.string.allow_usage)
+        compose.onNodeWithTag("decline").performClick()
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        assertNull(sentTo())
+
+        // Home still offers it, and says it all again.
+        tap(R.string.allow_usage)
+        compose.onNodeWithText(text(R.string.usage_sees)).assertExists()
+        compose.onNodeWithTag("agree").performClick()
+        assertEquals(Settings.ACTION_USAGE_ACCESS_SETTINGS, sentTo())
+    }
+
+    @Test
+    fun blockingIsAskedForOnlyOnceAgreedTo() {
+        val context = compose.activity
+        shadowOf(context.getSystemService(SensorManager::class.java))
+            .addSensor(ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER))
+        shadowOf(context.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notBlocking")
+        while (sentTo() != null) Unit
+
+        tap(R.string.turn_on_blocking)
+        compose.onNodeWithText(text(R.string.accessibility_sees)).assertExists()
+        compose.onNodeWithText(text(R.string.usage_sees)).assertDoesNotExist()
+        compose.onNodeWithTag("decline").performClick()
+        assertNull(sentTo())
+
+        tap(R.string.turn_on_blocking)
+        compose.onNodeWithTag("agree").performClick()
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, sentTo())
+    }
+
     @Test
     fun aPhoneWithoutAStepCounterSaysSo() {
         compose.onNodeWithText(text(R.string.no_step_counter)).assertIsDisplayed()
@@ -749,6 +799,11 @@ class MainActivityTest {
 
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText(text(R.string.privacy_secret)).assertExists()
+
+        compose.onNodeWithTag("policy").performClick()
+        val opened = shadowOf(compose.activity.application).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("https://walktatorship.dnbg.app/privacy", opened.dataString)
 
         tap(R.string.understood)
         compose.onNodeWithText(text(R.string.privacy_secret)).assertDoesNotExist()

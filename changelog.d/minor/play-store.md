@@ -1,0 +1,3 @@
+- The phone's settings, and what installs and uninstalls apps, are never blocked, and can't be rationed.
+- Before usage access or blocking is turned on, the app says what it will see and what it does with that, and asks you to agree or decline.
+- The Privacy paper in Settings links to the privacy policy.

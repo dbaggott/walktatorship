@@ -2,11 +2,15 @@ package app.dnbg.walktatorship
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import android.telecom.TelecomManager
 
 // Which apps use minutes: those a person has rationed. All others are free.
+
+private const val APK = "application/vnd.android.package-archive"
 
 /** Free whatever a person chooses, as are home screens, so that the phone can always be used to call for help. */
 private val ALWAYS_FREE = setOf(
@@ -36,6 +40,43 @@ private val ALWAYS_FREE = setOf(
     "com.google.android.providers.media.module",
 )
 
+/**
+ * The phone's settings and what installs and uninstalls apps, as most phones
+ * name them. [settingsAndInstallers] also asks the phone.
+ */
+private val SETTINGS_AND_INSTALLERS = setOf(
+    "com.android.settings",
+    "com.android.packageinstaller",
+    "com.google.android.packageinstaller",
+    "com.samsung.android.packageinstaller",
+    "com.miui.packageinstaller",
+)
+
+/**
+ * The parts of the phone where a person turns an app off or removes it, which
+ * are never blocked: Google Play forbids using an accessibility service to keep
+ * anyone from that. Of those the phone names, only what came with it counts, so
+ * that another app can't get out of being rationed by offering to do the same.
+ */
+private fun settingsAndInstallers(context: Context): Set<String> {
+    val ours = Uri.fromParts("package", context.packageName, null)
+    @Suppress("DEPRECATION")
+    val install = Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(Uri.parse("content://apk"), APK)
+    val asked = listOf(
+        Intent(Settings.ACTION_SETTINGS),
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ours),
+        Intent(Intent.ACTION_DELETE, ours),
+        install,
+    )
+    return SETTINGS_AND_INSTALLERS + asked
+        .flatMap { context.packageManager.queryIntentActivities(it, PackageManager.MATCH_ALL) }
+        .map { it.activityInfo }
+        .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+        .map { it.packageName }
+}
+
 /** An app as a person knows it. */
 data class App(val id: String, val name: String)
 
@@ -58,8 +99,8 @@ fun alwaysFree(context: Context): (String) -> Boolean {
     val free = buildSet {
         addAll(ALWAYS_FREE)
         add(context.packageName)
-        // The settings have a stand-in home screen for while the phone starts.
-        addAll(appsFor(context, Intent.CATEGORY_HOME) - "com.android.settings")
+        addAll(appsFor(context, Intent.CATEGORY_HOME))
+        addAll(settingsAndInstallers(context))
         // The app the phone calls with.
         callsWith(context)?.let(::add)
     }

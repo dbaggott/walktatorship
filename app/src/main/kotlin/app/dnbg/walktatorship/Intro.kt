@@ -373,8 +373,9 @@ private fun ColumnScope.Permission(step: Step, next: () -> Unit) {
         when (step) {
             // Says nothing once walks are noticed and the notification shows.
             Step.WALKS -> NoticingCard(noticing)
-            Step.USAGE -> if (!given) NotCountingCard()
-            else -> if (!given) NotBlockingCard()
+            // Declining what is asked for goes on, as skipping does.
+            Step.USAGE -> if (!given) NotCountingCard(declined = next)
+            else -> if (!given) NotBlockingCard(declined = next)
         }
         if (given) {
             Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), Alignment.Center) {

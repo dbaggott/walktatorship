@@ -93,12 +93,12 @@ fun Home(
             item { Box(card) { NoticingCard(noticing) } }
         }
         if (!countingScreenTime) {
-            item { Box(card) { NotCountingCard() } }
+            item(key = "notCounting") { Box(card) { NotCountingCard() } }
         }
-        // Last, as at zero it blocks the settings that the others lead to, if they are rationed.
+        // Last, as without the others it would block nothing.
         val othersDone = noticing == Noticing.ON || noticing == Noticing.NOTIFICATIONS_OFF
         if (othersDone && countingScreenTime && !blocking) {
-            item { Box(card) { NotBlockingCard() } }
+            item(key = "notBlocking") { Box(card) { NotBlockingCard() } }
         }
         item {
             // Walks run out on whole minutes, so this is exact, and draws the timeline once a minute, not every second.

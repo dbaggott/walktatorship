@@ -8,7 +8,7 @@ The app shows how many minutes are left, with no limit on how many can be collec
 
 ## Starting out
 
-The first time the app is opened, an intro comes before anything else. It welcomes the new Subject, says [how it works](#rationed-apps), and has them tick the apps that harm them when used too much: social media, video, forums and streaming, and web browsers come first where they are on the phone, then all other apps. Nothing is ticked beforehand, and at least one has to be. It then asks for what the app needs, one at a time: noticing walks, usage access, and blocking. Each can be skipped, and the cards on Home still ask for what is missing. An intro that is left halfway goes on where it was.
+The first time the app is opened, an intro comes before anything else. It welcomes the new Subject, says [how it works](#rationed-apps), and has them tick the apps that harm them when used too much: social media, video, forums and streaming, and web browsers come first where they are on the phone, then all other apps. Nothing is ticked beforehand, and at least one has to be. It then asks for what the app needs, one at a time: noticing walks, usage access, and blocking. Each can be skipped, and the cards on Home still ask for what is missing. Before Android's settings open for usage access or for blocking, the app says what it will see, what it does with that and that it stays on the phone, and only agreeing opens them. Declining in the intro goes on as skipping does. An intro that is left halfway goes on where it was.
 
 The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the minutes remaining, the timeline, today's walking and the application for the next rank; Ranks, with the pins of the ranks passed in a row, where a tap on one gives its name and what is said of it, then the current rank with its virtue as a number, and the ranks to come; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
@@ -20,11 +20,11 @@ A walk also shows in Reports while it is still shorter than 5 minutes, and is go
 
 ## Rationed apps
 
-Only the apps on the list of rationed apps use minutes and can be blocked. All others are free, also ones installed later, until they are added. The list is chosen in the intro and changed in the settings, under Rationed Apps. (Rations are something else: [stamps that give minutes](#rations-and-challenges).) An app can be added at any time, and taken off only with more than 60 minutes left, and not during a pledge or from a rest's warning until it is over. There is always at least one app on the list, and an app that is uninstalled stays on it. Walktatorship, phone calls, apps for emergencies and the home screen are always free and can't be put on it.
+Only the apps on the list of rationed apps use minutes and can be blocked. All others are free, also ones installed later, until they are added. The list is chosen in the intro and changed in the settings, under Rationed Apps. (Rations are something else: [stamps that give minutes](#rations-and-challenges).) An app can be added at any time, and taken off only with more than 60 minutes left, and not during a pledge or from a rest's warning until it is over. There is always at least one app on the list, and an app that is uninstalled stays on it. Walktatorship, phone calls, apps for emergencies, the home screen, the phone's settings and the parts of Android that install and uninstall apps are always free and can't be put on it.
 
-Minutes go down by themselves while a rationed app is used, those that run out soonest first, but not on the lock screen or by what plays with the screen off. At zero nothing more is counted or owed, and the rationed apps are blocked until a walk earns more. A [pledge](#pledges) or a [compulsory rest](#compulsory-rest) can also block them while there are minutes, as [below](#blocked-while-there-are-minutes). The phone's settings are blocked only if they are on the list. Warnings come at 30, 15, 5 and 1 minutes left.
+Minutes go down by themselves while a rationed app is used, those that run out soonest first, but not on the lock screen or by what plays with the screen off. At zero nothing more is counted or owed, and the rationed apps are blocked until a walk earns more. A [pledge](#pledges) or a [compulsory rest](#compulsory-rest) can also block them while there are minutes, as [below](#blocked-while-there-are-minutes). Warnings come at 30, 15, 5 and 1 minutes left.
 
-Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
+Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. Nor are the phone's settings and what installs and uninstalls apps, at no minutes or in a pledge or a rest, so that blocking can always be switched off. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
 To see which app is on the screen, the app needs Android's usage access. It reads what Android has noted, so use counts also while the app is closed. Everything stays on the phone. The counting rules are in `app/src/main/kotlin/app/dnbg/walktatorship/counting`, apart from the screen.
 
@@ -144,7 +144,7 @@ Walks of the last 100 days or so, and any with minutes left, are saved where the
 
 ## Privacy
 
-What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. It isn't backed up, and Android's transfer to a new phone leaves its data behind, so a new phone starts without your walks, minutes and settings. Settings has a paper on privacy.
+What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. It isn't backed up, and Android's transfer to a new phone leaves its data behind, so a new phone starts without your walks, minutes and settings. Settings has a paper on privacy, with a link to the [privacy policy](https://walktatorship.dnbg.app/privacy), which opens in the browser.
 
 ## Website
 
@@ -174,7 +174,7 @@ mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug
 
 ## Releasing it
 
-A pull request that changes the app says so in a changelog fragment, as `changelog.d/README.md` describes. Once it is merged, the next version is released by itself: `.github/workflows/release-pr.yml` takes the version, and `.github/workflows/release.yml` builds the signed app and publishes it.
+A pull request that changes the app says so in a changelog fragment, as `changelog.d/README.md` describes. Once it is merged, the next version is released by itself: `.github/workflows/release-pr.yml` takes the version, and `.github/workflows/release.yml` builds the signed app and publishes it: as `walktatorship.apk`, which Obtainium installs, and as the app bundle `walktatorship.aab`, which is what Google Play takes. Nothing is uploaded to Google.
 
 Every release has to be signed with the same key, or Android refuses the update and the app has to be installed anew, without its data. The key is in the repository's `WALKTATORSHIP_KEYSTORE` secret, which can't be read back, so keep a copy of it elsewhere.
 

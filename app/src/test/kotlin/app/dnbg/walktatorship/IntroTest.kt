@@ -1,12 +1,12 @@
 package app.dnbg.walktatorship
 
+import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
-import android.app.AppOpsManager
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -16,9 +16,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -125,6 +127,25 @@ class IntroTest {
         compose.onNodeWithTag("home").performScrollToNode(hasText(text(R.string.not_counting)))
         compose.activityRule.scenario.recreate()
         compose.onNodeWithTag("intro").assertDoesNotExist()
+    }
+
+    @Test
+    fun decliningGoesOnAndOpensNoSettings() {
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        toApps()
+        tick("some.game")
+        next()
+        compose.onNodeWithTag("skip").performClick()
+        while (shadowOf(compose.activity.application).nextStartedActivity != null) Unit
+
+        compose.onNodeWithText(text(R.string.allow_usage)).performScrollTo().performClick()
+        compose.onNodeWithTag("decline").performClick()
+
+        compose.onNodeWithText(text(R.string.turn_on_blocking)).performScrollTo().performClick()
+        compose.onNodeWithTag("decline").performClick()
+
+        compose.onNodeWithTag("home").assertExists()
+        assertNull(shadowOf(compose.activity.application).nextStartedActivity)
     }
 
     @Test

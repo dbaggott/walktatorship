@@ -15,6 +15,10 @@ import android.view.accessibility.AccessibilityEvent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -213,13 +217,32 @@ class BlockService : AccessibilityService() {
 
 /** Says that nothing is blocked, why the app asks, and where to turn it on. */
 @Composable
-fun NotBlockingCard() {
+fun NotBlockingCard(declined: () -> Unit = {}) {
     val context = LocalContext.current
+    var asking by rememberSaveable { mutableStateOf(false) }
     AskCard(stringResource(R.string.not_blocking), Modifier.testTag("notBlocking")) {
         Text(stringResource(R.string.why_blocking), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.how_blocking), style = MaterialTheme.typography.bodyMedium)
-        MainButton(stringResource(R.string.open_settings)) {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
+        MainButton(stringResource(R.string.turn_on_blocking)) { asking = true }
+    }
+    if (asking) {
+        Disclosure(
+            R.string.accessibility_title,
+            listOf(
+                R.string.accessibility_why,
+                R.string.accessibility_sees,
+                R.string.accessibility_does,
+                R.string.stays_on_phone,
+            ),
+            agree = {
+                asking = false
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            decline = {
+                asking = false
+                declined()
+            },
+            close = { asking = false },
+        )
     }
 }

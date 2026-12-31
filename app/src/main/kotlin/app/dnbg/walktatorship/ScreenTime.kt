@@ -12,6 +12,10 @@ import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -132,12 +136,28 @@ private fun events(context: Context, from: Instant, to: Instant): List<ScreenEve
 
 /** Says that screen time isn't counted, why the app asks, and where to allow it. */
 @Composable
-fun NotCountingCard() {
+fun NotCountingCard(declined: () -> Unit = {}) {
     val context = LocalContext.current
+    var asking by rememberSaveable { mutableStateOf(false) }
     AskCard(stringResource(R.string.not_counting), Modifier.testTag("notCounting")) {
         Text(stringResource(R.string.why_usage), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.how_usage), style = MaterialTheme.typography.bodyMedium)
-        MainButton(stringResource(R.string.open_settings)) { openUsageSettings(context) }
+        MainButton(stringResource(R.string.allow_usage)) { asking = true }
+    }
+    if (asking) {
+        Disclosure(
+            R.string.usage_title,
+            listOf(R.string.usage_sees, R.string.usage_does, R.string.stays_on_phone),
+            agree = {
+                asking = false
+                openUsageSettings(context)
+            },
+            decline = {
+                asking = false
+                declined()
+            },
+            close = { asking = false },
+        )
     }
 }
 
