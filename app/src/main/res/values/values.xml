@@ -123,7 +123,7 @@
     <string name="held">held</string>
     <string name="show_motto">show its motto</string>
     <string name="virtue_unit">virtue</string>
-    <string name="explain_virtue">show what earned it</string>
+    <string name="open_virtue">show what earned it</string>
     <string name="stamps">Rations</string>
     <string name="stamp_gives">Each ration gives %1$d minutes of screen time.</string>
     <string name="use_stamp">Use a ration</string>
