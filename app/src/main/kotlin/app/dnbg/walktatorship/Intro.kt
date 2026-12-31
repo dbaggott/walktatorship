@@ -45,10 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.dnbg.walktatorship.counting.Ledger
 import app.dnbg.walktatorship.counting.MINUTES_TO_REMOVE_APPS
-import app.dnbg.walktatorship.counting.PERMITS
 import app.dnbg.walktatorship.counting.REST_LENGTH
-import app.dnbg.walktatorship.counting.STAMP_MINUTES
-import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import kotlinx.coroutines.delay
 
 /** The intro's pages, in their order. Blocking is asked for last. */
@@ -189,30 +186,19 @@ private fun ColumnScope.Welcome(next: () -> Unit) {
             PageTitle(R.string.intro_welcome_title)
             DoubleRule()
             Text(stringResource(R.string.intro_welcome), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.intro_truth), style = MaterialTheme.typography.bodyLarge)
-            RubberStamp(
-                stringResource(R.string.intro_reborn),
-                MaterialTheme.colorScheme.error,
-                Modifier.align(Alignment.CenterHorizontally).padding(vertical = 24.dp),
-                large = true,
-            )
         }
     }
 }
 
 @Composable
 private fun ColumnScope.How(next: () -> Unit) {
-    // What a new person gets, and the rest as it is from the start.
+    // The rest as it is from the start.
     val rest = Ledger().restAfter
     Page({ Next(R.string.understood, act = next) }) {
         Form(spacing = 14.dp) {
             PageTitle(R.string.intro_how_title)
             DoubleRule()
             Text(stringResource(R.string.intro_how), style = MaterialTheme.typography.bodyLarge)
-            val earns = PERMITS.first().numbers.halvesPerMinute / 2
-            Fact(R.string.intro_earns, stringResource(R.string.intro_earns_value, earns))
-            Fact(R.string.intro_starts, stringResource(R.string.intro_starts_value, STARTING_MINUTES))
-            Quiet(stringResource(R.string.intro_ration, STAMP_MINUTES))
             DoubleRule()
             Text(stringResource(R.string.compulsory_rest), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -220,19 +206,6 @@ private fun ColumnScope.How(next: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-    }
-}
-
-/** A line of a form: what it is about, and typed below it, how much. */
-@Composable
-private fun Fact(@StringRes label: Int, value: String) {
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Quiet(stringResource(label))
-        Text(
-            value,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge.typed(),
-        )
     }
 }
 

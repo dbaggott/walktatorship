@@ -1,0 +1,1 @@
+- The intro is about getting outside: new words on its first screens, without the “Reborn” stamp, the numbers or talk of apps that harm you.
