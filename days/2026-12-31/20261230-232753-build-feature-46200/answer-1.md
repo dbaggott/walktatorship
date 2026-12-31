@@ -1,0 +1,3 @@
+The first screens of the app now have your new words and are about going outside. The "Reborn" stamp, the numbers and the talk of harm are gone, and the website's words and its pictures of the first screen and Rationed Apps are updated, light and dark. The three screens side by side are in `.git/show/intro-screens.png`.
+
+The new pictures come from the app drawn on this computer with sample app names rather than from a phone, so check that they look right to you. I also added a few words to the README's description, saying the intro sends you outside for a walk.
