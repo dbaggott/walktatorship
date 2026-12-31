@@ -1,0 +1,3 @@
+Once the website is next deployed, shared links to the home page and the privacy page should show your picture with a title and description. Publishing alone doesn't put it live, and I couldn't try it on LinkedIn or X; if LinkedIn still shows no preview afterwards, running the link through its Post Inspector should refresh it.
+
+I wrote the picture's alt text as "The Walktatorship: a privacy-first Android app that makes you earn your screen time by going on walks, beside its Home screen." The "page not found" page gets no preview, and I made no mock-up of the shared link because the browser wouldn't start here.
