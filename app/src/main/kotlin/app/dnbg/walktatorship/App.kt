@@ -127,7 +127,7 @@ fun App(
     var pledging by rememberSaveable { mutableStateOf<Pair<Int, Duration>?>(null) }
     // The passed rank whose motto is shown.
     var honoring by rememberSaveable { mutableStateOf<Int?>(null) }
-    var explainingVirtue by rememberSaveable { mutableStateOf(false) }
+    var showingVirtue by rememberSaveable { mutableStateOf(false) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
     var torn by remember { mutableStateOf<Torn?>(null) }
 
@@ -209,7 +209,7 @@ fun App(
             givingUp = false
             pledging = null
             honoring = null
-            explainingVirtue = false
+            showingVirtue = false
             wentHome()
         }
     }
@@ -330,7 +330,7 @@ fun App(
                             },
                         )
 
-                        Tab.PERMITS -> AllPermits(ledger, ranks, { honoring = it }) { explainingVirtue = true }
+                        Tab.PERMITS -> AllPermits(ledger, ranks, { honoring = it }) { showingVirtue = true }
                         Tab.STAMPS -> StampsScreen(
                             ledger,
                             rations,
@@ -386,8 +386,8 @@ fun App(
     }
     if (donated) DonationReceipt { donated = false }
     honoring?.let { PastRankDialog(it) { honoring = null } }
-    if (explainingVirtue) {
-        VirtueDialog(rank(ledger.permit), ledger.virtue, moves) { explainingVirtue = false }
+    if (showingVirtue) {
+        VirtueDialog(rank(ledger.permit), ledger.virtue, moves) { showingVirtue = false }
     }
     deleting?.let { id -> ledger.allWalks(older.orEmpty()).find { it.id == id } }?.let { walk ->
         DeleteWalkDialog(walk, walk.left(now), walk.isGoingOn(now), { deleting = null }) {
