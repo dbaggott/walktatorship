@@ -5,6 +5,12 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 2.1.0 — 2026-12-31
+
+- The phone's settings, and what installs and uninstalls apps, such as the Play Store, are never blocked, and can't be rationed.
+- Before usage access or blocking is turned on, the app says what it will see and what it does with that, and asks you to agree or decline.
+- The Privacy paper in Settings links to the privacy policy.
+
 ## 2.0.0 — 2026-12-31
 
 - Rationed Apps replace App Exemptions: only the apps you choose use minutes and are blocked, and all others are free. An app can be added at any time, and taken off only with more than 60 minutes left. Updating drops your exemptions.
