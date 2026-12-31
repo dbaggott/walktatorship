@@ -1,12 +1,12 @@
 package app.dnbg.walktatorship
 
-import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
+import android.app.AppOpsManager
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn

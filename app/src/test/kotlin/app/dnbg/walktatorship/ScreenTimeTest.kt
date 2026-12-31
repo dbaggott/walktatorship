@@ -14,14 +14,14 @@ import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.dnbg.walktatorship.counting.STARTING_MINUTES
 import app.dnbg.walktatorship.counting.Stretch
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowUsageStatsManager
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 fun allowUsageAccess(context: Context, mode: Int = AppOpsManager.MODE_ALLOWED) {
     shadowOf(context.getSystemService(AppOpsManager::class.java))
