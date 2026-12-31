@@ -5,6 +5,10 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 2.3.0 — 2026-12-31
+
+- Ranks: the Walktatorship now takes a closer look before it grants a promotion.
+
 ## 2.2.0 — 2026-12-31
 
 - The intro is about getting outside: new words on its first screens, without the “Reborn” stamp, the numbers or talk of apps that harm you.
