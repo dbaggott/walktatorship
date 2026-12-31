@@ -1,0 +1,5 @@
+I changed and committed nothing, so the pull request still can't go in. It was sent back because GitHub reports its checks as failed, but I found no fault: the checks I could run here all passed, including a fresh build and the app's tests.
+
+I couldn't see GitHub's own error messages because I'm not signed in there, so I don't know why it failed. Someone needs to open the failed checks on pull request #176 and choose "Re-run failed jobs". If they fail again, send back the error shown there; if it mentions billing or a spending limit, that has to be fixed in the GitHub account.
+
+{"decisions": [{"name": "Rerun the GitHub checks", "problem": "The \"Not yet\" change can't go in because GitHub says its checks failed, although those I could run here passed. On pull request #176, open the failed checks and choose \"Re-run failed jobs\"; if they fail again, send back the error message shown there.", "options": []}]}
