@@ -167,3 +167,7 @@ mise exec -- ./gradlew assembleDebug testDebugUnitTest lintDebug
 A pull request that changes the app says so in a changelog fragment, as `changelog.d/README.md` describes. Once it is merged, the next version is released by itself: `.github/workflows/release-pr.yml` takes the version, and `.github/workflows/release.yml` builds the signed app and publishes it.
 
 Every release has to be signed with the same key, or Android refuses the update and the app has to be installed anew, without its data. The key is in the repository's `WALKTATORSHIP_KEYSTORE` secret, which can't be read back, so keep a copy of it elsewhere.
+
+## License
+
+MIT, as in [LICENSE](LICENSE). The factory in `.factory` has [its own](.factory/LICENSE).
