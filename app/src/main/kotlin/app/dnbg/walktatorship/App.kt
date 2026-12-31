@@ -128,6 +128,8 @@ fun App(
     // The passed rank whose motto is shown.
     var honoring by rememberSaveable { mutableStateOf<Int?>(null) }
     var showingVirtue by rememberSaveable { mutableStateOf(false) }
+    // The access that is about to be asked for.
+    var asking by rememberSaveable { mutableStateOf<Access?>(null) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
     var torn by remember { mutableStateOf<Torn?>(null) }
 
@@ -210,6 +212,7 @@ fun App(
             pledging = null
             honoring = null
             showingVirtue = false
+            asking = null
             wentHome()
         }
     }
@@ -313,6 +316,7 @@ fun App(
                             blocking,
                             verdict,
                             moves,
+                            ask = { asking = it },
                             seen = { change { old, _ -> old.seen() } },
                             apply = { if (verdict == null) applying = it },
                             start = { starting = it },
@@ -362,6 +366,7 @@ fun App(
         verdict?.takeIf { it.flying }?.let { FlyingStamp(it, application, stampsTab) }
     }
 
+    asking?.let { Disclosure(it, close = { asking = null }) }
     applying?.let { permit ->
         Affidavit(permit, withdraw = { applying = null }) { attest(permit) }
     }

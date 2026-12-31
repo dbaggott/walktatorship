@@ -42,10 +42,11 @@ private val ALWAYS_FREE = setOf(
 
 /**
  * The phone's settings and what installs and uninstalls apps, as most phones
- * name them. [settingsAndInstallers] also asks the phone.
+ * name them, and the Play Store. [settingsAndInstallers] also asks the phone.
  */
 private val SETTINGS_AND_INSTALLERS = setOf(
     "com.android.settings",
+    "com.android.vending",
     "com.android.packageinstaller",
     "com.google.android.packageinstaller",
     "com.samsung.android.packageinstaller",
@@ -69,6 +70,8 @@ private fun settingsAndInstallers(context: Context): Set<String> {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ours),
         Intent(Intent.ACTION_DELETE, ours),
         install,
+        // An app store, which can uninstall what it shows.
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}")),
     )
     return SETTINGS_AND_INSTALLERS + asked
         .flatMap { context.packageManager.queryIntentActivities(it, PackageManager.MATCH_ALL) }

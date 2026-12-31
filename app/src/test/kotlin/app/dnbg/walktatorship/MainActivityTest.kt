@@ -717,6 +717,20 @@ class MainActivityTest {
     }
 
     @Test
+    fun aNotificationClosesWhatIsToBeAgreedTo() {
+        allowUsageAccess(compose.activity, AppOpsManager.MODE_IGNORED)
+        compose.mainClock.advanceTimeBy(1500)
+        scrollTo("notCounting")
+        tap(R.string.allow_usage)
+
+        tapNotification()
+
+        isOn(Tab.HOME)
+        compose.onNodeWithTag("agree").assertDoesNotExist()
+        assertNull(sentTo())
+    }
+
+    @Test
     fun blockingIsAskedForOnlyOnceAgreedTo() {
         val context = compose.activity
         shadowOf(context.getSystemService(SensorManager::class.java))

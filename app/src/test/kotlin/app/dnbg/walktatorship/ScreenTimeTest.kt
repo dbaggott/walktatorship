@@ -128,7 +128,7 @@ class ScreenTimeTest {
 
     @Test
     fun theSettingsAndInstallersAreNeverRationed() {
-        val known = listOf("com.android.settings", "com.google.android.packageinstaller")
+        val known = listOf("com.android.settings", "com.android.vending", "com.google.android.packageinstaller")
         known.forEach { install(it) }
         handles("maker.settings", Settings.ACTION_SETTINGS, system = true)
         handles("maker.accessibility", Settings.ACTION_ACCESSIBILITY_SETTINGS, system = true)
@@ -136,9 +136,11 @@ class ScreenTimeTest {
         @Suppress("DEPRECATION")
         val install = Intent.ACTION_INSTALL_PACKAGE
         handles("maker.installer", install, true, "content", "application/vnd.android.package-archive")
+        handles("maker.store", Intent.ACTION_VIEW, system = true, data = "market")
         // Another app can't free itself by offering to do the same.
         handles("some.cleaner", Intent.ACTION_DELETE, system = false, data = "package")
-        val free = known + listOf("maker.settings", "maker.accessibility", "maker.uninstaller", "maker.installer")
+        val free = known +
+            listOf("maker.settings", "maker.accessibility", "maker.uninstaller", "maker.installer", "maker.store")
         ration("some.cleaner", *free.toTypedArray())
 
         assertEquals(emptyList<String>(), free.filter(usesMinutes(app)))

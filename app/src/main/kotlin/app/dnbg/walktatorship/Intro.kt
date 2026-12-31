@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -349,6 +350,7 @@ private fun ColumnScope.Permission(step: Step, next: () -> Unit) {
     val noticing = remember(looks) { noticing(context) }
     val given = remember(looks, step) { granted() }
     val last = step == PERMISSIONS.last()
+    var asking by rememberSaveable { mutableStateOf<Access?>(null) }
 
     Page({
         if (given) {
@@ -373,10 +375,11 @@ private fun ColumnScope.Permission(step: Step, next: () -> Unit) {
         when (step) {
             // Says nothing once walks are noticed and the notification shows.
             Step.WALKS -> NoticingCard(noticing)
-            // Declining what is asked for goes on, as skipping does.
-            Step.USAGE -> if (!given) NotCountingCard(declined = next)
-            else -> if (!given) NotBlockingCard(declined = next)
+            Step.USAGE -> if (!given) NotCountingCard { asking = Access.USAGE }
+            else -> if (!given) NotBlockingCard { asking = Access.BLOCKING }
         }
+        // Declining what is asked for goes on, as skipping does.
+        asking?.let { Disclosure(it, close = { asking = null }, declined = next) }
         if (given) {
             Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), Alignment.Center) {
                 RubberStamp(stringResource(R.string.granted), MaterialTheme.colorScheme.primary, large = true)
