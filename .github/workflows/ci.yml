@@ -6,6 +6,13 @@ name: CI
 # author, release_author in .github/release.conf, which
 # .github/changelog-check.sh checks is the login below, and its merge by its
 # message.
+#
+# Outside pull requests, the website in site/ is published to the operations
+# release bucket as walktatorship-site/<sanitized-branch>_<sha>. That deploys
+# nothing: a visitor sees it once `apps/app deploy walktatorship-site <branch>`
+# in dbaggott/infrastructure copies it into the site. AWS_ROLE_ARN, AWS_REGION
+# and RELEASES_BUCKET are repo variables set there, in
+# accounts/github/walktatorship_ci.tf.
 
 on:
   push:
@@ -14,6 +21,8 @@ on:
     # The jobs skip drafts, to save the private repo's Actions minutes;
     # `ready_for_review` runs them once a draft is marked ready.
     types: [opened, synchronize, reopened, ready_for_review]
+  # Publishes a branch's website, to deploy it from there.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -56,6 +65,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: .github/changelog-check.sh
 
+      - name: The website's links work, and it loads nothing from elsewhere
+        if: ${{ !cancelled() }}
+        run: .github/site-check.py site
+
   app:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
@@ -89,12 +102,54 @@ jobs:
           "$aapt2" dump badging "$apk" | tee "$RUNNER_TEMP/badging"
           grep -F "name='app.dnbg.walktatorship' versionCode='1002003' versionName='1.2.3'" "$RUNNER_TEMP/badging"
 
+  # The only job that can reach AWS: the role it assumes trusts the `publish`
+  # environment and nothing else in this repo. It runs for a release's merge
+  # too, where `app` is skipped, because a deploy takes the build of main's tip.
+  publish-site:
+    needs: [quick, app]
+    if: ${{ !cancelled() && !failure() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Publish the website
+        env:
+          RELEASES_BUCKET: ${{ vars.RELEASES_BUCKET }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # The tag apps/app resolves a branch to, sanitized the same way.
+          TAG="$(printf '%s' "$BRANCH" | sed 's/[^a-zA-Z0-9._-]/_/g')_${SHA}"
+          DEST="s3://${RELEASES_BUCKET}/walktatorship-site/${TAG}"
+
+          # No file's name changes with its content, so a browser asks again each time.
+          aws s3 cp site "${DEST}" --recursive --only-show-errors --cache-control "no-cache"
+
+          # Last, because a deploy takes its presence to mean that the release is
+          # complete, and the live site serving it that the deploy has landed.
+          jq -n --arg release "$TAG" --arg commit "$SHA" '{release: $release, commit: $commit}' >release.json
+          aws s3 cp release.json "${DEST}/release.json" --only-show-errors \
+            --content-type application/json --cache-control "no-cache"
+
+          echo "Published ${DEST}/"
+
   # The one check branch protection names, by this job's id, so it takes no
   # `name:`. `if: always()` keeps a failed dependency from skipping this job,
   # which branch protection would read as success. A skipped one is accepted.
   ci-required:
     if: always()
-    needs: [quick, app]
+    needs: [quick, app, publish-site]
     runs-on: ubuntu-latest
     steps:
       - name: Verify every job succeeded

@@ -146,6 +146,16 @@ Walks of the last 100 days or so, and any with minutes left, are saved where the
 
 What the app records isn't sent anywhere. It doesn't ask Android for permission to use the internet, and a test fails if a build of it ever does. It isn't backed up, and Android's transfer to a new phone leaves its data behind, so a new phone starts without your walks, minutes and settings. Settings has a paper on privacy.
 
+## Website
+
+[walktatorship.dnbg.app](https://walktatorship.dnbg.app) is the folder `site/`: a page of screenshots, and the privacy policy that the Play Store asks for. It is plain HTML and CSS, with nothing to build. To see it on this computer:
+
+```sh
+python3 -m http.server -d site
+```
+
+CI keeps a copy of it for each commit on `main`. A copy goes live with `apps/app deploy walktatorship-site` in `dbaggott/infrastructure`. The privacy policy has to stay true of the app, so a change to what the app reads or keeps changes `site/privacy/index.html` too.
+
 ## Installing it
 
 [Obtainium](https://obtainium.imranr.dev) installs the app and its updates from this repository's releases. The repository is private, so Obtainium needs a token:
