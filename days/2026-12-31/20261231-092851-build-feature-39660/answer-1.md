@@ -1,0 +1,1 @@
+In step 2 of "Install it" on the website, the link now reads "Once Obtainium is on your phone, add it in one tap". It goes to the same place as before, and nothing else in the section has changed. I couldn't make a before-and-after picture because the browser wouldn't start here, so I haven't seen how the longer line wraps on a phone.
