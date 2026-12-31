@@ -5,6 +5,12 @@ fragments (`changelog.d/README.md`), and each release adds its section here.
 
 <!-- releases below -->
 
+## 2.0.0 — 2026-12-31
+
+- Rationed Apps replace App Exemptions: only the apps you choose use minutes and are blocked, and all others are free. An app can be added at any time, and taken off only with more than 60 minutes left. Updating drops your exemptions.
+- A new intro on first start, in which you choose those apps and give the app its permissions.
+- The compulsory rest is now on from the start, after 45 minutes.
+
 ## 1.33.1 — 2026-12-30
 
 - Ranks: the rank cards are tighter, and the virtue number sits close above "virtue", centered on the badge.
