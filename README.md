@@ -170,4 +170,4 @@ Every release has to be signed with the same key, or Android refuses the update 
 
 ## License
 
-MIT, as in [LICENSE](LICENSE). The factory in `.factory` has [its own](.factory/LICENSE).
+MIT, as in [LICENSE](LICENSE), except for what comes from others, which keeps its own license: the factory, in `.factory` and `.agents/skills` ([MIT](.factory/LICENSE)), and the Stardos Stencil font ([OFL](app/src/main/assets/licenses/stardos_stencil_OFL.txt)).
