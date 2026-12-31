@@ -6,6 +6,10 @@ Every minute of walking earns minutes of screen time, and they can be used for a
 
 The app shows how many minutes are left, with no limit on how many can be collected, and a timeline with a bar for each walk, which slides left toward now until its minutes run out, and is then gone. What ran out isn't shown, so that nothing nudges anyone to use minutes up.
 
+## Starting out
+
+The first time the app is opened, an intro comes before anything else. It welcomes the new Subject, says [how it works](#rationed-apps), and has them tick the apps that harm them when used too much: social media, video, forums and streaming, and web browsers come first where they are on the phone, then all other apps. Nothing is ticked beforehand, and at least one has to be. It then asks for what the app needs, one at a time: noticing walks, usage access, and blocking. Each can be skipped, and the cards on Home still ask for what is missing. An intro that is left halfway goes on where it was.
+
 The app is made to look like official papers issued by the Walktatorship. It has five tabs: Home, with the rank and its lapel pin in a [laurel of virtue](#virtue), which open Ranks at that rank, the minutes remaining, the timeline, today's walking and the application for the next rank; Ranks, with the pins of the ranks passed in a row, where a tap on one gives its name and what is said of it, then the current rank with its virtue as a number, and the ranks to come; Rations, with the sheet of ration stamps and the challenges; Reports, with [charts of the walking](#reports) above each walk's times, steps and minutes earned and the date of each promotion, newest first; and Settings. It opens on the tab last looked at, and on Home when opened from one of its notifications. Times are written with AM and PM, or with 24 hours if the settings say so. The app is light or dark as the phone is, unless the settings say which: cream forms with green ink, or dark green ones with cream text and brass. Its sounds stay off when the phone is silenced or on vibrate, and nothing moves when the phone's animations are off.
 
 Walks are noticed by the phone's step counter, also while the app is closed, and can't be added by hand. A minute with at least 50 steps is a walking minute. A walk counts from 5 of them, and then all of them count. Pauses of up to 2 minutes don't end it, but earn nothing. A walk that was wrongly noticed can be deleted.
@@ -14,7 +18,11 @@ A walk also shows in Reports while it is still shorter than 5 minutes, and is go
 
 [How long things are kept](#what-is-kept) doesn't depend on how they are shown.
 
-Minutes go down by themselves while the phone is used, those that run out soonest first. All apps use minutes except Walktatorship, phone calls, apps for emergencies and, from the start, maps and navigation, music, meeting and work chat apps, Signal, WhatsApp, texting and the camera. The home screen, the lock screen and what plays with the screen off don't either. The settings also change which apps use no minutes, under App Exemptions: an app can be taken off that list at any time, and added only with more than 60 minutes left. At zero nothing more is counted or owed, and the apps that use minutes are blocked until a walk earns more. A [pledge](#pledges) or a [compulsory rest](#compulsory-rest) can also block them while there are minutes, as [below](#blocked-while-there-are-minutes). That includes the phone's settings. Warnings come at 30, 15, 5 and 1 minutes left.
+## Rationed apps
+
+Only the apps on the list of rationed apps use minutes and can be blocked. All others are free, also ones installed later, until they are added. The list is chosen in the intro and changed in the settings, under Rationed Apps. (Rations are something else: [stamps that give minutes](#rations-and-challenges).) An app can be added at any time, and taken off only with more than 60 minutes left, and not during a pledge or from a rest's warning until it is over. There is always at least one app on the list, and an app that is uninstalled stays on it. Walktatorship, phone calls, apps for emergencies and the home screen are always free and can't be put on it.
+
+Minutes go down by themselves while a rationed app is used, those that run out soonest first, but not on the lock screen or by what plays with the screen off. At zero nothing more is counted or owed, and the rationed apps are blocked until a walk earns more. A [pledge](#pledges) or a [compulsory rest](#compulsory-rest) can also block them while there are minutes, as [below](#blocked-while-there-are-minutes). The phone's settings are blocked only if they are on the list. Warnings come at 30, 15, 5 and 1 minutes left.
 
 Blocking needs the app to be turned on as an accessibility service, and it only works while walks can be noticed, so that there is always a way to earn minutes. Apps for emergencies are never blocked. A video already in a floating window isn't blocked, and Android lets a person turn blocking off, in the settings or by removing the app.
 
@@ -80,11 +88,11 @@ A day of a challenge is 24 hours from when it was started. Only walks that start
 
 ## Pledges
 
-On the Rations tab, under the Commonwealth and above the challenges, part of every hour can be pledged for the good of the Commonwealth: 10, 15, 20, 30, 45 or 60 minutes without apps, every hour, for 1 to 24 hours, or 2, 3 or 7 days. One goes on at a time, it can't be taken back, and it is only taken while apps can be blocked. No app can be added to App Exemptions meanwhile.
+On the Rations tab, under the Commonwealth and above the challenges, part of every hour can be pledged for the good of the Commonwealth: 10, 15, 20, 30, 45 or 60 minutes without apps, every hour, for 1 to 24 hours, or 2, 3 or 7 days. One goes on at a time, it can't be taken back, and it is only taken while apps can be blocked and an app on the phone is rationed. No app can be taken off the list meanwhile. Below, apps are the [rationed ones](#rationed-apps).
 
-It is a limit for each hour on the clock. With 20 minutes pledged, 40 can be used in any hour, and then the apps that use minutes are blocked until the next. What isn't used doesn't carry over. The limit applies at once, in full until the next hour begins, and the chosen length counts from then: two days pledged at 2:10 end at 3:00. Only the chosen length earns rations or virtue. The card shows the hour as a bar with the pledged minutes striped, filled by what has been used, with what the balance falls short of the hour in gray. In its corner, as on Home while a pledge goes on, a raised hand in a ring shows the same hour: clockwise from the top, the minutes used fill it from the start, the pledged ones are at its end, and what may still be used is the thin line between. Before a pledge is made, it shows the chosen minutes. A tap on it on Home opens the pledge. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
+It is a limit for each hour on the clock. With 20 minutes pledged, 40 can be used in any hour, and then the rationed apps are blocked until the next. What isn't used doesn't carry over. The limit applies at once, in full until the next hour begins, and the chosen length counts from then: two days pledged at 2:10 end at 3:00. Only the chosen length earns rations or virtue. The card shows the hour as a bar with the pledged minutes striped, filled by what has been used, with what the balance falls short of the hour in gray. In its corner, as on Home while a pledge goes on, a raised hand in a ring shows the same hour: clockwise from the top, the minutes used fill it from the start, the pledged ones are at its end, and what may still be used is the thin line between. Before a pledge is made, it shows the chosen minutes. A tap on it on Home opens the pledge. Minutes are used and run out as always, and with none left, apps are blocked as always. Rations can be used except while the limit blocks apps, and don't raise it.
 
-With all 60 pledged, the pledge starts and ends to the minute it was made, and it is as with no minutes until the end: the apps that use them are blocked and rations can't be used.
+With all 60 pledged, the pledge starts and ends to the minute it was made, and it is as with no minutes until the end: the rationed apps are blocked and rations can't be used.
 
 A pledge of more than 24 hours gives black rations at its end, at any rank: one for each full 24 hours given up in all, and at least one.
 
@@ -106,11 +114,11 @@ A pledge of the whole hour, a pledge's limit for an hour and a compulsory rest b
 
 ## Compulsory rest
 
-It is off until switched on, under Public health in the settings, where the time before a rest can be set from 10 to 120 minutes. It starts at 30. Like pledges, it needs walks noticed, screen time counted and apps blocked.
+It is on from the start. Under Public health in the settings it can be switched off, and the time before a rest set from 10 to 120 minutes. It starts at 45. Like pledges, it needs walks noticed, screen time counted and apps blocked.
 
-The time on all apps that use minutes adds up, and 5 minutes in a row away from them, also with the screen off or blocked, starts the count again. When the time is reached, apps are blocked for 30 seconds by a screen that says a rest is coming and closes by itself. After 3 minutes to finish up, they are blocked for 5 minutes. Time already spent away when those begin counts toward them.
+The time on all rationed apps adds up, and 5 minutes in a row away from them, also with the screen off or blocked, starts the count again. When the time is reached, apps are blocked for 30 seconds by a screen that says a rest is coming and closes by itself. After 3 minutes to finish up, they are blocked for 5 minutes. Time already spent away when those begin counts toward them.
 
-From the warning until the rest is over, rations aren't accepted for minutes (they can still be [donated](#virtue)), no exemptions are granted, and the rest can't be changed or switched off. With no minutes left there is no warning and no rest.
+From the warning until the rest is over, rations aren't accepted for minutes (they can still be [donated](#virtue)), no app can be taken off the list, and the rest can't be changed or switched off. With no minutes left there is no warning and no rest.
 
 ## Virtue
 

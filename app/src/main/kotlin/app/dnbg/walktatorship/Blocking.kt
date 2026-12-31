@@ -75,13 +75,13 @@ class BlockService : AccessibilityService() {
 
     /** Which apps use minutes, until that can have changed. */
     private var lookedUp: ((String) -> Boolean)? = null
-    private var lookedUpWith: Pair<String?, String?>? = null
+    private var lookedUpWith: String? = null
 
     private val regularly = Runnable { look() }
 
     private val soon = Runnable {
-        // Other apps to call or text with are picked in a window, which then closes.
-        if (lookedUp != null && callsAndTextsWith(this) != lookedUpWith) lookedUp = null
+        // Another app to call with is picked in a window, which then closes.
+        if (lookedUp != null && callsWith(this) != lookedUpWith) lookedUp = null
         block()
     }
 
@@ -120,7 +120,7 @@ class BlockService : AccessibilityService() {
             },
         )
         stops += LedgerStore(this).watch(::lookNow)
-        stops += FreeAppsStore(this).watch(::forgetApps)
+        stops += RationedAppsStore(this).watch(::forgetApps)
     }
 
     public override fun onServiceConnected() = lookNow()
@@ -156,7 +156,7 @@ class BlockService : AccessibilityService() {
 
     private fun uses(): (String) -> Boolean = lookedUp ?: usesMinutes(this).also {
         lookedUp = it
-        lookedUpWith = callsAndTextsWith(this)
+        lookedUpWith = callsWith(this)
     }
 
     /** Counts, warns and blocks as is due, and sets when to do so again. */

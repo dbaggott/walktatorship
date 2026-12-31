@@ -128,8 +128,8 @@ class LedgerStore(context: Context) {
                     }
                 }
             },
-            restOn = json.optBoolean("restOn"),
-            restAfter = json.optInt("restAfter", 30),
+            restOn = json.optBoolean("restOn", true),
+            restAfter = json.optInt("restAfter", 45),
             rest = json.optJSONObject("rest")?.run {
                 Rest(
                     Instant.ofEpochMilli(getLong("from")),

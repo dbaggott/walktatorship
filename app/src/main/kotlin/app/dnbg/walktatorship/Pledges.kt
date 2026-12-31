@@ -159,10 +159,10 @@ private fun HourBar(used: Int, pledged: Int, first: String, last: String, lackin
 /**
  * How much of every hour to pledge and for how long, and the button to do it, or
  * how the pledge that is going on stands. None is taken unless blocking would
- * [enforce][enforced] it.
+ * [enforce][enforced] it, and an app on the phone is [rationed].
  */
 @Composable
-fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Duration) -> Unit) {
+fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, rationed: Boolean, pledge: (Int, Duration) -> Unit) {
     val going = ledger.pledging(now)
     val sacrificed = ledger.sacrificing(now)
     var free by rememberSaveable { mutableIntStateOf(PLEDGE_FREE.indexOf(20)) }
@@ -204,8 +204,8 @@ fun PledgeCard(ledger: Ledger, now: Instant, enforced: Boolean, pledge: (Int, Du
                     lostVirtue(ledger, it) -> Quiet(stringResource(R.string.pledge_was_broken_virtue))
                 }
             }
-            if (!enforced) {
-                Quiet(stringResource(R.string.pledge_unenforced))
+            if (!enforced || !rationed) {
+                Quiet(stringResource(if (enforced) R.string.pledge_unrationed else R.string.pledge_unenforced))
                 return@Form
             }
             val length = PLEDGE_LENGTHS[lasting]
