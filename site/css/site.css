@@ -1,0 +1,232 @@
+/* The app's official papers: cream forms with green ink, or dark green ones
+   with cream text and brass. The colors are those of the app's Theme.kt. */
+
+@font-face {
+  font-family: "Stardos Stencil";
+  src: url("../fonts/stardos_stencil_bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #efe5cc;
+  --form: #fbf5e4;
+  --ink: #26231a;
+  --quiet: #5c553f;
+  --accent: #23563a;
+  --rule: #6f7a5c;
+  --poster: #1d4d34;
+  --brass: #e9c15a;
+  --cream: #fbf5e4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1f17;
+    --form: #1b3528;
+    --ink: #efe5cc;
+    --quiet: #c2bc9f;
+    --accent: #d9b45b;
+    --rule: #9c8748;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.6 "Noto Serif", Georgia, serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+
+/* The poster at the top of the splash page. */
+
+.poster {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(2.5rem, 7vh, 5rem) 1.25rem 0;
+  background: var(--poster);
+  color: var(--cream);
+  text-align: center;
+}
+
+/* The rays start behind the phone. */
+.poster::before {
+  content: "";
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  width: max(240vw, 260vh);
+  aspect-ratio: 1;
+  background: url("../img/rays.svg") center / 100% 100%;
+  transform: translate(-50%, -50%);
+}
+
+.poster > * {
+  position: relative;
+}
+
+.poster h1 {
+  color: var(--brass);
+  font: 700 clamp(2.5rem, 10.5vw, 7rem) / 0.95 "Stardos Stencil", Georgia, serif;
+  text-wrap: balance;
+}
+
+.poster p {
+  max-width: 30rem;
+  margin: 1.25rem auto 0;
+  font-size: clamp(1.125rem, 2.4vw, 1.375rem);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.phone {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0.5rem solid #0b140f;
+  border-radius: 2rem;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px #9c8748;
+}
+
+.poster .phone {
+  width: min(21rem, 82vw);
+  margin: clamp(2rem, 5vh, 3.5rem) auto -7rem;
+}
+
+/* The other screens. */
+
+.screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 5rem 3rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(3.5rem, 9vw, 6rem) 1.5rem;
+}
+
+.screens figure {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 20rem;
+  margin: 0 auto;
+}
+
+.screens h2 {
+  color: var(--accent);
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+.screens figcaption p {
+  margin-top: 0.4rem;
+  color: var(--quiet);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Side by side, the captions take the same height, so that the phones line up. */
+@media (min-width: 42rem) {
+  .screens figcaption {
+    min-height: 5.25rem;
+  }
+}
+
+/* The papers: privacy, and a page that isn't there. */
+
+.letterhead {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.letterhead a {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.form {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 6px double var(--rule);
+  background: var(--form);
+}
+
+.form h1 {
+  color: var(--accent);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.form h2 {
+  margin-top: 2.25rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.form p,
+.form ul {
+  margin: 0.75rem 0 0;
+}
+
+.form ul {
+  padding-left: 1.25rem;
+}
+
+.form li + li {
+  margin-top: 0.5rem;
+}
+
+.form .quiet {
+  color: var(--quiet);
+  font-size: 1rem;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2rem;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+
+.screens + .foot {
+  border-top: 6px double var(--rule);
+}
+
+@media (max-width: 47rem) {
+  .paper {
+    padding: 0 0.75rem;
+  }
+}

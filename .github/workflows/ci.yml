@@ -51,6 +51,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: .github/changelog-check.sh
 
+      - name: The website's links work, and it loads nothing from elsewhere
+        if: ${{ !cancelled() }}
+        run: .github/site-check.py site
+
   app:
     if: >-
       github.event.pull_request.user.login != 'walktatorship-dbaggott[bot]'
