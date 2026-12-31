@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brass, with an upright head and shoulders before the rising sun. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#D9B45B"
+        android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#A8271C"
+        android:pathData="M6.50,24.00a17.5,17.5 0,1 0,35.0 0a17.5,17.5 0,1 0,-35.0 0z" />
+    <path
+        android:fillColor="#D9B45B"
+        android:pathData="M24,21.5L7.05,25.26A17.0,17.0 0,0 1,7.73,19.07zM24,21.5L11.44,12.54A17.0,17.0 0,0 1,15.80,9.11zM24,21.5L21.35,7.21A17.0,17.0 0,0 1,26.65,7.21zM24,21.5L32.20,9.11A17.0,17.0 0,0 1,36.56,12.54zM24,21.5L40.27,19.07A17.0,17.0 0,0 1,40.95,25.26z" />
+    <path
+        android:fillColor="#F7EFD6"
+        android:pathData="M17.40,21.20a6.6,6.6 0,1 0,13.2 0a6.6,6.6 0,1 0,-13.2 0z" />
+    <path
+        android:fillColor="#F7EFD6"
+        android:pathData="M11,35.7C11.5,26.8 36.5,26.8 37,35.7A17.5,17.5 0,0 1,11 35.7z" />
+</vector>

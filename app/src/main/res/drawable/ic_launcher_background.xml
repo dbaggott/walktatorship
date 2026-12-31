@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Green sunrays. They run past the edges, so they fill the icon whatever its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1D4D34"
+        android:pathData="M0,0H108V108H0z" />
+    <path
+        android:fillColor="#286443"
+        android:pathData="M54,54L39.44,-75.18L68.56,-75.18zM54,54L96.94,-68.70L123.16,-56.07zM54,54L145.92,-37.92L164.07,-15.16zM54,54L176.70,11.06L183.18,39.44zM54,54L183.18,68.56L176.70,96.94zM54,54L164.07,123.16L145.92,145.92zM54,54L123.16,164.07L96.94,176.70zM54,54L68.56,183.18L39.44,183.18zM54,54L11.06,176.70L-15.16,164.07zM54,54L-37.92,145.92L-56.07,123.16zM54,54L-68.70,96.94L-75.18,68.56zM54,54L-75.18,39.44L-68.70,11.06zM54,54L-56.07,-15.16L-37.92,-37.92zM54,54L-15.16,-56.07L11.06,-68.70z" />
+</vector>

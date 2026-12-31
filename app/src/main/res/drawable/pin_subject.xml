@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tin, with one footprint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:strokeColor="#70756E"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#B9BDB6"
+        android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
+    <path
+        android:strokeColor="#70756E"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#D5D7D0"
+        android:pathData="M6.50,24.00a17.5,17.5 0,1 0,35.0 0a17.5,17.5 0,1 0,-35.0 0z" />
+    <path
+        android:fillColor="#3D413B"
+        android:pathData="M24.00,11.00C27.46,11.00 29.40,14.60 29.40,19.50C29.40,24.00 28.10,26.00 27.89,30.00L20.11,30.00C19.90,26.00 18.60,24.00 18.60,19.50C18.60,14.60 20.54,11.00 24.00,11.00zM20.11,32.00L27.89,32.00L27.89,33.40C27.89,38.20 20.11,38.20 20.11,33.40z" />
+</vector>

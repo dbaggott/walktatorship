@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gold with a beaded rim, and a walker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#EFC958"
+        android:pathData="M2.00,24.00a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#FFF3C4"
+        android:pathData="M22.95,4.30a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM29.04,5.26a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM34.53,8.06a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM38.89,12.42a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM41.69,17.91a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM42.65,24.00a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM41.69,30.09a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM38.89,35.58a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM34.53,39.94a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM29.04,42.74a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM22.95,43.70a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM16.86,42.74a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM11.37,39.94a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM7.01,35.58a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM4.21,30.09a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM3.25,24.00a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM4.21,17.91a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM7.01,12.42a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM11.37,8.06a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0zM16.86,5.26a1.05,1.05 0,1 0,2.1 0a1.05,1.05 0,1 0,-2.1 0z" />
+    <path
+        android:strokeColor="#8A6A22"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#F7EFD6"
+        android:pathData="M7.00,24.00a17,17 0,1 0,34 0a17,17 0,1 0,-34 0z" />
+    <path
+        android:fillColor="#23563A"
+        android:pathData="M22.60,12.80a3.4,3.4 0,1 0,6.8 0a3.4,3.4 0,1 0,-6.8 0z" />
+    <path
+        android:strokeColor="#23563A"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24.6,19L22.4,27L27,30.5L28,36M22.4,27L18.6,35.6M24.4,20L19.6,23L19,27M24.8,20.6L28.4,24.4L32,25" />
+</vector>
