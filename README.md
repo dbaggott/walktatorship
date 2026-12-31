@@ -154,7 +154,7 @@ What the app records isn't sent anywhere. It doesn't ask Android for permission 
 python3 -m http.server -d site
 ```
 
-CI keeps a copy of it for each commit on `main`. A copy goes live with `apps/app deploy walktatorship-site` in `dbaggott/infrastructure`. The privacy policy has to stay true of the app, so a change to what the app reads or keeps changes `site/privacy/index.html` too.
+`.github/workflows/site.yml` keeps a copy of it for each commit on `main`. A copy goes live with `apps/app deploy walktatorship-site` in `dbaggott/infrastructure`. The privacy policy has to stay true of the app, so a change to what the app reads or keeps changes `site/privacy/index.html` too.
 
 ## Installing it
 

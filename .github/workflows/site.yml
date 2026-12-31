@@ -1,0 +1,62 @@
+name: Site
+
+# Publishes the website in site/ to the operations release bucket as
+# walktatorship-site/<sanitized-branch>_<sha>. That deploys nothing: a visitor
+# sees it once `apps/app deploy walktatorship-site <branch>` in
+# dbaggott/infrastructure copies it into the site. AWS_ROLE_ARN, AWS_REGION and
+# RELEASES_BUCKET are repo variables set there, in
+# accounts/github/walktatorship_ci.tf.
+#
+# Apart from ci.yml, whose runs decide what is merged and released.
+
+on:
+  push:
+    # Whatever changed, because a deploy takes the build of the branch's tip.
+    branches: [main]
+  # Publishes a branch's website, to deploy it from there.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The role trusts this environment and nothing else in this repo.
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The website's links work, and it loads nothing from elsewhere
+        run: .github/site-check.py site
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Publish
+        env:
+          RELEASES_BUCKET: ${{ vars.RELEASES_BUCKET }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # The tag apps/app resolves a branch to, sanitized the same way.
+          TAG="$(printf '%s' "$BRANCH" | sed 's/[^a-zA-Z0-9._-]/_/g')_${SHA}"
+          DEST="s3://${RELEASES_BUCKET}/walktatorship-site/${TAG}"
+
+          # No file's name changes with its content, so a browser asks again each time.
+          aws s3 cp site "${DEST}" --recursive --only-show-errors --cache-control "no-cache"
+
+          # Last, because a deploy takes its presence to mean that the release is
+          # complete, and the live site serving it that the deploy has landed.
+          jq -n --arg release "$TAG" --arg commit "$SHA" '{release: $release, commit: $commit}' >release.json
+          aws s3 cp release.json "${DEST}/release.json" --only-show-errors \
+            --content-type application/json --cache-control "no-cache"
+
+          echo "Published ${DEST}/"

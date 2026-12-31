@@ -121,9 +121,9 @@ a {
 
 .screens {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-  gap: 4rem 2rem;
-  max-width: 78rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 5rem 3rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: clamp(3.5rem, 9vw, 6rem) 1.5rem;
 }
@@ -150,10 +150,10 @@ a {
   line-height: 1.5;
 }
 
-/* Wide enough for all four, the captions take the same height, so that the phones line up. */
-@media (min-width: 68rem) {
+/* Side by side, the captions take the same height, so that the phones line up. */
+@media (min-width: 42rem) {
   .screens figcaption {
-    min-height: 7rem;
+    min-height: 5.25rem;
   }
 }
 
