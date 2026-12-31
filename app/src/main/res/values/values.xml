@@ -131,6 +131,9 @@
     <string name="withdraw">Withdraw</string>
     <string name="granted">Granted</string>
     <string name="denied">Denied</string>
+    <string name="not_yet">Not yet</string>
+    <string name="not_yet_title">Good progress. Not yet ready.</string>
+    <string name="not_yet_text">Your walking is in order, but the Walktatorship does not think you are ready for a higher rank. Walk a little more, use the phone a little less, and apply again in a few days.</string>
     <string name="ranks">Ranks</string>
     <string name="open_ranks">open Ranks</string>
     <string name="current_rank">current rank</string>

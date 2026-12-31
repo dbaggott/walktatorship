@@ -127,11 +127,11 @@ class PermitsTest {
     @Test
     fun aGrantedPermitGivesAStampAndStartsAgain() {
         val ledger = qualified()
-        val granted = ledger.apply(1)
+        val granted = ledger.apply(3)
         assertEquals(2, granted.permit)
         assertEquals(listOf(Stamp.PERMIT, Stamp.PERMIT), granted.stamps)
         assertNull(granted.denied)
-        assertEquals(Requirements(0, 0, 0), granted.done(1))
+        assertEquals(Requirements(0, 0, 0), granted.done(3))
         assertEquals(ledger.walks, granted.walks)
     }
 
@@ -141,30 +141,106 @@ class PermitsTest {
         assertEquals(1, denied.permit)
         assertEquals(2, denied.denied)
         assertEquals(listOf(Stamp.PERMIT), denied.stamps)
-        assertNull(denied.walk(20, day = 1).apply(1).denied)
+        assertNull(denied.walk(20, day = 1).apply(3).denied)
+    }
+
+    /** Whether an application then, with the walking done, is granted. */
+    private fun Ledger.grantedOn(day: Long, minute: Long = 600) = apply(day, minute).permit == permit + 1
+
+    @Test
+    fun thePermitHeldHasToBeThreeDaysOld() {
+        val ledger = qualified()
+        assertFalse(ledger.grantedOn(2, 23 * 60))
+        assertTrue(ledger.grantedOn(3, 0))
+        val notYet = ledger.apply(1)
+        assertEquals(2, notYet.denied)
+        assertTrue(notYet.notYet)
+        assertTrue(notYet.tellNotYet)
+        assertFalse(notYet.toldNotYet().tellNotYet)
+        assertTrue(notYet.toldNotYet().notYet)
+        val granted = notYet.apply(3)
+        assertNull(granted.denied)
+        assertFalse(granted.notYet)
+        assertFalse(granted.tellNotYet)
+    }
+
+    @Test
+    fun withTheWalkingNotDoneItIsDeniedWhateverTheBalance() {
+        val denied = started().walk(20, day = 0).apply(1)
+        assertFalse(denied.notYet)
+        assertFalse(denied.tellNotYet)
+        // A later denial replaces a not yet.
+        val later = qualified().apply(1).apply(20)
+        assertEquals(2, later.denied)
+        assertFalse(later.notYet)
+    }
+
+    /** All minutes used but [left] on day 3, and then what was walked for. */
+    private fun usedUpTo(left: Int): Ledger {
+        val ledger = qualified()
+        return ledger.use(ledger.balance(at(3)) - left, at(3))
+    }
+
+    @Test
+    fun theBalanceHasToHaveStayedAtFifteenForThreeDays() {
+        assertTrue(usedUpTo(15).grantedOn(3))
+        assertFalse("too little now", usedUpTo(14).grantedOn(3))
+        val again = usedUpTo(14).walk(40, day = 4)
+        assertFalse("earned since", again.grantedOn(4))
+        // Short until the walk on day 4, which starts the three days.
+        val fed = again.walk(20, day = 6)
+        assertFalse(fed.grantedOn(7, 0))
+        assertTrue(fed.grantedOn(7, 60))
+    }
+
+    @Test
+    fun aBalanceThatRanOutCountsAsShort() {
+        // What was started with and walked for has all run out by day 7.
+        val ledger = qualified().walk(20, day = 8).walk(20, day = 9)
+        assertFalse(ledger.grantedOn(9))
+        assertTrue(ledger.walk(20, day = 11).grantedOn(11, 700))
+    }
+
+    @Test
+    fun aRationRaisesTheBalanceAndDoesNotHideThatItWasShort() {
+        val short = usedUpTo(0)
+        val fed = short.useStamp(at(3, 60))
+        assertEquals(30, fed.balance(at(3, 60)))
+        assertFalse(fed.grantedOn(5))
+        assertTrue(fed.walk(20, day = 5).grantedOn(6, 60))
+    }
+
+    @Test
+    fun screenTimeCountedLateStillShowsThatTheBalanceWasShort() {
+        val ledger = qualified()
+        val left = ledger.balance(at(3))
+        // Walked for before the screen time of earlier is counted.
+        val late = ledger.walk(40, day = 4).use(left, at(3))
+        assertTrue(late.balance(at(4, 600)) >= READY_MINUTES)
+        assertFalse(late.grantedOn(4))
     }
 
     @Test
     fun aPermitIsNeverTakenAway() {
-        val granted = qualified().apply(1)
+        val granted = qualified().apply(3)
         assertEquals(2, granted.apply(30).permit)
         assertEquals(2, granted.settle(at(30)).permit)
     }
 
     @Test
     fun aWalkThatGoesOnWhileAPermitIsGrantedKeepsTheOldNumbers() {
-        val ledger = qualified().walk(8, day = 2)
-        val grown = ledger.apply(2, 5).walk(20, day = 2)
+        val ledger = qualified().walk(8, day = 4)
+        val grown = ledger.apply(4, 5).walk(20, day = 4)
         assertEquals(80, grown.newest().earned)
         // It belongs to the old permit's application.
-        assertEquals(Requirements(0, 0, 0), grown.done(2))
+        assertEquals(Requirements(0, 0, 0), grown.done(4))
     }
 
     @Test
     fun aWalkTooShortToCountWhenAPermitIsGrantedHasTheNumbersOfItsStart() {
-        val granted = qualified().apply(2, 3)
-        assertEquals(40, granted.walk(10, day = 2).newest().earned)
-        assertEquals(30, granted.walk(10, day = 2, minute = 4).newest().earned)
+        val granted = qualified().apply(4, 3)
+        assertEquals(40, granted.walk(10, day = 4).newest().earned)
+        assertEquals(30, granted.walk(10, day = 4, minute = 4).newest().earned)
     }
 
     @Test

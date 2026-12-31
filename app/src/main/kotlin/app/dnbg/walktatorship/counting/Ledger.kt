@@ -52,7 +52,10 @@ data class Walk(
  * [permitsSince] has when each permit that is held was granted, permit 1 first.
  * [attempts] are the goes at challenges, and [stamps] those not yet used, in the
  * order they were issued. [denied] is the permit that was last applied for and
- * not granted. [sacrifice] is the latest time in which all screen time was given
+ * not granted, which was [notYet] if only the balance was in the way, as a
+ * person has still to be told with [tellNotYet]. [shortAt] is the last time the
+ * balance is known to have been under [READY_MINUTES], or else when keeping
+ * track of that began. [sacrifice] is the latest time in which all screen time was given
  * up, and [pledge] the latest one made. [holds] are the times apps were blocked
  * for another reason than running out. With [restOn], a rest comes after
  * [restAfter] minutes on apps, and [rest] is the latest one. [virtue] is what has
@@ -65,6 +68,9 @@ data class Ledger(
     val attempts: List<Attempt> = emptyList(),
     val stamps: List<Stamp> = emptyList(),
     val denied: Int? = null,
+    val notYet: Boolean = false,
+    val tellNotYet: Boolean = false,
+    val shortAt: Instant? = null,
     val sacrifice: Sacrifice? = null,
     val pledge: Pledge? = null,
     val holds: List<Hold> = emptyList(),
@@ -104,7 +110,24 @@ data class Ledger(
         // On a whole minute, as walks are.
         val at = now.truncatedTo(ChronoUnit.MINUTES)
         val given = Walk(highestId + 1, 0, at, minutes, at + permitNumbers.lasts, source = source)
-        return adding(given.heldBy(holds))
+        return noteShort(now).adding(given.heldBy(holds))
+    }
+
+    /**
+     * Notes it if the balance is short at [time]. Between gains it only goes
+     * down, so that looking just before each gain misses no time it was short.
+     */
+    private fun noteShort(time: Instant) = if (balance(time) < READY_MINUTES) shortAsOf(time) else this
+
+    private fun shortAsOf(time: Instant) = copy(shortAt = shortAt?.let { maxOf(it, time) } ?: time)
+
+    /**
+     * Whether the balance has stayed up long enough for the next permit: not
+     * short for [READY_AFTER], all of it with the current permit.
+     */
+    fun ready(now: Instant): Boolean {
+        val since = listOfNotNull(permitsSince.lastOrNull(), shortAt).maxOrNull() ?: return false
+        return balance(now) >= READY_MINUTES && Duration.between(since, now) >= READY_AFTER
     }
 
     /** The highest number a walk has had. */
@@ -142,7 +165,7 @@ data class Ledger(
                 steps = stretch.steps,
                 zone = stretch.zone,
             )
-            return adding(walk.heldBy(holds))
+            return noteShort(stretch.last).adding(walk.heldBy(holds))
         }
         // A deleted walk and one that wasn't stay as they are.
         if (known.any { it.deleted != first.deleted }) return this
@@ -169,7 +192,7 @@ data class Ledger(
             steps = steps ?: first.steps.takeIf { known.size == 1 },
         ).heldBy(holds)
         val joined = known.map { it.id }.toSet() - first.id
-        val left = keeping { it.id !in joined }
+        val left = noteShort(stretch.last).keeping { it.id !in joined }
         return left.copy(walks = left.walks.map { if (it.id == first.id) grown else it })
     }
 
@@ -201,7 +224,10 @@ data class Ledger(
                 wanted -= take
                 walk.id to take
             }
-        val used = copy(walks = walks.map { it.copy(used = it.used + (taken[it.id] ?: 0)) })
+        var used = copy(walks = walks.map { it.copy(used = it.used + (taken[it.id] ?: 0)) })
+        // Counted late, it can have left too little then, however much was earned since.
+        val had = used.walks.filter { (it.startedAt ?: it.endedAt) <= at }.sumOf { it.left(at) }
+        if (had < READY_MINUTES) used = used.shortAsOf(at)
         return used.countInPledge(minutes, at)
     }
 }

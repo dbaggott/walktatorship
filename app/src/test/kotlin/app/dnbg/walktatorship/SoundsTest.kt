@@ -34,7 +34,7 @@ class SoundsTest {
 
     @Test
     fun withAnimationsOffNothingMovesAndTheSoundsStay() = runBlocking {
-        val verdict = Verdict(2, granted = true, Requirements(2, 10, 40))
+        val verdict = Verdict(2, Outcome.GRANTED, Requirements(2, 10, 40))
         val heard = mutableListOf<Sound>()
 
         verdict.show(moves = false) { heard += it }
