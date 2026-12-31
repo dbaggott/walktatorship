@@ -43,6 +43,13 @@ val PERMITS = listOf(
     Permit(Numbers(2, days(2)), Requirements(6, 60, 210)),
 )
 
+/**
+ * A permit is only granted to someone who has had at least [READY_MINUTES] all
+ * of the last [READY_AFTER]. This isn't told anywhere until it is in the way.
+ */
+const val READY_MINUTES = 15
+val READY_AFTER: Duration = days(3)
+
 /** A ration stamp not yet used, by what it was issued for. */
 enum class Stamp { PERMIT, CHALLENGE }
 
@@ -141,14 +148,24 @@ private fun minuteOf(press: Instant) = press.truncatedTo(ChronoUnit.MINUTES)
 
 /**
  * Applies for the next permit. Granted, it comes into force and issues a stamp.
- * Denied, that is kept until it is granted.
+ * Denied, that is kept until it is granted. With the requirements met but the
+ * balance not [ready][Ledger.ready], it is denied as not yet.
  */
 fun Ledger.applyForPermit(now: Instant, zone: ZoneId): Ledger = when {
     nextRequirements == null -> this
-    qualifies(now, zone) ->
-        copy(permitsSince = permitsSince + minuteOf(now), stamps = stamps + Stamp.PERMIT, denied = null)
-    else -> copy(denied = permit + 1)
+    !qualifies(now, zone) -> copy(denied = permit + 1, notYet = false, tellNotYet = false)
+    !ready(now) -> copy(denied = permit + 1, notYet = true, tellNotYet = true)
+    else -> copy(
+        permitsSince = permitsSince + minuteOf(now),
+        stamps = stamps + Stamp.PERMIT,
+        denied = null,
+        notYet = false,
+        tellNotYet = false,
+    )
 }
+
+/** Marks that a person has been told why it is not yet. */
+fun Ledger.toldNotYet(): Ledger = copy(tellNotYet = false)
 
 /** The challenge that is going on, if one is. */
 val Ledger.goingOn: Attempt? get() = attempts.lastOrNull()?.takeIf { it.result == null }

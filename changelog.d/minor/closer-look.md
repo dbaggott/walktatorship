@@ -1,0 +1,1 @@
+- Ranks: the Walktatorship now takes a closer look before it grants a promotion.

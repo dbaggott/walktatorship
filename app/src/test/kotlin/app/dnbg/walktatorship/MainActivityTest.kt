@@ -121,7 +121,8 @@ class MainActivityTest {
 
     /** As if the permits held were granted a few days ago, so that walks of two days count. */
     private fun holding(permit: Int, daysAgo: Long = 3) = change {
-        it.copy(permitsSince = List(permit) { Instant.now().minus(daysAgo, ChronoUnit.DAYS) })
+        val since = Instant.now().minus(daysAgo, ChronoUnit.DAYS)
+        it.copy(permitsSince = List(permit) { since }, shortAt = since)
     }
 
     /** Opens the declaration on the application, and attests it. */
@@ -446,6 +447,50 @@ class MainActivityTest {
         // Below the rank held.
         compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
         compose.onNodeWithText("DENIED").assertExists()
+    }
+
+    @Test
+    fun withTheWalkingDoneButTheBalanceNotItIsNotYetAndSaysWhy() {
+        holding(1, daysAgo = 2)
+        walk(20, daysAgo = 1)
+        walk(20)
+        scrollTo("goals")
+        compose.onNodeWithTag("apply").performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.attest)).assertExists()
+        compose.mainClock.autoAdvance = false
+        tap(R.string.attest)
+        compose.mainClock.advanceTimeBy(500)
+
+        compose.onNodeWithText("NOT YET").assertExists()
+        compose.onNodeWithText(text(R.string.not_yet_title)).assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(5000)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText(text(R.string.not_yet_title)).assertExists()
+        assertEquals(1, ledger().permit)
+        // It stays until it is closed.
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText(text(R.string.not_yet_text)).assertExists()
+        tap(R.string.understood)
+        compose.onNodeWithText(text(R.string.not_yet_title)).assertDoesNotExist()
+
+        open(Tab.PERMITS)
+        compose.onNodeWithTag("permits").performScrollToNode(hasTestTag("permit 2"))
+        compose.onNodeWithText("NOT YET").assertExists()
+        compose.onNodeWithText("DENIED").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatWasSavedBeforeTheBalanceWasKeptTrackOfDoesSoFromNow() {
+        val since = Instant.now().minus(30, ChronoUnit.DAYS).toEpochMilli()
+        val before = Instant.now()
+        compose.activity.getSharedPreferences("ledger", 0).edit()
+            .putString("ledger", """{"walks":[],"levels":[$since]}""").commit()
+
+        val shortAt = ledger().shortAt!!
+
+        assertTrue(shortAt >= before.truncatedTo(ChronoUnit.MILLIS))
+        assertEquals(shortAt.toEpochMilli(), ledger().shortAt!!.toEpochMilli())
     }
 
     @Test

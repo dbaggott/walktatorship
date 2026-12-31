@@ -29,7 +29,11 @@ class LedgerStore(context: Context) {
     /** What is saved, which starts with permit 1 the first time. */
     fun load(): Ledger {
         val saved = read()
-        return if (saved.permitsSince.isNotEmpty()) saved else saved.start(Instant.now()).also(::save)
+        if (saved.permitsSince.isNotEmpty() && saved.shortAt != null) return saved
+        // What was saved before the balance was kept track of does so from now.
+        val now = Instant.now()
+        val started = saved.start(now)
+        return started.copy(shortAt = started.shortAt ?: now).also(::save)
     }
 
     /** What is saved, which is only read through again once it has changed. */
@@ -93,6 +97,9 @@ class LedgerStore(context: Context) {
                 ?.let { stamps -> List(stamps.length()) { Stamp.valueOf(stamps.getString(it)) } }
                 ?: List(json.optInt("coupons")) { Stamp.PERMIT },
             denied = if (json.has("denied")) json.getInt("denied") else null,
+            notYet = json.optBoolean("notYet"),
+            tellNotYet = json.optBoolean("tellNotYet"),
+            shortAt = if (json.has("shortAt")) Instant.ofEpochMilli(json.getLong("shortAt")) else null,
             virtue = json.optJSONObject("virtue")?.run {
                 val days = getJSONArray("recentDays")
                 Virtue(
@@ -174,6 +181,9 @@ class LedgerStore(context: Context) {
             .put("attempts", JSONArray(attempts))
             .put("stamps", JSONArray(ledger.stamps.map { it.name }))
             .putOpt("denied", ledger.denied)
+            .put("notYet", ledger.notYet)
+            .put("tellNotYet", ledger.tellNotYet)
+            .putOpt("shortAt", ledger.shortAt?.toEpochMilli())
             .put("lastId", ledger.highestId)
             .putOpt(
                 "sacrifice",

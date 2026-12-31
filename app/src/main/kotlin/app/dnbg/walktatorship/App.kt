@@ -75,6 +75,7 @@ import app.dnbg.walktatorship.counting.sacrificing
 import app.dnbg.walktatorship.counting.seen
 import app.dnbg.walktatorship.counting.settle
 import app.dnbg.walktatorship.counting.takeOn
+import app.dnbg.walktatorship.counting.toldNotYet
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -277,7 +278,12 @@ fun App(
             done = old.progress(at, ZoneId.systemDefault())
             old.applyForPermit(at, ZoneId.systemDefault())
         }
-        verdict = done?.let { Verdict(permit, ledger.permit == permit, it) }
+        val outcome = when {
+            ledger.permit == permit -> Outcome.GRANTED
+            ledger.notYet -> Outcome.NOT_YET
+            else -> Outcome.DENIED
+        }
+        verdict = done?.let { Verdict(permit, outcome, it) }
     }
 
     // Where the new ration stamp flies from and to.
@@ -385,6 +391,8 @@ fun App(
         )
     }
     if (donated) DonationReceipt { donated = false }
+    // After the stamp, and until it is closed, also if the app is left meanwhile.
+    if (ledger.tellNotYet && verdict == null) NotYetDialog { change { old, _ -> old.toldNotYet() } }
     honoring?.let { PastRankDialog(it) { honoring = null } }
     if (showingVirtue) {
         VirtueDialog(rank(ledger.permit), ledger.virtue, moves) { showingVirtue = false }

@@ -64,9 +64,9 @@ Home has three meters for the calendar day: minutes walked, steps on walks, and 
 | Distinguished Strider | 1.5 | 2 days | 6 | 45 | 180 |
 | Hero of the People | 1 | 2 days | 6 | 60 | 210 |
 
-The last three columns are what it takes to be granted a rank, all within today and the 6 days before. Only walks that started since the current rank was granted count, and not deleted ones. As walks get older, someone who qualified can stop qualifying.
+The last three columns are what the application for a rank asks, all within today and the 6 days before. Only walks that started since the current rank was granted count, and not deleted ones. As walks get older, someone who qualified can stop qualifying.
 
-Apply can always be pressed. After an affidavit, the application is stamped Granted or Denied. A granted rank issues a ration and is never taken away. A denied one shows as such until it is granted. Hero of the People is the last, and opens the challenges.
+Apply can always be pressed. After an affidavit, the application is stamped with how it went. A granted rank issues a ration and is never taken away. One that isn't granted shows as such until it is. Hero of the People is the last, and opens the challenges.
 
 A walk has the numbers of when it started, also if a rank is granted, or a challenge starts or ends, while it goes on. A walk's total is rounded down to whole minutes.
 

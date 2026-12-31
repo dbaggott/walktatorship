@@ -199,9 +199,14 @@ private fun Requirement(label: String, done: Int, asked: Int, flash: Boolean) {
 @Composable
 private fun Slam(verdict: Verdict, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val (words, ink) = when (verdict.outcome) {
+        Outcome.GRANTED -> R.string.granted to colors.primary
+        Outcome.NOT_YET -> R.string.not_yet to colors.onSurfaceVariant
+        Outcome.DENIED -> R.string.denied to colors.error
+    }
     RubberStamp(
-        stringResource(if (verdict.granted) R.string.granted else R.string.denied),
-        if (verdict.granted) colors.primary else colors.error,
+        stringResource(words),
+        ink,
         modifier.testTag("verdict").graphicsLayer {
             val above = 1f - verdict.press.value
             scaleX = 1f + above * 1.8f
@@ -486,6 +491,22 @@ private fun RankToCome(number: Int, ledger: Ledger) {
                 style = MaterialTheme.typography.bodyLarge.typed(),
             )
         }
-        if (number == ledger.denied) RubberStamp(stringResource(R.string.denied), colors.error)
+        if (number == ledger.denied) {
+            if (ledger.notYet) {
+                RubberStamp(stringResource(R.string.not_yet), colors.onSurfaceVariant)
+            } else {
+                RubberStamp(stringResource(R.string.denied), colors.error)
+            }
+        }
     }
+}
+
+/** Why an application with everything on it in order wasn't granted. */
+@Composable
+fun NotYetDialog(close: () -> Unit) {
+    PaperDialog(
+        stringResource(R.string.not_yet_title),
+        close,
+        buttons = { ConfirmButton(stringResource(R.string.understood), Modifier.testTag("understood"), act = close) },
+    ) { Text(stringResource(R.string.not_yet_text), style = MaterialTheme.typography.bodyMedium) }
 }
